@@ -69,7 +69,7 @@ function mlmc(eps; L = 12, pilot = 1000, seed = 1)
     end
     V .= max.(S2 ./ npilot .- (S1 ./ npilot) .^ 2, 0.0)
     # 第 2 相: 残り予算を √(V C) 比例で (コスト単位)
-    budget = 7.0e5
+    budget = 7.0e5 * (0.05 / eps)^2
     wts = sqrt.(max.(V, 0.0) .* 2.0 .^ (0:L))
     for l in 0:L
         extra = floor(Int, (budget * wts[l + 1] / sum(wts)) / 2.0^l)
