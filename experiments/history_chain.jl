@@ -18,7 +18,7 @@ function main(seed)
     nh = length(holes)
     L = 15
     npilot = 20_000
-    n = 20_000
+    n = 2_000
     rng = Xoshiro(seed)
     scenes = [GlassScene(; hole_radius = r) for r in holes]
 
