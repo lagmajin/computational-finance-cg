@@ -45,3 +45,48 @@ end
         end
     end
 end
+
+# 時間平均 (2 スライス) への拡張:
+#   独立スライス: ρ̄ = Σ V_t ρ_t / Σ V_t (分散重み付き) で効率 = 1/(1+ρ̄)
+#   共有乱数:    F = (1/T) Σ f_t に対する ρ(F)
+@testset "時間平均: ρ の平均化則" begin
+    u = [(k - 0.5) / 8 for k in 1:8]
+    n = length(u)
+    vare(f) = begin
+        vals = f.(u)
+        m = sum(vals) / n
+        sum((vals .- m) .^ 2) / (n - 1)
+    end
+    covr(f, g) = begin
+        vf = f.(u)
+        vg = g.(u)
+        mf = sum(vf) / n
+        mg = sum(vg) / n
+        sum((vf .- mf) .* (reverse(vg) .- mg)) / (n - 1)
+    end
+    rhof(f) = covr(f, f) / vare(f)
+
+    fs = [(x -> abs(x - 0.5) < 0.25), (x -> x < 0.3 ? 1.0 : 0.2), (x -> x)]
+    names = ("帯", "非対称", "ランプ")
+    @printf("\n%-8s %-8s %8s %10s %10s %10s\n", "f1", "f2", "ρ̄", "効率(独立)",
+            "ρ(F)", "効率(共有)")
+    for (i, f1) in enumerate(fs), (j, f2) in enumerate(fs)
+        # 独立スライス
+        rho_bar = (vare(f1) * rhof(f1) + vare(f2) * rhof(f2)) /
+                  (vare(f1) + vare(f2))
+        var_s = (vare(f1) + vare(f2)) / 4
+        var_p = ((1 + rhof(f1)) * vare(f1) / 2 + (1 + rhof(f2)) * vare(f2) / 2) / 4
+        eff_ind = var_s / (2 * var_p)
+        @test isapprox(eff_ind, 1 / (1 + rho_bar); atol = 1e-10)
+
+        # 共有乱数: ベースラインも同じ x を共有する (Var(F))
+        F = x -> (f1(x) + f2(x)) / 2
+        rhoF = covr(F, F) / vare(F)
+        var_p2 = (1 + rhoF) * vare(F) / 2
+        eff_shared = vare(F) / (2 * var_p2)
+        @test isapprox(eff_shared, 1 / (1 + rhoF); atol = 1e-10)
+
+        @printf("%-8s %-8s %8.3f %10.3f %10.3f %10.3f\n", names[i], names[j],
+                rho_bar, eff_ind, rhoF, eff_shared)
+    end
+end
