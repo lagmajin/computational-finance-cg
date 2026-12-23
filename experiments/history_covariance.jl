@@ -481,3 +481,30 @@ end
         @test (b < bcrit) == (mse_split < mse_t)
     end
 end
+
+# 差分比推定の再評価: 履歴が現在と標本を共有する (C 大) 設定
+@testset "差分比推定 (C 大)" begin
+    rng = Xoshiro(12)
+    n = 100_000
+    K = randn(rng, n)
+    for m in (2, 4)
+        H = [mean(@view K[max(1, t - m + 1):t]) for t in 1:n]
+        lo = 101
+        Kw = K[lo:end]
+        Hw = H[lo:end]
+        VK = var(Kw)
+        VH = var(Hw)
+        C = cov(Kw, Hw)
+        b = mean(Hw) - mean(Kw)
+        den = VK + VH - 2C + b^2
+        bfull = den > 1e-12 ? clamp((VK - C) / den, 0.0, 1.0) : 0.5
+        bmarg = clamp(VK / (VK + VH), 0.0, 1.0)
+        Dw = Kw .- Hw
+        bdiff = clamp(sum(Kw .* Dw) / max(sum(Dw .^ 2), 1e-30), 0.0, 1.0)
+        mu = mean(K)
+        mse(bb) = mean(((1 - bb) .* Kw .+ bb .* Hw .- mu) .^ 2)
+        @printf("m=%d: 周辺 β=%.3f (MSE %.3e), 完全式 β=%.3f (MSE %.3e), 差分比 β=%.3f (MSE %.3e)\n",
+                m, bmarg, mse(bmarg), bfull, mse(bfull), bdiff, mse(bdiff))
+        @test mse(bdiff) <= mse(bmarg) + 1e-12
+    end
+end
