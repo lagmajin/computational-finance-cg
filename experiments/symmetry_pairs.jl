@@ -149,3 +149,45 @@ end
             rho_bar, eff, 2 / (1 + rho_bar))
     @test isapprox(eff, 2 / (1 + rho_bar); atol = 1e-10)
 end
+
+# ゲート付き ρ̄ 希釈則の T スライス一般化: 効率 = 2/(1+ρ̄) は T に依存しないはず
+@testset "ゲート付き ρ̄ 希釈則 (T スライス)" begin
+    u = [(k - 0.5) / 8 for k in 1:8]
+    fs = ((x -> x < 0.5), (x -> abs(x - 0.5) < 0.25), (x -> 2x))
+    gates = ((0.0, 0.0), (0.0, 2.0), (2.0, 0.0), (2.0, 2.0))
+    @printf("%4s %8s %10s %12s\n", "T", "ρ̄", "効率", "2/(1+ρ̄)")
+    for T in (1, 2, 3)
+        fl = [fs[mod1(t, 3)] for t in 1:T]
+        Vt = Float64[]
+        Rt = Float64[]
+        for f in fl
+            su = f.(u)
+            V = mean((su .- mean(su)) .^ 2)
+            y = [(a * f(x) + b * f(1 - x)) / 2
+                 for x in u, a in (0.0, 2.0), b in (0.0, 2.0)]
+            m = mean(y)
+            Vy = mean((y .- m) .^ 2)
+            push!(Vt, V)
+            push!(Rt, (2 * Vy / V) - 1)
+        end
+        rho_bar = sum(Vt .* Rt) / sum(Vt)
+
+        sT = Float64[]
+        for xs in Iterators.product(fill(u, T)...)
+            push!(sT, sum(fl[t](xs[t]) for t in 1:T) / T)
+        end
+        Vst = mean((sT .- mean(sT)) .^ 2)
+
+        Y = Float64[]
+        for xs in Iterators.product(fill(u, T)...),
+            gs in Iterators.product(fill(gates, T)...)
+
+            push!(Y, sum((gs[t][1] * fl[t](xs[t]) + gs[t][2] * fl[t](1 - xs[t])) / 2
+                         for t in 1:T) / T)
+        end
+        VY = mean((Y .- mean(Y)) .^ 2)
+        eff = Vst / VY
+        @printf("%4d %8.3f %10.3f %12.3f\n", T, rho_bar, eff, 2 / (1 + rho_bar))
+        @test isapprox(eff, 2 / (1 + rho_bar); atol = 1e-10)
+    end
+end
