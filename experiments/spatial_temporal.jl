@@ -3,6 +3,7 @@
 # ターゲット画素 x0 の現在値 K、時間履歴 T (過去の K の平均)、
 # 空間履歴 Sp (隣接画素 x0+d の値、同じシード)。
 # 各ポリシーで β をモーメントから決め、MSE = mean((推定 - μ)²) を測る。
+# 最後に 3 推定値 (K, T, Sp) の BLUE と比較する。
 #
 #   julia --project=. experiments/spatial_temporal.jl
 
@@ -52,16 +53,30 @@ function main()
     end
     lo = 101
 
-    @printf("μ = %.5f\n%10s %8s %12s\n", mu, "ポリシー", "β", "MSE")
+    @printf("μ = %.5f\n%12s %10s %12s\n", mu, "ポリシー", "β/重み", "MSE")
     m1 = mean((K[lo:end] .- mu) .^ 2)
-    @printf("%10s %8s %12.3e\n", "K のみ", "-", m1)
+    @printf("%12s %10s %12.3e\n", "K のみ", "-", m1)
     r2 = blend_mse(K[lo:end], T[lo:end], mu)
-    @printf("%10s %8.3f %12.3e\n", "K + 時間", r2.beta, r2.mse)
+    @printf("%12s %10.3f %12.3e\n", "K + 時間", r2.beta, r2.mse)
     r3 = blend_mse(K[lo:end], Sp[lo:end], mu)
-    @printf("%10s %8.3f %12.3e\n", "K + 空間", r3.beta, r3.mse)
+    @printf("%12s %10.3f %12.3e\n", "K + 空間", r3.beta, r3.mse)
     Ym = (T[lo:end] .+ Sp[lo:end]) ./ 2
     r4 = blend_mse(K[lo:end], Ym, mu)
-    @printf("%10s %8.3f %12.3e\n", "K + 両方", r4.beta, r4.mse)
+    @printf("%12s %10.3f %12.3e\n", "K + 両方", r4.beta, r4.mse)
+
+    # 3 推定値の BLUE (バイアス制約付き / なし)
+    X = hcat(K[lo:end], T[lo:end], Sp[lo:end])
+    m = vec(mean(X; dims = 1))
+    Sg = cov(X)
+    iS = inv(Sg)
+    A = hcat(ones(3), m .- mu)
+    w = iS * A * inv(transpose(A) * iS * A) * [1.0, 0.0]
+    w2 = iS * ones(3) / (transpose(ones(3)) * iS * ones(3))
+    for (name, ww) in (("BLUE 制約付き", w), ("BLUE 無制約", w2))
+        est = X * ww
+        @printf("%12s %10s %12.3e\n", name, string(round.(ww; digits = 3)),
+                mean((est .- mu) .^ 2))
+    end
 end
 
 main()
