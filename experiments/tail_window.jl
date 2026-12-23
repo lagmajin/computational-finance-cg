@@ -27,11 +27,18 @@ function main()
     @printf("尾指数 α(v) ≈ %.2f → α(v²) ≈ %.2f\n", alpha, alpha / 2)
 
     m = mean(w)
-    @printf("\n%10s %16s\n", "n", "相対 se (実測)")
+    @printf("\n%10s %16s %16s\n", "n", "相対 se (実測)", "モデル予測")
+    posv = v[v .> 0]
+    p = length(posv) / n
+    qB = mean(posv .^ 2)
+    q4 = mean(posv .^ 4)
     for nn in (10_000, 25_000, 50_000, 100_000, 200_000)
         s = std(w[1:nn]) / sqrt(nn) / m
-        @printf("%10d %16.4f\n", nn, s)
+        pred = sqrt(max(q4 / qB^2 - p, 0.0) / (nn * p))
+        @printf("%10d %16.4f %16.4f\n", nn, s, pred)
     end
+    @printf("\n(モデル: v = B·I, I~Bern(p), B 有界 → 有効試行数 = n·p ≈ %d)\n",
+            round(Int, n * p))
 
     s1 = std(w[1:10_000]) / sqrt(10_000) / m
     s2 = std(w) / sqrt(n) / m
