@@ -319,3 +319,24 @@ end
                 vy > 0 ? string(round(v / (2 * vy); digits = 3)) : "Inf")
     end
 end
+
+# ペナンブラ (ランプ) と輝線バンプの対偶相関
+@testset "ペナンブラとバンプ" begin
+    u = [(k - 0.5) / 8 for k in 1:8]
+    @printf("\n%-22s %8s %10s\n", "f", "ρ", "効率")
+    for (name, f) in (("段差 a=0.5", x -> x < 0.5 ? 1.0 : 0.0),
+                     ("ランプ a=0.5 w=0.4", x -> clamp((x - 0.5) / 0.4, 0.0, 1.0)),
+                     ("ランプ a=0.3 w=0.4", x -> clamp((x - 0.3) / 0.4, 0.0, 1.0)),
+                     ("バンプ a=0.5 w=0.2", x -> exp(-((x - 0.5) / 0.2)^2)),
+                     ("バンプ a=0.3 w=0.2", x -> exp(-((x - 0.3) / 0.2)^2)))
+        vals = f.(u)
+        m = mean(vals)
+        v = mean((vals .- m) .^ 2)
+        pv = [(f(x) + f(1 - x)) / 2 for x in u]
+        mp = mean(pv)
+        vp = mean((pv .- mp) .^ 2)
+        rho = vp > 0 ? 2 * vp / v - 1 : -1.0
+        @printf("%-22s %8.3f %10s\n", name, rho,
+                vp > 0 ? string(round(v / (2 * vp); digits = 3)) : "Inf")
+    end
+end
