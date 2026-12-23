@@ -118,9 +118,9 @@ end
 sweep2d(0.6)
 
 # 予算 10 サンプルの配分 (時間 n_T + 空間 10-n_T)
-function sweep3(x0; n = 20_000, seed = 11)
+function sweep3(x0; n = 20_000, seed = 11, budget = 10)
     base = GlassScene(; center = (0.2, 0.3, 0.2))
-    offs = 0.05 .* (1:10)
+    offs = 0.05 .* (1:budget)
     rng = Xoshiro(seed)
     K = zeros(n)
     Sp = [zeros(n) for _ in offs]
@@ -135,15 +135,16 @@ function sweep3(x0; n = 20_000, seed = 11)
     lo = 101
     cs = cumsum(K)
     ms = Float64[]
-    @printf("\n予算 10 サンプルの配分 (x0=%.1f, seed=%d):\n%8s %14s\n", x0, seed, "時間 n_T",
+    @printf("\n予算 %d の配分 (x0=%.1f, seed=%d):\n%8s %14s\n", budget, x0, seed, "時間 n_T",
             "BLUE MSE")
     for nt in (0, 2, 5, 8, 10)
+        nt <= budget || continue
         cols = Any[K[lo:end]]
         if nt > 0
             T = [t > nt ? (cs[t - 1] - (t - 1 - nt > 0 ? cs[t - 1 - nt] : 0.0)) / nt : K[max(1, t - 1)] for t in 1:n]
             push!(cols, T[lo:end])
         end
-        for j in 1:(10 - nt)
+        for j in 1:(budget - nt)
             push!(cols, Sp[j][lo:end])
         end
         X = hcat(cols...)
@@ -157,9 +158,9 @@ function sweep3(x0; n = 20_000, seed = 11)
     return ms
 end
 
-ms_all = [sweep3(0.6; n = 1_000_000, seed = s) for s in 1:3]
-@printf("\n3 シード平均 (n_T = 0, 2, 5, 8, 10):\n")
-for (j, nt) in enumerate((0, 2, 5, 8, 10))
+ms_all = [sweep3(0.6; n = 1_000_000, seed = s, budget = 5) for s in 1:3]
+@printf("\n3 シード平均 (予算 5, n_T = 0, 2, 5):\n")
+for (j, nt) in enumerate((0, 2, 5))
     vals = [ms_all[k][j] for k in 1:3]
     @printf("  n_T=%2d: %.4e ± %.4e\n", nt, mean(vals), std(vals) / sqrt(3))
 end
