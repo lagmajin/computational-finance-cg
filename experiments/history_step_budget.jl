@@ -47,6 +47,8 @@ function experiment(n, seed; x=0.6)
     mu = mean(sample_at(base, x, rand(rng, UInt64)) for _ in 1:10n)
     @printf("seed=%d n=%d reference=%.8g fresh=%.8g\n", seed, n, mu, mean(abs2, test[:, 1] .- mu))
     normalized = Dict{Int,Float64}()
+    ecs = Dict{Tuple{Float64,Int},Float64}()
+    bstars = Dict{Float64,Float64}()
     for gain in (1.0, 0.75, 0.5, 0.25, 2.0), nt in (0, 2, 5)
         a = columns(train, nt, gain)
         b = columns(test, nt, gain)
@@ -55,6 +57,17 @@ function experiment(n, seed; x=0.6)
         wr = fit(a, mean(a[:, 1]))
         @assert isapprox(sum(wc), 1) && isapprox(sum(wr), 1)
         ec = b * wc .- mu
+        ecs[(gain, nt)] = mean(abs2, ec)
+        if nt == 5
+            xsp = a[:, 1]
+            xt = a[:, end]
+            vK = var(xsp)
+            vH = var(xt)
+            Cc = cov(xsp, xt)
+            bb = mean(xt) - mean(xsp)
+            den = vK + vH - 2 * Cc + bb^2
+            bstars[gain] = den > 1e-12 ? clamp((vK - Cc) / den, 0.0, 1.0) : 0.5
+        end
         er = b * wr .- mu
         # With known nonzero gain and no other changes, dividing the old
         # paths by gain recovers the same inputs as the unit-gain trial.
@@ -63,6 +76,14 @@ function experiment(n, seed; x=0.6)
         end
         @printf("%.2f %d %.8g %.8g %.8g %.8g %.8g\n", gain, nt,
                 mean(abs2, ec), mean(abs2, er), mean(ec), mean(er), normalized[nt])
+    end
+    # Issue #10 の提案: β* (バイアス項込み) で時間優先を切り替える
+    @printf("規則: β* で nt を選択\n")
+    for gain in sort(collect(keys(bstars)))
+        nt = bstars[gain] > 0.05 ? 5 : 0
+        @printf("  gain=%.2f β*=%.3f → nt=%d: MSE=%.6g (最良固定 %.6g)\n", gain,
+                bstars[gain], nt, ecs[(gain, nt)],
+                min(ecs[(gain, 0)], ecs[(gain, 5)]))
     end
 end
 
