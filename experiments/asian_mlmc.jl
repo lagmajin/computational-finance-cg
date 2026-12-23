@@ -85,14 +85,27 @@ function mlmc(eps; L = 12, pilot = 1000, seed = 1)
     S = sum(sqrt.(V .* C))
     M = max.(1, ceil.(Int, 2 / eps^2 .* sqrt.(V ./ C) .* S))
     est = 0.0
+    samples = [Float64[] for _ in 0:L]
     for l in 0:L
-        s = 0.0
         for _ in 1:M[l + 1]
             _, d = level(l, rng)
-            s += d
+            push!(samples[l + 1], d)
         end
-        est += s / M[l + 1]
+        est += mean(samples[l + 1])
     end
+    # バッチ平均で達成 RMSE を推定
+    B = 10
+    batch_est = zeros(B)
+    for bi in 1:B
+        acc = 0.0
+        for l in 0:L
+            m = length(samples[l + 1])
+            idx = ((bi - 1) * m ÷ B + 1):(bi * m ÷ B)
+            isempty(idx) || (acc += mean(@view samples[l + 1][idx]))
+        end
+        batch_est[bi] = acc
+    end
+    rmse_ach = std(batch_est) / sqrt(B)
     # 単純 MC (バイアス制御): 尾の推定 (同一パス上の差の平均) + 2se が ε/√2 以下
     lp = L
     for l in 1:L
@@ -104,7 +117,8 @@ function mlmc(eps; L = 12, pilot = 1000, seed = 1)
         end
     end
     plain_cost = 2 * V[lp + 1] / eps^2 * 2.0^lp
-    return (est = est, cost = sum(M .* C), S = S, plain = plain_cost, Lp = lp)
+    return (est = est, cost = sum(M .* C), S = S, plain = plain_cost, Lp = lp,
+            rmse = rmse_ach)
 end
 
 function report(digital::Bool)
@@ -121,8 +135,8 @@ function report(digital::Bool)
         r = mlmc(eps)
         push!(mc_log, log(r.plain))
         push!(ml_log, log(r.cost))
-        @printf("%8.3f %10.4f %12.3e %12.3e %12.2f %6d\n", eps, r.est, r.cost,
-                r.plain, r.cost / r.plain, r.Lp)
+        @printf("%8.3f %10.4f %12.3e %12.3e %12.2f %6d  達成RMSE = %.4f\n", eps,
+                r.est, r.cost, r.plain, r.cost / r.plain, r.Lp, r.rmse)
         @printf("         (誤差 = %.4f)\n", abs(r.est - ref.m))
     end
     # スケーリング指数の実測 (log-log 傾き)
