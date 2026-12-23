@@ -266,6 +266,14 @@ end
     lo, hi = subsampling_ci(vu; s = 100)
     @test lo < 0.5 < hi
     @test hi > lo
+
+    # 推奨窓長 = c/p̂ (クランプ付き)
+    vv = zeros(100)
+    vv[1:10] .= 1.0
+    @test recommended_window(vv) == 3000
+    @test recommended_window(vv; c = 30) == 300
+    @test recommended_window(vv; tmax = 1000) == 1000
+    @test recommended_window(vv; tmin = 5000) == 5000
 end
 
 @testset "走行モーメント" begin

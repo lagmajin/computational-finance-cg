@@ -14,7 +14,7 @@ export BoxScene, delta_sample, plain_sample, level_stats, mlmc_run
 export delta_from_us, delta_sample_antithetic, delta_sample_rr
 export path_values, delta_sample_rr_opt, delta_sample_gated
 export path_trace, zbin, conditional_second_moments, delta_sample_rr_cond
-export mom_variance, hill_moment, subsampling_ci
+export mom_variance, hill_moment, subsampling_ci, recommended_window
 export MomentTracker, push_sample!, moments
 export env_radiance, nee_env, mimc_delta, plain_nee_sample, mimc_run, mimc_adaptive
 export mimc_delta_window, mimc_run_windowed, mimc_path_values, nee_env_hole

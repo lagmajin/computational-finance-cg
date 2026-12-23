@@ -322,6 +322,19 @@ end
 end
 
 """
+    recommended_window(v; c=300.0, tmin=10, tmax=typemax(Int)÷2)
+
+有効試行数モデル (neff = n·p) に基づく推奨窓長 T* = ⌈c/p̂⌉。
+p̂ は v の非ゼロ割合。c ≳ 100 で結果は平坦 (n=20,000 の履歴チェーンで確認)。
+c = 300 は se_β ≲ 0.1 に対する保守側の値。
+"""
+function recommended_window(v::AbstractVector; c::Real = 300.0,
+                             tmin::Int = 10, tmax::Int = typemax(Int) ÷ 2)
+    p = count(!iszero, v) / length(v)
+    return clamp(ceil(Int, c / max(p, 1e-6)), tmin, tmax)
+end
+
+"""
     conditional_second_moments(scene, rng, l; npilot=50_000, bins=4, n0=50.0)
 
 頂点の z 座標で層別した残り寄与の二次モーメント S[m+1, bin] を推定する。
