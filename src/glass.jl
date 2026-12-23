@@ -662,3 +662,55 @@ function glass_delta_rr(scene::GlassScene, rng::AbstractRNG, aim, alpha::Float64
     end
     return (0.0, used)
 end
+
+"""
+    glass_delta_window_hybrid(scene, rng, aim, alpha, l, S; lambda=1.0, hi=1.0)
+
+ハイブリッド窓: 上側の分裂 (hi) は通常の重み窓のまま、下側の打ち切りだけを
+残りの二次モーメント S_m に基づくルーレット
+q = min(1, √(λ · w² · S[m+1] / (m + 1))) に置き換える。
+戻り値は (値, セグメント数)。
+"""
+function glass_delta_window_hybrid(scene::GlassScene, rng::AbstractRNG, aim,
+                                   alpha::Float64, l::Int, S::Vector{Float64};
+                                   lambda::Float64 = 1.0, hi::Float64 = 1.0)
+    ok, hs, x, n = trace_glass(scene, scene.camera, scene.dir)
+    ok && return (l == 0 ? scene.env : 0.0, 1)
+    hs && return (0.0, 1)
+
+    total = 0.0
+    segments = 0
+    stack = Tuple{Vec3, Vec3, Float64, Int}[(x, n, 1.0, 0)]
+    while !isempty(stack)
+        (x, n, w, b) = pop!(stack)
+        d, wpdf = sample_bounce(scene, b == 0 ? aim : :hole, rng, x, n, alpha)
+        wray = w * wpdf
+        (wray == 0.0) && continue
+        segments += 1
+        esc, x2, n2 = trace_segment(scene, x, d)
+        if esc
+            b == l && (total += wray * scene.env)
+            continue
+        end
+        b == l && continue
+
+        wnext = wray * scene.albedo
+        m = l - b - 1
+        qq = min(1.0, sqrt(lambda * wnext * wnext * S[m + 1] / (m + 1)))
+        qq <= 0.0 && continue
+        if qq < 1.0
+            rand(rng) >= qq && continue
+            wnext /= qq
+        end
+        if wnext > hi
+            k = max(2, ceil(Int, wnext / hi))
+            wnext /= k
+            for _ in 1:k
+                push!(stack, (x2, n2, wnext, b + 1))
+            end
+        else
+            push!(stack, (x2, n2, wnext, b + 1))
+        end
+    end
+    return (total, segments)
+end

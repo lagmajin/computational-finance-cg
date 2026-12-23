@@ -185,6 +185,11 @@ end
     # 最適 RR: q = 1 になるなら素朴と完全一致する
     @test glass_delta_rr(scene, Xoshiro(2), :hole, 0.0, 3, fill(1e12, 4);
                          lambda = 1.0)[1] == glass_delta(scene, Xoshiro(2), :hole, 0.0, 3)
+
+    # ハイブリッド窓: ルーレットも分裂も起きなければ深い IS と完全一致する
+    @test glass_delta_window_hybrid(scene, Xoshiro(2), :hole, 0.5, 2, fill(1e12, 3);
+                                    lambda = 1.0, hi = 1e12)[1] ==
+          glass_delta(scene, Xoshiro(2), :hole, 0.5, 2; deep = true)
 end
 
 @testset "条件付き MC とロシアンルーレット" begin

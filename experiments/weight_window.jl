@@ -103,6 +103,21 @@ function main()
         end
         @printf("\n")
     end
+
+    # ハイブリッド窓: 分裂は hi のまま、ルーレットだけ S_m 基準
+    @printf("\nハイブリッド窓 (分裂 = hi、ルーレット = S_m):\n")
+    for l in (5, 8)
+        r0 = stats(() -> (glass_delta(scene, rng, :hole, 0.0, l), l + 1), n)
+        rw = stats(() -> glass_delta_window(scene, rng, :hole, 0.5, l), n)
+        @printf("  l = %d  窓: %6.2f", l, (r0.var * r0.cost) / (rw.var * rw.cost))
+        for lambda in (0.1, 1.0, 10.0)
+            rh = stats(() -> glass_delta_window_hybrid(scene, rng, :hole, 0.5, l,
+                                                      S; lambda = lambda), n)
+            eff = iszero(rh.var) ? Inf : (r0.var * r0.cost) / (rh.var * rh.cost)
+            @printf("   混合 λ=%.1f: %6.2f (平均 %.5f)", lambda, eff, rh.mean)
+        end
+        @printf("\n")
+    end
 end
 
 main()
