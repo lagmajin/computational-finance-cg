@@ -13,14 +13,15 @@ using Statistics
 using Printf
 
 function main()
-    holes = (0.08, 0.12, 0.16, 0.20)
+    holes = 0.08:0.02:0.24
+    nh = length(holes)
     L = 15
-    npilot = 30_000
-    n = 20_000
+    npilot = 20_000
+    n = 10_000
     rng = Xoshiro(4)
     scenes = [GlassScene(; hole_radius = r) for r in holes]
 
-    mu = zeros(4)
+    mu = zeros(nh)
     for (i, sc) in enumerate(scenes)
         s = 0.0
         for _ in 1:npilot
@@ -30,9 +31,9 @@ function main()
     end
 
     est = zeros(n)
-    @printf("%4s %8s %10s %12s %11s %11s\n", "段", "ḡ", "理論 β*", "実測 argmin",
-            "MSE(β*)", "MSE(0)")
-    for i in 1:3
+    @printf("%4s %8s %10s %12s %11s %11s %10s\n", "段", "ḡ", "理論 β*",
+            "実測 argmin", "MSE(β*)", "MSE(0)", "1/ḡ²")
+    for i in 1:(nh - 1)
         g = mu[i + 1] / mu[i]
         H = zeros(n)
         K = zeros(n)
@@ -44,7 +45,6 @@ function main()
         end
         target = mu[i + 1]
         if i == 1
-            # 履歴なし
             mse0 = mean((K .- target) .^ 2)
             @printf("%4d %8.3f %10s %12s %11s %11.3e\n", i, g, "-", "-", "-", mse0)
             est .= K
@@ -54,14 +54,14 @@ function main()
         VH = var(H)
         bstar = VK / (VK + VH)
         best = (Inf, NaN)
-        for beta in 0.0:0.05:0.9
+        for beta in 0.0:0.05:0.95
             m = mean(((1 - beta) .* K .+ beta .* H .- target) .^ 2)
             m < best[1] && (best = (m, beta))
         end
         mse_bs = mean(((1 - bstar) .* K .+ bstar .* H .- target) .^ 2)
         mse0 = mean((K .- target) .^ 2)
-        @printf("%4d %8.3f %10.3f %12.2f %11.3e %11.3e\n", i, g, bstar, best[2],
-                mse_bs, mse0)
+        @printf("%4d %8.3f %10.3f %12.2f %11.3e %11.3e %10.2f\n", i, g, bstar,
+                best[2], mse_bs, mse0, 1 / g^2)
         est .= (1 - bstar) .* K .+ bstar .* H
     end
 end
