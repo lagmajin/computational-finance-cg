@@ -80,6 +80,7 @@ function compare_beta(H, K, target)
     for T in (10, 30, 100)
         m = 0.0
         mmom = 0.0
+        mhill = 0.0
         cnt = 0
         for r in (T + 1):n
             Hw = @view H[(r - T):(r - 1)]
@@ -102,9 +103,19 @@ function compare_beta(H, K, target)
             denm = vKm + vHm - 2cm + b^2
             bhm = denm > 1e-12 ? clamp((vKm - cm) / denm, 0.0, 1.0) : 0.5
             mmom += ((1 - bhm) * K[r] + bhm * H[r] - target)^2
+
+            # Hill 版 (クリップ + 尾補正、共分散は同じ恒等式)
+            vKh, _ = hill_moment(Vector(Kw); B = 10)
+            vHh, _ = hill_moment(Vector(Hw); B = 10)
+            vKHh, _ = hill_moment(Vector(Kw .+ Hw); B = 10)
+            ch = (vKHh - vKh - vHh) / 2
+            denh = vKh + vHh - 2ch + b^2
+            bhh = denh > 1e-12 ? clamp((vKh - ch) / denh, 0.0, 1.0) : 0.5
+            mhill += ((1 - bhh) * K[r] + bhh * H[r] - target)^2
             cnt += 1
         end
-        @printf("  短履歴 T=%d: MSE = %.3e  (MoM: %.3e)\n", T, m / cnt, mmom / cnt)
+        @printf("  短履歴 T=%d: MSE = %.3e  (MoM: %.3e, Hill: %.3e)\n", T, m / cnt,
+                mmom / cnt, mhill / cnt)
     end
 end
 
