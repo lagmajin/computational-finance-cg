@@ -182,3 +182,20 @@ end
     @test isfinite(res.estimate)
     @test all(res.C .>= 1.0)
 end
+
+@testset "条件付き MC とロシアンルーレット" begin
+    scene0 = GlassScene(; radius = 0.0, albedo = 0.9)
+    rng = Xoshiro(6)
+
+    # 条件付き MC はレベル 0 の分散を 0 にし、平均は素朴と一致する
+    m1, v1 = level_stats(() -> glass_delta(scene0, rng, :hole, 0.0, 0), 20_000)
+    m2, v2 = level_stats(() -> glass_delta_cmc(scene0, rng, 0), 20_000)
+    @test v2 < 1e-15
+    @test abs(m1 - m2) < 4 * sqrt(v1 / 20_000)
+
+    # ロシアンルーレットは不偏 (エネルギー保存ルーレットは分散が小さい)
+    scene = BoxScene(albedo = 0.9, env = 1.0)
+    m3, v3 = level_stats(() -> delta_sample(scene, rng, 2), 200_000)
+    m4, v4 = level_stats(() -> delta_sample_rr(scene, rng, 2; q = :albedo)[1], 200_000)
+    @test abs(m3 - m4) < 4 * sqrt(v3 / 200_000 + v4 / 200_000)
+end

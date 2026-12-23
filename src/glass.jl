@@ -580,3 +580,23 @@ function mlmc_run_coupled(scene::GlassScene, aim, alpha::Float64, L::Int;
     return (estimate = est, rmse = sqrt(var), V = V, M = M, C = C,
             cost = sum(M .* C))
 end
+
+"""
+    glass_delta_cmc(scene, rng, l)
+
+条件付きモンテカルロ: レベル 0 の脱出寄与を解析積分する。
+カメラの床点が開口の軸上にあり球が無い場合に厳密で、
+E[Δ_0] = albedo · env · rh² / (h² + rh²),  h = 1 - z_床。
+l ≥ 1 は通常のサンプリングにフォールバックする。
+"""
+function glass_delta_cmc(scene::GlassScene, rng::AbstractRNG, l::Int)
+    ok, hs, x, n = trace_glass(scene, scene.camera, scene.dir)
+    ok && return l == 0 ? scene.env : 0.0
+    hs && return 0.0
+    if l == 0
+        h = 1.0 - x[3]
+        return scene.albedo * scene.env * scene.hole_radius^2 /
+               (h^2 + scene.hole_radius^2)
+    end
+    return glass_delta(scene, rng, :hole, 0.0, l)
+end

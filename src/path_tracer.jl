@@ -129,7 +129,6 @@ end
 
 """
     plain_sample(scene, rng, L)
-
 バウンス数 L+1 で打ち切った単一レベルの推定値 P_L を 1 サンプル計算する。
 """
 function plain_sample(scene::BoxScene, rng::AbstractRNG, L::Int)
@@ -192,4 +191,36 @@ function mlmc_run(f::Function, L::Int; eps::Float64, pilot::Int = 2000)
     end
     return (estimate = est, rmse = sqrt(var), V = V, M = M, C = C,
             cost = sum(M .* C))
+end
+
+"""
+    delta_sample_rr(scene, rng, l; q=:albedo)
+
+ロシアンルーレット付きの Δ_l。最終バウンス以外で確率 q で生存し、重みを 1/q 倍
+する (期待値は不変)。`q = :albedo` はエネルギー保存ルーレット (重みが常に 1)。
+戻り値は (値, 追跡したバウンス数)。
+"""
+function delta_sample_rr(scene::BoxScene, rng::AbstractRNG, l::Int;
+                         q::Union{Symbol, Float64} = :albedo)
+    ok, x, n = trace(scene.camera, scene.dir)
+    ok && return (l == 0 ? scene.env : 0.0, 0)
+    w = 1.0
+    used = 0
+    for b in 0:l
+        d = cosine_hemisphere(rng, n)
+        used += 1
+        w *= scene.albedo
+        if b < l
+            qq = q === :albedo ? scene.albedo : q
+            if rand(rng) >= qq
+                return (0.0, used)
+            end
+            w /= qq
+        end
+        esc, x, n = trace(x, d)
+        if esc
+            return b == l ? (w * scene.env, used) : (0.0, used)
+        end
+    end
+    return (0.0, used)
 end
