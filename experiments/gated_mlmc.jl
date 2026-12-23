@@ -17,6 +17,7 @@ function main()
     n = 2_000
     S_u = 0.0
     S_g = 0.0
+    @printf("%4s %12s %12s %10s\n", "l", "V(素朴)", "V(ゲート)", "効率比")
     for l in 0:L
         s = 0.0
         s2 = 0.0
@@ -46,6 +47,8 @@ function main()
 
         S_u += sqrt(vu * cu)
         S_g += sqrt(vg * cg)
+        @printf("%4d %12.3e %12.3e %10.2f\n", l, vu, vg,
+                iszero(vg * cg) ? Inf : (vu * cu) / (vg * cg))
     end
     @printf("MLMC コスト代理 (L=%d): 素朴 = %.3f, ゲート付き = %.3f, 比 = %.2f\n", L,
             S_u^2, S_g^2, S_g^2 / S_u^2)
