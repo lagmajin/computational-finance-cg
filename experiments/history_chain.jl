@@ -10,6 +10,7 @@
 using ComputationalFinanceCG
 using Random
 using Statistics
+using LinearAlgebra
 using Printf
 
 function main(seed)
@@ -37,11 +38,17 @@ function main(seed)
         g = mu[i + 1] / mu[i]
         H = zeros(n)
         K = zeros(n)
+        SpA = zeros(n)
+        sp_scene = GlassScene(scenes[i + 1].albedo, scenes[i + 1].env, (0.2, 0.0, 0.9),
+                              (0.0, 0.0, -1.0), scenes[i + 1].center,
+                              scenes[i + 1].radius, scenes[i + 1].ior,
+                              scenes[i + 1].hole_radius)
         for r in 1:n
             k1 = sum(glass_path_values(scenes[i + 1], rng, :hole, 0.0, L))
             k2 = sum(glass_path_values(scenes[i + 1], rng, :hole, 0.0, L))
             K[r] = (k1 + k2) / 2
             H[r] = est[r] * g
+            SpA[r] = sum(glass_path_values(sp_scene, rng, :hole, 0.0, L))
         end
         target = mu[i + 1]
         if i == 1
@@ -62,6 +69,14 @@ function main(seed)
         mse0 = mean((K .- target) .^ 2)
         @printf("%4d %8.3f %10.3f %12.2f %11.3e %11.3e %10.2f\n", i, g, bstar,
                 best[2], mse_bs, mse0, 1 / g^2)
+
+        # 近傍 BLUE (K, H, 空間近傍) との比較
+        X = hcat(K, H, SpA)
+        iS = pinv(cov(X))
+        w = iS * ones(3) / (transpose(ones(3)) * iS * ones(3))
+        mse_blue = mean(((X * w) .- target) .^ 2)
+        @printf("     BLUE (K,H,Sp): MSE = %.3e, w = %s\n", mse_blue,
+                string(round.(w; digits = 3)))
         i == 3 && compare_beta(H, K, target)
         est .= (1 - bstar) .* K .+ bstar .* H
     end
