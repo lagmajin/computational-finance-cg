@@ -98,3 +98,35 @@ function main()
 end
 
 main()
+
+# 2 スライスのゲート付き希釈則 (独立ゲート)
+function multi_slice_gated()
+    base = GlassScene(; center = (0.2, 0.3, 0.2))
+    delta = 0.3
+    n = 50_000
+    rng = Xoshiro(21)
+    positions = (0.2, 0.6)
+    s = zeros(n, 2)
+    y = zeros(n, 2)
+    for i in 1:n
+        for (t, xc) in enumerate(positions)
+            xx = xc + delta * (2 * rand(rng) - 1)
+            sd = rand(rng, UInt64)
+            a = rand(rng) < 0.5 ? 0.0 : 2.0
+            bb = rand(rng) < 0.5 ? 0.0 : 2.0
+            v1 = fval(base, xx, sd)
+            v2 = (a + bb > 0) ? fval(base, 2 * xc - xx, sd) : 0.0
+            s[i, t] = v1
+            y[i, t] = (a * v1 + bb * v2) / 2
+        end
+    end
+    Vs = var((s[:, 1] .+ s[:, 2]) ./ 2)
+    Vy = var((y[:, 1] .+ y[:, 2]) ./ 2)
+    rho = [2 * var(y[:, t]) / var(s[:, t]) - 1 for t in 1:2]
+    rhobar = (var(s[:, 1]) * rho[1] + var(s[:, 2]) * rho[2]) /
+             (var(s[:, 1]) + var(s[:, 2]))
+    @printf("\n2 スライス (ゲート付き): 各 ρ = (%.3f, %.3f), 実測 ρ(平均) = %.3f, 予測 ρ̄ = %.3f, 効率 = %.3f, 2/(1+ρ̄) = %.3f\n",
+            rho[1], rho[2], 2 * Vy / Vs - 1, rhobar, Vs / Vy, 2 / (1 + rhobar))
+end
+
+multi_slice_gated()
