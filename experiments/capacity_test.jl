@@ -14,7 +14,7 @@ function main()
     L = 15
     n = 3_000
     np = 10_000
-    scenes = [GlassScene(; hole_radius = r) for r in (0.12, 0.16)]
+    scenes = [GlassScene(; hole_radius = r) for r in (0.06, 0.24)]
     rng = Xoshiro(4)
 
     mu = zeros(2, L + 1)
