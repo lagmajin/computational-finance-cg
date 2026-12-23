@@ -208,3 +208,30 @@ end
         @test m * (1 + extra) >= 0
     end
 end
+
+# 履歴が現在と標本を共有する場合 (C 大): H_t = 直近 m 個の K の平均
+@testset "共有標本の履歴 (C 大)" begin
+    rng = Xoshiro(6)
+    n = 100_000
+    K = randn(rng, n)
+    for m in (1, 2, 3)
+        H = [mean(@view K[max(1, t - m + 1):t]) for t in 1:n]
+        VK = var(K)
+        VH = var(H)
+        C = cov(K, H)
+        b = 0.0
+        den = VK + VH - 2C + b^2
+        bs = den > 1e-12 ? clamp((VK - C) / den, 0.0, 1.0) : 0.5
+        grid = 0.0:0.01:1.0
+        mses = [mean(((1 - x) .* K .+ x .* H) .^ 2) for x in grid]
+        amin = grid[argmin(mses)]
+        @printf("m=%d: C=%.3f, VH=%.3f, 式 β*=%.2f, argmin=%.2f, MSEのばらつき=%.1e\n",
+                m, C, VH, bs, amin, maximum(mses) - minimum(mses))
+        if den > 1e-12
+            @test abs(amin - bs) <= 0.02
+        else
+            # 履歴 = 現在 の退化ケース: MSE は β に依らない
+            @test maximum(mses) - minimum(mses) < 1e-12
+        end
+    end
+end
