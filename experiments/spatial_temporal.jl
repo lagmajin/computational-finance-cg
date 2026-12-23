@@ -116,3 +116,41 @@ function sweep2d(x0; n = 20_000, seed = 11)
 end
 
 sweep2d(0.6)
+
+# 予算 10 サンプルの配分 (時間 n_T + 空間 10-n_T)
+function sweep3(x0; n = 20_000, seed = 11)
+    base = GlassScene(; center = (0.2, 0.3, 0.2))
+    offs = 0.05 .* (1:10)
+    rng = Xoshiro(seed)
+    K = zeros(n)
+    Sp = [zeros(n) for _ in offs]
+    for t in 1:n
+        sd = rand(rng, UInt64)
+        K[t] = fval(base, x0, sd)
+        for (j, d) in enumerate(offs)
+            Sp[j][t] = fval(base, x0 + d, sd)
+        end
+    end
+    mu = mean(K)
+    lo = 101
+    cs = cumsum(K)
+    @printf("\n予算 10 サンプルの配分 (x0=%.1f):\n%8s %14s\n", x0, "時間 n_T", "BLUE MSE")
+    for nt in (0, 2, 5, 8, 10)
+        cols = Any[K[lo:end]]
+        if nt > 0
+            T = [t > nt ? (cs[t - 1] - (t - 1 - nt > 0 ? cs[t - 1 - nt] : 0.0)) / nt : K[max(1, t - 1)] for t in 1:n]
+            push!(cols, T[lo:end])
+        end
+        for j in 1:(10 - nt)
+            push!(cols, Sp[j][lo:end])
+        end
+        X = hcat(cols...)
+        nc = size(X, 2)
+        iS = pinv(cov(X))
+        w = iS * ones(nc) / (transpose(ones(nc)) * iS * ones(nc))
+        mse = mean(((X * w) .- mu) .^ 2)
+        @printf("%8d %14.4e\n", nt, mse)
+    end
+end
+
+sweep3(0.4)
