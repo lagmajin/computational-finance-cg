@@ -165,4 +165,8 @@ end
     # 共有パスの各レベル値は単一レベルの差分と同じ期待値
     m3, v3 = level_stats(() -> glass_path_values(scene, rng, :hole, 0.5, 6)[3], 20_000)
     @test abs(m2 - m3) < 4 * sqrt(v2 / 20_000 + v3 / 20_000)
+
+    # alpha = 0 なら深い IS は素朴と完全に一致する (同じ乱数消費)
+    @test glass_delta(scene, Xoshiro(2), :hole, 0.0, 3; deep = true) ==
+          glass_delta(scene, Xoshiro(2), :hole, 0.0, 3)
 end

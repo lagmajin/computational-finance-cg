@@ -354,14 +354,15 @@ function trace_segment(scene::GlassScene, x::Vec3, d::Vec3)
 end
 
 """
-    glass_delta(scene, rng, aim, alpha, l)
+    glass_delta(scene, rng, aim, alpha, l; deep=false)
 
 バウンス深度をレベルとした差分 Δ_l (ちょうど l バウンス目のレイで開口へ
 抜けた寄与)。最初のバウンスだけ混合重点サンプリング (aim, alpha) を使い、
-以降はコサインサンプリング。MLMC ではコスト C_l = l+1 とみなす。
+以降はコサインサンプリング。`deep = true` なら全バウンスで重点サンプリングする
+(1 バウンス目以外は開口狙いのみ)。MLMC ではコスト C_l = l+1 とみなす。
 """
 function glass_delta(scene::GlassScene, rng::AbstractRNG, aim, alpha::Float64,
-                     l::Int)
+                     l::Int; deep::Bool = false)
     ok, hs, x, n = trace_glass(scene, scene.camera, scene.dir)
     ok && return l == 0 ? scene.env : 0.0
     hs && return 0.0
@@ -369,9 +370,9 @@ function glass_delta(scene::GlassScene, rng::AbstractRNG, aim, alpha::Float64,
     w = 1.0
     for b in 0:l
         local d
-        if b == 0
-            d, wpdf = sample_bounce(scene, aim, rng, x, n, alpha)
-            w = scene.albedo * wpdf
+        if b == 0 || deep
+            d, wpdf = sample_bounce(scene, b == 0 ? aim : :hole, rng, x, n, alpha)
+            w *= scene.albedo * wpdf
             w == 0.0 && return 0.0
         else
             d = cosine_hemisphere(rng, n)
@@ -384,13 +385,13 @@ function glass_delta(scene::GlassScene, rng::AbstractRNG, aim, alpha::Float64,
 end
 
 """
-    glass_path_values(scene, rng, aim, alpha, L)
+    glass_path_values(scene, rng, aim, alpha, L; deep=false)
 
 1 本のパスを L バウンスまで追跡し、全レベルの差分 Δ_0..Δ_L を返す
 (同一パス共有なので、各レベルの分散推定が 1 回の追跡で得られる)。
 """
 function glass_path_values(scene::GlassScene, rng::AbstractRNG, aim,
-                           alpha::Float64, L::Int)
+                           alpha::Float64, L::Int; deep::Bool = false)
     out = zeros(L + 1)
     ok, hs, x, n = trace_glass(scene, scene.camera, scene.dir)
     if ok
@@ -402,9 +403,9 @@ function glass_path_values(scene::GlassScene, rng::AbstractRNG, aim,
     w = 1.0
     for b in 0:L
         local d
-        if b == 0
-            d, wpdf = sample_bounce(scene, aim, rng, x, n, alpha)
-            w = scene.albedo * wpdf
+        if b == 0 || deep
+            d, wpdf = sample_bounce(scene, b == 0 ? aim : :hole, rng, x, n, alpha)
+            w *= scene.albedo * wpdf
             w == 0.0 && return out
         else
             d = cosine_hemisphere(rng, n)
@@ -429,11 +430,11 @@ end
 """
 function mlmc_run_coupled(scene::GlassScene, aim, alpha::Float64, L::Int;
                           eps::Float64, pilot::Int = 20_000,
-                          rng::AbstractRNG = Xoshiro(1))
+                          rng::AbstractRNG = Xoshiro(1), deep::Bool = false)
     S1 = zeros(L + 1)
     S2 = zeros(L + 1)
     for _ in 1:pilot
-        ds = glass_path_values(scene, rng, aim, alpha, L)
+        ds = glass_path_values(scene, rng, aim, alpha, L; deep = deep)
         for l in 0:L
             S1[l + 1] += ds[l + 1]
             S2[l + 1] += ds[l + 1]^2
@@ -452,7 +453,7 @@ function mlmc_run_coupled(scene::GlassScene, aim, alpha::Float64, L::Int;
     est = 0.0
     var = 0.0
     for l in 0:L
-        m, _ = level_stats(() -> glass_delta(scene, rng, aim, alpha, l), M[l + 1])
+        m, _ = level_stats(() -> glass_delta(scene, rng, aim, alpha, l; deep = deep), M[l + 1])
         est += m
         var += V[l + 1] / M[l + 1]
     end
