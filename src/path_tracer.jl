@@ -76,7 +76,7 @@ end
 """
 function delta_sample(scene::BoxScene, rng::AbstractRNG, l::Int)
     ok, x, n = trace(scene.camera, scene.dir)
-    ok && return scene.env # カメラが直に環境光を見た
+    ok && return l == 0 ? scene.env : 0.0 # カメラが直に環境光を見た
     w = 1.0
     for b in 0:l
         d = cosine_hemisphere(rng, n)
