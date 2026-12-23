@@ -41,3 +41,37 @@ end
         end
     end
 end
+
+# 光源が近い (= 平均応答が等しい) 場合でも h1-h2 はサンプルごとに残る。
+# 2 サンプルの履歴 + 2 サンプルの現在、各サンプルは光源 1/2 から等確率。
+# 二項分布を全列挙して MSE を厳密に比較する。
+@testset "Per-sample h imbalance: bulk vs per-source vs discard" begin
+    probs = (1//4, 1//2, 1//4) # #光源1 の件数 0:2 の確率
+    for (a1, a2) in ((1//2, 1//2), (1//2, 1), (1//4, 3//4))
+        target = (2 * a1 + 2 * a2) // 4
+        mse = Dict(:bulk => 0//1, :comp => 0//1, :disc => 0//1, :naive => 0//1)
+        mean = Dict(:bulk => 0//1, :comp => 0//1, :disc => 0//1, :naive => 0//1)
+        for i in 0:2, j in 0:2
+            p = probs[i+1] * probs[j+1]
+            H = i * a1 + (2 - i) * a2
+            K = j * a1 + (2 - j) * a2
+            ests = (bulk = (2 * (a1 + a2) / 2 + K) / 4,
+                    comp = (H + K) / 4,
+                    disc = K / 2,
+                    naive = (2 + K) / 4)
+            for (k, v) in pairs(ests)
+                mse[k] += p * (v - target)^2
+                mean[k] += p * v
+            end
+        end
+        @test mean[:bulk] == target
+        @test mean[:comp] == target
+        @test mean[:disc] == target
+        @test mean[:naive] == 2//4 + (a1 + a2) / 4
+        println("a1=", a1, " a2=", a2, "  MSE bulk=", mse[:bulk], " comp=",
+                mse[:comp], " disc=", mse[:disc], " naive=", mse[:naive])
+        if a1 == a2
+            @test mse[:bulk] == 0 && mse[:comp] == 0 && mse[:disc] == 0
+        end
+    end
+end
