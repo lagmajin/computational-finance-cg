@@ -1,4 +1,4 @@
-# 時間方向の対偶 (動き補償) を実ガラス球トレーサで測定
+# 時間方向の対偶 (動き補償) を実ガラス球トレーサで測定 - 複数シード
 #
 # フレーム 2 の画素中心は x0 + δ。フレーム 1 のサンプル x に対し、
 # フレーム 2 では鏡映点 2(x0+δ) - x を同じシードで評価する。
@@ -22,23 +22,31 @@ function main()
     x0 = 0.4
     w = 0.15
     n = 50_000
-    rng = Xoshiro(3)
-    @printf("%8s %10s %12s %10s\n", "δ", "ρ", "効率", "Var(単一)")
-    for delta in (0.0, 0.1, 0.2)
-        vs = Float64[]
-        ps = Float64[]
-        for _ in 1:n
-            x = x0 + w * (2 * rand(rng) - 1)
-            sd = rand(rng, UInt64)
-            v1 = fval(base, x, sd)
-            x2 = 2 * (x0 + delta) - x
-            push!(vs, v1)
-            push!(ps, (v1 + fval(base, x2, sd)) / 2)
+    deltas = (0.0, 0.1, 0.2)
+    nseed = 3
+    @printf("%8s %6s %10s %10s\n", "δ", "seed", "ρ", "効率")
+    for delta in deltas
+        rhos = Float64[]
+        for seed in 1:nseed
+            rng = Xoshiro(seed)
+            vs = Float64[]
+            ps = Float64[]
+            for _ in 1:n
+                x = x0 + w * (2 * rand(rng) - 1)
+                sd = rand(rng, UInt64)
+                v1 = fval(base, x, sd)
+                x2 = 2 * (x0 + delta) - x
+                push!(vs, v1)
+                push!(ps, (v1 + fval(base, x2, sd)) / 2)
+            end
+            V = var(vs)
+            P = var(ps)
+            rho = 2P / V - 1
+            push!(rhos, rho)
+            @printf("%8.2f %6d %10.3f %10.3f\n", delta, seed, rho, 1 / (1 + rho))
         end
-        V = var(vs)
-        P = var(ps)
-        rho = 2P / V - 1
-        @printf("%8.2f %10.3f %12.3f %10.3e\n", delta, rho, 1 / (1 + rho), V)
+        @printf("   → δ=%.2f: ρ = %.3f ± %.3f (効率 %.3f)\n", delta,
+                mean(rhos), std(rhos) / sqrt(nseed), 1 / (1 + mean(rhos)))
     end
 end
 
