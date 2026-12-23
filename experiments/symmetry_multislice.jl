@@ -148,6 +148,25 @@ function main()
         rho = 2 * mp / ms - 1
         @printf("%6.2f %10.3f %12.3e %10.3f\n", x0, rho, var(vs), 1 / (1 + rho))
     end
+
+    # 安定配置 (Var 大) の ρ<0 を複数シードで再確認
+    @printf("\n安定配置の ρ 複数シード確認 (δ=0.3, n=50,000):\n%6s %6s %10s %10s\n",
+            "x0", "seed", "ρ", "効率")
+    for x0 in (0.0, 0.10, 0.40)
+        for seed in 1:3
+            vs, ps = slice_raw(base2, x0, 0.3, 50_000; seed = seed)
+            ms = sum(vs .^ 2) / length(vs)
+            mp = sum(ps .^ 2) / length(ps)
+            rho = 2 * mp / ms - 1
+            @printf("%6.2f %6d %10.3f %10.3f\n", x0, seed, rho, 1 / (1 + rho))
+        end
+    end
+
+    # 時間平均 (3 スライス) へ統合
+    rm = run_multi(base2, (0.0, 0.10, 0.40), 0.3, 10_000)
+    @printf("\n時間平均 (x0=0.0/0.10/0.40, T=3, n=10,000):\n")
+    @printf("  実測 ρ = %.3f, 予測 ρ̄ = %.3f, 効率 = %.3f\n", rm.rho_avg,
+            rm.rho_bar, 1 / (1 + rm.rho_avg))
 end
 
 # 単一スライスの生サンプル (単一値とペア平均)
