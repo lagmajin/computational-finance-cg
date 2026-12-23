@@ -26,6 +26,33 @@ function coverage(gen, truth; R = 100, n = 10_000, tau_q = 0.99, B = 20, seed = 
     return (coverage = cover / R, est_mean = mean(ests), est_std = std(ests))
 end
 
+# 尾指数の不確実性を反映: 複数閾値の est ± 2se の包絡を CI とする
+function robust_ci(v; taus = (0.99, 0.995, 0.999), B = 20)
+    los = Float64[]
+    his = Float64[]
+    ests = Float64[]
+    for tq in taus
+        e, se = hill_moment(v; tau_q = tq, B = B)
+        push!(ests, e)
+        push!(los, e - 2 * se)
+        push!(his, e + 2 * se)
+    end
+    return (est = median(ests), lo = minimum(los), hi = maximum(his))
+end
+
+function coverage_robust(gen, truth; R = 100, n = 10_000, B = 20, seed = 1)
+    rng = Xoshiro(seed)
+    cover = 0
+    widths = Float64[]
+    for _ in 1:R
+        v = [gen(rng) for _ in 1:n]
+        ci = robust_ci(v; B = B)
+        push!(widths, ci.hi - ci.lo)
+        cover += ci.lo <= truth <= ci.hi
+    end
+    return (coverage = cover / R, width = mean(widths))
+end
+
 function main()
     dists = [
         ("Pareto(3) (真値 3.0)", r -> pareto(r, 3.0), 3.0),
@@ -42,6 +69,14 @@ function main()
         end
     end
     @printf("\n被覆率 ≈ 0.95 なら CI は妥当、大きく下回れば過信。\n")
+
+    # 尾指数の不確実性を含めたロバスト CI
+    @printf("\nロバスト CI (閾値 0.99/0.995/0.999 の包絡):\n")
+    @printf("%-42s %10s %12s\n", "分布", "被覆率", "平均幅")
+    for (name, gen, truth) in dists
+        c = coverage_robust(gen, truth)
+        @printf("%-42s %10.2f %12.3e\n", name, c.coverage, c.width)
+    end
 end
 
 main()
