@@ -56,19 +56,35 @@ function mlmc(eps; L = 12, pilot = 1000, seed = 1)
     V = zeros(L + 1)
     means = zeros(L + 1)
     npilot = zeros(Int, L + 1)
+    S1 = zeros(L + 1)
+    S2 = zeros(L + 1)
+    # 第 1 相: 各レベル 50
     for l in 0:L
-        npl = max(50, (pilot * 64) >> l) # 深いレベルほど少ないパイロットで
-        s = 0.0
-        s2 = 0.0
-        for _ in 1:npl
+        for _ in 1:50
             _, d = level(l, rng)
-            s += d
-            s2 += d * d
+            S1[l + 1] += d
+            S2[l + 1] += d * d
         end
-        m = s / npl
-        V[l + 1] = max(s2 / npl - m^2, 0.0)
+        npilot[l + 1] = 50
+    end
+    V .= max.(S2 ./ npilot .- (S1 ./ npilot) .^ 2, 0.0)
+    # 第 2 相: 残り予算を √(V C) 比例で (コスト単位)
+    budget = 7.0e5
+    wts = sqrt.(max.(V, 0.0) .* 2.0 .^ (0:L))
+    for l in 0:L
+        extra = floor(Int, (budget * wts[l + 1] / sum(wts)) / 2.0^l)
+        extra <= 0 && continue
+        for _ in 1:extra
+            _, d = level(l, rng)
+            S1[l + 1] += d
+            S2[l + 1] += d * d
+        end
+        npilot[l + 1] += extra
+    end
+    for l in 0:L
+        m = S1[l + 1] / npilot[l + 1]
+        V[l + 1] = max(S2[l + 1] / npilot[l + 1] - m^2, 0.0)
         means[l + 1] = m
-        npilot[l + 1] = npl
     end
     # V_l を幾何減衰で平滑化 (パイロットを削ったレベルだけ置換)
     ls = collect(0:L)
