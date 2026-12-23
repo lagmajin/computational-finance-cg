@@ -51,7 +51,52 @@ function main()
     o = t_upd / t_path
     @printf("更新コスト o = %.4f → 再利用が得なのは MSE 削減率 R > %.4f のとき\n",
             o, 1 + o)
-    @test t_upd / t_path < 1 # 更新コストは 1 パス未満
+
+    # O(1) インクリメンタル更新
+    T = 100
+    bufK = randn(rng, T)
+    bufH = randn(rng, T)
+    sK = sum(bufK)
+    sK2 = sum(bufK .^ 2)
+    sH = sum(bufH)
+    sH2 = sum(bufH .^ 2)
+    sKH = sum(bufK .* bufH)
+    pos = 1
+    mm = 200_000
+    newKs = randn(rng, mm)
+    newHs = randn(rng, mm)
+    t0 = time()
+    for q in 1:mm
+        oldK = bufK[pos]
+        oldH = bufH[pos]
+        nk = newKs[q]
+        nh = newHs[q]
+        sK += nk - oldK
+        sK2 += nk^2 - oldK^2
+        sH += nh - oldH
+        sH2 += nh^2 - oldH^2
+        sKH += nk * nh - oldK * oldH
+        bufK[pos] = nk
+        bufH[pos] = nh
+        pos = pos % T + 1
+        vK = (sK2 - sK^2 / T) / (T - 1)
+        vH = (sH2 - sH^2 / T) / (T - 1)
+        c = (sKH - sK * sH / T) / (T - 1)
+        b = sH / T - sK / T
+        den = vK + vH - 2c + b^2
+        acc += den > 1e-12 ? clamp((vK - c) / den, 0.0, 1.0) : 0.5
+    end
+    t_inc = (time() - t0) / mm
+    @printf("\nインクリメンタル更新: %.2e s (O(T) 版の %.1f 倍速い)\n", t_inc,
+            t_upd / t_inc)
+    @printf("更新/パス比 = %.4f (以前 %.4f) → Amdahl 上限の実現度\n",
+            t_inc / t_path, t_upd / t_path)
+
+    # 正しさ: 同じ手続きで直接計算と一致するか
+    vKd = (sK2 - sK^2 / T) / (T - 1)
+    @test isapprox(vKd, var(bufK); atol = 1e-8)
+    @test isapprox((sKH - sK * sH / T) / (T - 1), cov(bufK, bufH); atol = 1e-8)
+    @test t_inc / t_path < 1
 end
 
 main()
