@@ -13,7 +13,11 @@ using LinearAlgebra
 using Printf
 
 function fval(base::GlassScene, xpix::Float64, seed::UInt64)
-    scene = GlassScene(base.albedo, base.env, (xpix, 0.0, 0.9), (0.0, 0.0, -1.0),
+    return fval(base, xpix, 0.0, seed)
+end
+
+function fval(base::GlassScene, xpix::Float64, ypix::Float64, seed::UInt64)
+    scene = GlassScene(base.albedo, base.env, (xpix, ypix, 0.9), (0.0, 0.0, -1.0),
                        base.center, base.radius, base.ior, base.hole_radius)
     rng = Xoshiro(seed)
     return caustic_sample(scene, rng, :hole, 0.5)[1]
@@ -68,3 +72,40 @@ end
 for x0 in (0.4, 0.6, 0.8)
     sweep(x0)
 end
+
+# 2D 近傍 BLUE: (dx, dy) の近傍をまとめて使う
+function sweep2d(x0; n = 20_000, seed = 11)
+    base = GlassScene(; center = (0.2, 0.3, 0.2))
+    offs = ((0.1, 0.0), (0.2, 0.0), (0.0, 0.1), (0.0, 0.2), (0.1, 0.1), (0.2, 0.1))
+    rng = Xoshiro(seed)
+    K = zeros(n)
+    T = zeros(n)
+    Sp = Dict(o => zeros(n) for o in offs)
+    for t in 1:n
+        sd = rand(rng, UInt64)
+        K[t] = fval(base, x0, sd)
+        for o in offs
+            Sp[o][t] = fval(base, x0 + o[1], o[2], sd)
+        end
+    end
+    mu = mean(K)
+    lo = 101
+    for t in 2:n
+        T[t] = t > 2 ? (K[t - 1] + K[t - 2]) / 2 : K[t - 1]
+    end
+    function blue(columns)
+        X = hcat(columns...)
+        nc = size(X, 2)
+        iS = pinv(cov(X))
+        w = iS * ones(nc) / (transpose(ones(nc)) * iS * ones(nc))
+        return mean(((X * w) .- mu) .^ 2)
+    end
+    m_kt = blue([K[lo:end], T[lo:end]])
+    m_1d = blue([K[lo:end], T[lo:end], Sp[(0.1, 0.0)][lo:end],
+                 Sp[(0.2, 0.0)][lo:end]])
+    m_2d = blue([K[lo:end], T[lo:end], [Sp[o][lo:end] for o in offs]...])
+    @printf("\nx0=%.1f の近傍 BLUE: (K,T) = %.3e, +1D = %.3e, +2D = %.3e\n", x0,
+            m_kt, m_1d, m_2d)
+end
+
+sweep2d(0.6)
