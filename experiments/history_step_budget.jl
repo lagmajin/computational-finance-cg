@@ -48,6 +48,7 @@ function experiment(n, seed; x=0.6)
     @printf("seed=%d n=%d reference=%.8g fresh=%.8g\n", seed, n, mu, mean(abs2, test[:, 1] .- mu))
     normalized = Dict{Int,Float64}()
     ecs = Dict{Tuple{Float64,Int},Float64}()
+    ec_vecs = Dict{Tuple{Float64,Int},Vector{Float64}}()
     bstars = Dict{Float64,Float64}()
     for gain in (1.0, 0.75, 0.5, 0.25, 2.0), nt in (0, 2, 5)
         a = columns(train, nt, gain)
@@ -58,6 +59,7 @@ function experiment(n, seed; x=0.6)
         @assert isapprox(sum(wc), 1) && isapprox(sum(wr), 1)
         ec = b * wc .- mu
         ecs[(gain, nt)] = mean(abs2, ec)
+        ec_vecs[(gain, nt)] = ec
         if nt == 5
             xsp = a[:, 1]
             xt = a[:, end]
@@ -84,6 +86,13 @@ function experiment(n, seed; x=0.6)
         @printf("  gain=%.2f β*=%.3f → nt=%d: MSE=%.6g (最良固定 %.6g)\n", gain,
                 bstars[gain], nt, ecs[(gain, nt)],
                 min(ecs[(gain, 0)], ecs[(gain, 5)]))
+    end
+    @printf("連続 β* ブレンド:\n")
+    for gain in sort(collect(keys(bstars)))
+        bl = (1 - bstars[gain]) .* ec_vecs[(gain, 0)] .+
+             bstars[gain] .* ec_vecs[(gain, 5)]
+        @printf("  gain=%.2f β*=%.3f: ブレンド %.6g (nt=0 %.6g, nt=5 %.6g)\n", gain,
+                bstars[gain], mean(abs2, bl), ecs[(gain, 0)], ecs[(gain, 5)])
     end
 end
 
