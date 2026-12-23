@@ -229,3 +229,11 @@ end
     @test delta_sample_rr_cond(scene, Xoshiro(2), 3, fill(1e12, 4, 4), 4;
                                lambda = 1.0)[1] == delta_sample(scene, Xoshiro(2), 3)
 end
+
+@testset "サブサンプリング CI" begin
+    rngu = Xoshiro(5)
+    vu = rand(rngu, 10_000)
+    lo, hi = subsampling_ci(vu; s = 100)
+    @test lo < 0.5 < hi
+    @test hi > lo
+end

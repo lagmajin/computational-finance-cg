@@ -400,8 +400,7 @@ end
 値を約 √n 個 (または指定した K 個) のバッチに分け、バッチごとの E[v²] 推定の
 中央値を取る。戻り値は (分散, 中央値の近似標準誤差)。
 """
-function mom_variance(v::AbstractVector{Float64}; K::Union{Nothing, Int} = nothing)
-    n = length(v)
+function mom_variance(v::AbstractVector{Float64}; K::Union{Nothing, Int} = nothing)    n = length(v)
     KK = K === nothing ? max(4, round(Int, sqrt(n))) : K
     bs = n ÷ KK
     KK = n ÷ bs
@@ -444,4 +443,21 @@ function hill_moment(v::AbstractVector{Float64}; tau_q::Float64 = 0.99,
         boot[b] = estimate(x[rand(rng, 1:n, n)])
     end
     return (est, std(boot))
+end
+
+"""
+    subsampling_ci(v; s=300, level=0.95)
+
+サブサンプリング法 (Politis-Romano-Wolf) による平均の CI。
+ブロック平均の経験分布から √n(θ̂_s - θ̂) の分位点を使う (尾モデル不要)。
+"""
+function subsampling_ci(v::AbstractVector{Float64}; s::Int = 300,
+                        level::Float64 = 0.95)
+    n = length(v)
+    b = max(2, n ÷ s)
+    theta = mean(v)
+    blocks = [mean(@view v[(k - 1) * s + 1:k * s]) for k in 1:b]
+    z = sqrt(n) .* (blocks .- theta)
+    q = quantile(z, ((1 - level) / 2, 1 - (1 - level) / 2))
+    return (theta - q[2] / sqrt(n), theta - q[1] / sqrt(n))
 end
