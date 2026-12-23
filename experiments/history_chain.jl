@@ -18,7 +18,7 @@ function main(seed)
     nh = length(holes)
     L = 15
     npilot = 20_000
-    n = 6_000
+    n = 20_000
     rng = Xoshiro(seed)
     scenes = [GlassScene(; hole_radius = r) for r in holes]
 
@@ -95,7 +95,7 @@ function compare_beta(H, K, target)
     phat = mean(K .> 0)
     Tstar = [clamp(round(Int, c / max(phat, 1e-6)), 10, n ÷ 2) for c in (100, 300)]
     @printf("  (有効試行数モデル: p̂ = %.3f → T* = %s)\n", phat, string(Tstar))
-    for T in (100, Tstar...)
+    for T in (100, 1000, 3000)
         m = 0.0
         mmom = 0.0
         mhill = 0.0
@@ -135,9 +135,9 @@ function compare_beta(H, K, target)
             mmom += ((1 - bhm) * K[r] + bhm * H[r] - target)^2
 
             # Hill 版 (クリップ + 尾補正、共分散は同じ恒等式)
-            vKh, _ = hill_moment(Vector(Kw); B = 10)
-            vHh, _ = hill_moment(Vector(Hw); B = 10)
-            vKHh, _ = hill_moment(Vector(Kw .+ Hw); B = 10)
+            vKh, _ = hill_moment(Vector(Kw); B = 3)
+            vHh, _ = hill_moment(Vector(Hw); B = 3)
+            vKHh, _ = hill_moment(Vector(Kw .+ Hw); B = 3)
             ch = (vKHh - vKh - vHh) / 2
             denh = vKh + vHh - 2ch + b^2
             bhh = denh > 1e-12 ? clamp((vKh - ch) / denh, 0.0, 1.0) : 0.5
