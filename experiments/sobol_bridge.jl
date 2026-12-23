@@ -3,7 +3,7 @@
 # ランダムウォークの線形汎関数 g = Σ_k W_k = Σ_j a_j z_j について、
 # N 点の平均推定の RMS 誤差を
 #   一様 MC        : σ/√N
-#   Kronecker 標準 : u_j = frac(i·α_j), α_j = frac(√p_j)
+#   Kronecker 標準 : u_j = frac(i·α_j), α_j = j·φ mod 1 (黄金比格子)
 #   Kronecker 橋   : Haar 基底の粗いスケールから次元を使う
 # で比較する。Kronecker 列は無理数回転で、ずれは O(1/N)。
 #
@@ -15,7 +15,7 @@ using Random
 
 const PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53]
 
-kronecker(i::Int, j::Int) = (i * sqrt(Float64(PRIMES[j]))) % 1.0
+kronecker(i::Int, j::Int) = (i * (j * 0.6180339887498949)) % 1.0
 
 # 正規化 Haar 係数 (bridge_dimension.jl と同じ順序)
 function haar_coefs(v::Vector{Float64})
