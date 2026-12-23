@@ -34,3 +34,5 @@ data/*
 Thumbs.db
 alloc_in.txt
 alloc_out.txt
+pipe_in.txt
+pipe_out.txt
