@@ -362,3 +362,46 @@ end
             e2, e2 - e1^2)
     @test abs((e2 - e1^2) - 1.0) < 0.5
 end
+
+# 遮蔽切替の時系列: 可視性がマルコフ的に切り替わる
+@testset "遮蔽切替の時系列" begin
+    rng = Xoshiro(11)
+    nfr = 2_000
+    mutrue = 1.0
+    vis = ones(nfr)
+    for t in 2:nfr
+        vis[t] = rand(rng) < 0.1 ? 1.0 - vis[t - 1] : vis[t - 1]
+    end
+    K = [vis[t] * (mutrue + randn(rng)) for t in 1:nfr]
+    targets = vis .* mutrue
+
+    function run_policy(beta_fixed, adaptive)
+        e = zeros(nfr)
+        e[1] = K[1]
+        for t in 2:nfr
+            beta = beta_fixed
+            if adaptive
+                lo = max(1, t - 30)
+                Kw = @view K[lo:(t - 1)]
+                Yw = @view e[lo:(t - 1)]
+                vK = var(Kw)
+                vY = var(Yw)
+                c = cov(Kw, Yw)
+                b = mean(Yw) - mean(Kw)
+                den = vK + vY - 2c + b^2
+                beta = den > 1e-12 ? clamp((vK - c) / den, 0.0, 1.0) : 0.5
+            end
+            e[t] = (1 - beta) * K[t] + beta * e[t - 1]
+        end
+        err = (e .- targets) .^ 2
+        return (mse = mean(err), ghost = maximum(err))
+    end
+
+    @printf("\n%12s %12s %12s\n", "ポリシー", "MSE", "最大誤差")
+    for (name, bf, ad) in (("固定 0.5", 0.5, false), ("固定 0.9", 0.9, false),
+                          ("適応 β*", 0.0, true))
+        r = run_policy(bf, ad)
+        @printf("%12s %12.4f %12.4f\n", name, r.mse, r.ghost)
+        @test r.mse >= 0
+    end
+end
