@@ -93,9 +93,9 @@ function compare_beta(H, K, target)
     @printf("\n  β* = %.3f: MSE = %.3e、固定 0.5: MSE = %.3e\n", bstar, mse_bs,
             mse_fixed)
     phat = mean(K .> 0)
-    Tstar = clamp(round(Int, 300 / max(phat, 1e-6)), 10, n ÷ 2)
-    @printf("  (有効試行数モデル: p̂ = %.3f → 推奨窓 T* = %d)\n", phat, Tstar)
-    for T in (10, 30, 100, 1000, Tstar)
+    Tstar = [clamp(round(Int, c / max(phat, 1e-6)), 10, n ÷ 2) for c in (100, 300)]
+    @printf("  (有効試行数モデル: p̂ = %.3f → T* = %s)\n", phat, string(Tstar))
+    for T in (100, Tstar...)
         m = 0.0
         mmom = 0.0
         mhill = 0.0
@@ -233,6 +233,6 @@ function shrinkage_b0(H, K, target; T = 100)
     end
 end
 
-for seed in 1:3
+for seed in 1:1
     main(seed)
 end
