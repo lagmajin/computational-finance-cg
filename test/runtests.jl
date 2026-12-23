@@ -40,6 +40,16 @@ end
     @test abs(res2.estimate - ref) < 4 * sqrt(res2.rmse^2 + se^2)
 end
 
+@testset "反対称変数" begin
+    # 鏡映パスとの平均は同じ期待値を持つ (不偏)
+    scene = BoxScene(albedo = 0.5, env = 1.0)
+    rng = Xoshiro(9)
+    n = 10_000
+    m1, v1 = level_stats(() -> delta_sample(scene, rng, 2), n)
+    m2, v2 = level_stats(() -> delta_sample_antithetic(scene, rng, 2), n)
+    @test abs(m1 - m2) < 4 * sqrt(v1 / n + v2 / n)
+end
+
 @testset "MIMC (箱型シーン)" begin
     # 2 軸 (バウンス深度 × 角度層別) の混合差分の和は単一レベルの推定値と一致する
     scene = BoxScene(albedo = 0.5, env = 1.0)

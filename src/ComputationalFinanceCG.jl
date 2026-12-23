@@ -11,6 +11,7 @@ using Statistics
 
 export EXACT_I, f_toy, level_value, mlmc_estimate, mlmc_optimal_samples
 export BoxScene, delta_sample, plain_sample, level_stats, mlmc_run
+export delta_from_us, delta_sample_antithetic
 export env_radiance, nee_env, mimc_delta, plain_nee_sample, mimc_run
 
 # --- 1D トイ問題 ---------------------------------------------------------

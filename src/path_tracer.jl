@@ -91,6 +91,43 @@ function delta_sample(scene::BoxScene, rng::AbstractRNG, l::Int)
 end
 
 """
+    delta_from_us(scene, us, l; flip=false)
+
+半球サンプル列 `us` (各バウンスの一様球面ベクトル) から Δ_l を計算する。
+`flip = true` で鏡映 (u → -u) したパスになる。反対称変数の比較用。
+"""
+function delta_from_us(scene::BoxScene, us::Vector{Vec3}, l::Int; flip::Bool = false)
+    ok, x, n = trace(scene.camera, scene.dir)
+    ok && return l == 0 ? scene.env : 0.0
+    w = 1.0
+    for b in 0:l
+        u = us[b + 1]
+        if flip
+            u = (-u[1], -u[2], -u[3])
+        end
+        d = normalize3((n[1] + u[1], n[2] + u[2], n[3] + u[3]))
+        w *= scene.albedo
+        esc, x, n = trace(x, d)
+        if b == l
+            return esc ? w * scene.env : 0.0
+        end
+        esc && return 0.0
+    end
+    return 0.0
+end
+
+"""
+    delta_sample_antithetic(scene, rng, l)
+
+反対称変数: 同じ乱数列 `us` と、その鏡映パス `-us` の Δ_l の平均を返す。
+1 サンプルあたり 2 パス分のコストがかかる。
+"""
+function delta_sample_antithetic(scene::BoxScene, rng::AbstractRNG, l::Int)
+    us = [normalize3((randn(rng), randn(rng), randn(rng))) for _ in 0:l]
+    return 0.5 * (delta_from_us(scene, us, l) + delta_from_us(scene, us, l; flip = true))
+end
+
+"""
     plain_sample(scene, rng, L)
 
 バウンス数 L+1 で打ち切った単一レベルの推定値 P_L を 1 サンプル計算する。
