@@ -467,3 +467,17 @@ end
         @test r.mse >= 0
     end
 end
+
+# 空間-時間の最適配分: 時間履歴が h_max で頭打ちのとき残りを空間で埋める
+@testset "空間-時間の最適配分" begin
+    V = 1.0
+    N = 10
+    for hmax in (2, 4), b in (0.02, 1.0)
+        mse_t = V / hmax
+        mse_split = V / N + ((N - hmax) * b / N)^2
+        bcrit = sqrt(max(mse_t - V / N, 0.0)) * N / (N - hmax)
+        @printf("h_max=%d b=%.2f: 純時間 %.4f, 併用 %.4f, 臨界 b = %.3f\n", hmax, b,
+                mse_t, mse_split, bcrit)
+        @test (b < bcrit) == (mse_split < mse_t)
+    end
+end
