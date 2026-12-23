@@ -99,6 +99,7 @@ function compare_beta(H, K, target)
         mdeb = 0.0
         mneff = 0.0
         mjs = 0.0
+        seb_acc = 0.0
         mc0 = 0.0
         mcomb = 0.0
         mtrk = 0.0
@@ -158,6 +159,7 @@ function compare_beta(H, K, target)
                 bjs = abs(d0) > 1e-12 ? 0.5 + d0 * max(0.0, 1 - (seb / d0)^2) : 0.5
             end
             mjs += ((1 - bjs) * K[r] + bjs * H[r] - target)^2
+            seb_acc += (neffK > 0 && neffH > 0) ? bh * (1 - bh) * sqrt(2 / neffK + 2 / neffH) : 0.0
 
             # C = 0 とみなす場合との比較
             den0 = vK + vH + b^2
@@ -186,9 +188,10 @@ function compare_beta(H, K, target)
             mtrk += ((1 - btr) * K[r] + btr * H[r] - target)^2
             cnt += 1
         end
-        @printf("  T=%d: 通常 %.2e, MoM %.2e, Hill %.2e, バイアス補正 %.2e, 有効試行数 %.2e, 最適値へ縮小 %.2e, C=0 %.2e, 併用 %.2e, 走行和 %.2e (平均相関 %.3f)\n",
+        @printf("  T=%d: 通常 %.2e, MoM %.2e, Hill %.2e, バイアス補正 %.2e, 有効試行数 %.2e, 最適値へ縮小 %.2e, C=0 %.2e, 併用 %.2e, 走行和 %.2e (平均相関 %.3f, se_β %.3f)\n",
                 T, m / cnt, mmom / cnt, mhill / cnt, mdeb / cnt, mneff / cnt,
-                mjs / cnt, mc0 / cnt, mcomb / cnt, mtrk / cnt, corr_acc / cnt)
+                mjs / cnt, mc0 / cnt, mcomb / cnt, mtrk / cnt, corr_acc / cnt,
+                seb_acc / cnt)
     end
     shrinkage_b0(H, K, target)
 end
