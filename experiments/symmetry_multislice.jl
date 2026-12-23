@@ -66,6 +66,15 @@ function main()
         @printf("%-4d %10.3f %10.3f %10.3f %12.3e\n", length(positions),
                 r.rho_avg, r.rho_bar, r.eff, r.var_s)
     end
+
+    # ρ < 1 になる非対称配置 (広い画素) を混ぜる
+    @printf("\n広い画素 (delta = 0.5):\n%-22s %-30s %10s %10s\n", "positions",
+            "各スライス ρ_t", "実測ρ(平均)", "予測ρ̄")
+    for positions in ((0.0, 0.45), (0.0, 0.2, 0.45), (0.0, 0.2, 0.45, 0.8))
+        r = run_multi(base, positions, 0.5, n2)
+        @printf("%-22s %-30s %10.3f %10.3f\n", string(positions),
+                string(round.(r.rhots; digits = 3)), r.rho_avg, r.rho_bar)
+    end
 end
 
 # 複数スライスの時間平均 (各スライスは独立乱数)
@@ -91,7 +100,7 @@ function run_multi(base, positions, delta, n)
     rhots = [2 * var(Pm[:, t]) / vts[t] - 1 for t in 1:T]
     rho_bar = sum(vts .* rhots) / sum(vts)
     return (rho_avg = rho_avg, rho_bar = rho_bar, eff = var_s / (2 * var_p),
-            var_s = var_s)
+            var_s = var_s, rhots = rhots)
 end
 
 main()
