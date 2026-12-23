@@ -94,3 +94,38 @@ end
         @test m_in / R <= mse_true(beta_true) + 1e-2
     end
 end
+
+# 短い履歴の交差モーメント推定: 直近 T 個の (K, Y) から β̂ を更新し続ける
+@testset "短い履歴の交差モーメント推定" begin
+    rng = Xoshiro(2)
+    VK = 1.0
+    VH = 1.0
+    g = 2.0
+    beta_true = VK / (VK + g^2 * VH)
+    mse_true(b) = (1 - b)^2 * VK + b^2 * g^2 * VH
+    nstream = 20_000
+    Ks = randn(rng, nstream)
+    Hs = randn(rng, nstream)
+    Ys = g .* Hs
+    @printf("\n%6s %14s %12s\n", "T", "MSE(短履歴)", "oracle")
+    for T in (10, 30, 100)
+        m = 0.0
+        cnt = 0
+        for t in T:nstream
+            Kw = @view Ks[t - T + 1:t]
+            Yw = @view Ys[t - T + 1:t]
+            mK = mean(Kw)
+            mY = mean(Yw)
+            vK = var(Kw)
+            vY = var(Yw)
+            c = cov(Kw, Yw)
+            b = mY - mK
+            den = vK + vY - 2c + b^2
+            bh = den > 1e-12 ? clamp((vK - c) / den, 0.0, 1.0) : 0.5
+            m += mse_true(bh)
+            cnt += 1
+        end
+        @printf("%6d %14.4f %12.4f\n", T, m / cnt, mse_true(beta_true))
+        @test m / cnt >= mse_true(beta_true) - 1e-6
+    end
+end
