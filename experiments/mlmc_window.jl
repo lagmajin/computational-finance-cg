@@ -21,9 +21,12 @@ function main()
                                        pilot = 20_000, rng = Xoshiro(3))),
         ("浅IS", () -> mlmc_run_coupled(scene, mixed, 0.5, L; eps = eps,
                                        pilot = 20_000, rng = Xoshiro(3))),
-        ("窓付き", () -> mlmc_run_coupled(scene, mixed, 0.5, L; eps = eps,
-                                        pilot = 20_000, rng = Xoshiro(3),
-                                        window = (0.25, 1.0))),
+        ("窓(開口)", () -> mlmc_run_coupled(scene, :hole, 0.5, L; eps = eps,
+                                           pilot = 20_000, rng = Xoshiro(3),
+                                           window = (0.10, 1.0))),
+        ("窓(混合)", () -> mlmc_run_coupled(scene, mixed, 0.5, L; eps = eps,
+                                           pilot = 20_000, rng = Xoshiro(3),
+                                           window = (0.10, 1.0))),
     ]
     @printf("%-6s %10s %10s %12s %8s\n", "手法", "推定値", "RMSE", "コスト", "比")
     base = NaN
