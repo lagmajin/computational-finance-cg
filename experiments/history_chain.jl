@@ -79,6 +79,7 @@ function compare_beta(H, K, target)
             mse_fixed)
     for T in (10, 30, 100)
         m = 0.0
+        mmom = 0.0
         cnt = 0
         for r in (T + 1):n
             Hw = @view H[(r - T):(r - 1)]
@@ -92,9 +93,18 @@ function compare_beta(H, K, target)
             den = vK + vH - 2c + b^2
             bh = den > 1e-12 ? clamp((vK - c) / den, 0.0, 1.0) : 0.5
             m += ((1 - bh) * K[r] + bh * H[r] - target)^2
+
+            # MoM 版 (共分散は Var(K+H) - Var(K) - Var(H) の恒等式)
+            vKm = mom_variance(Vector(Kw))[1]
+            vHm = mom_variance(Vector(Hw))[1]
+            vKHm = mom_variance(Vector(Kw .+ Hw))[1]
+            cm = (vKHm - vKm - vHm) / 2
+            denm = vKm + vHm - 2cm + b^2
+            bhm = denm > 1e-12 ? clamp((vKm - cm) / denm, 0.0, 1.0) : 0.5
+            mmom += ((1 - bhm) * K[r] + bhm * H[r] - target)^2
             cnt += 1
         end
-        @printf("  短履歴 T=%d: MSE = %.3e\n", T, m / cnt)
+        @printf("  短履歴 T=%d: MSE = %.3e  (MoM: %.3e)\n", T, m / cnt, mmom / cnt)
     end
 end
 
