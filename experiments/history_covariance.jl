@@ -422,6 +422,15 @@ end
                     e[t] = K[t]
                     continue
                 end
+            elseif mode == "adapt_f"
+                beta = 0.9
+                if t > 1 && ((K[t] != 0) != (K[t - 1] != 0))
+                    lo2 = max(1, t - 50)
+                    toggles = count(j -> j > lo2 && ((K[j] != 0) != (K[j - 1] != 0)),
+                                    lo2:t)
+                    rate = toggles / (t - lo2 + 1)
+                    beta = 0.9 * clamp(0.7 - 2 * rate, 0.3, 0.7)
+                end
             end
             e[t] = (1 - beta) * K[t] + beta * e[t - 1]
         end
@@ -439,6 +448,7 @@ end
                                 ("vis→β×0.3", 0.3, false, "gentle"),
                                 ("vis→β×0.5", 0.5, false, "gentle"),
                                 ("vis→β×0.7", 0.7, false, "gentle"),
+                                ("vis→β適応", 0.0, false, "adapt_f"),
                                 ("vis→履歴置換", 0.9, false, "replace"))
         r = run_policy(bf, ad, mode)
         @printf("%12s %12.4f %12.4f\n", name, r.mse, r.ghost)
