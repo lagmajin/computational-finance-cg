@@ -230,7 +230,7 @@ function compare_beta(H, K, target)
     end
     n0 = 100
     m_plain10 = 0.0
-    m_multi = 0.0
+    m_multi = Dict(nn => 0.0 for nn in (10, 30, 100, 300, 1000))
     cnt = 0
     for r in 1001:n
         Hw = @view H[(r - 10):(r - 1)]
@@ -241,13 +241,18 @@ function compare_beta(H, K, target)
         b = mean(Hw) - mean(Kw)
         den = vK + vH - 2c + b^2
         b10 = den > 1e-12 ? clamp((vK - c) / den, 0.0, 1.0) : 0.5
-        bm = (10 * b10 + n0 * betaL[r]) / (10 + n0)
         m_plain10 += ((1 - b10) * K[r] + b10 * H[r] - target)^2
-        m_multi += ((1 - bm) * K[r] + bm * H[r] - target)^2
+        for nn in keys(m_multi)
+            bm = (10 * b10 + nn * betaL[r]) / (10 + nn)
+            m_multi[nn] += ((1 - bm) * K[r] + bm * H[r] - target)^2
+        end
         cnt += 1
     end
-    @printf("  マルチスケール縮小 (T=10, 事前 T=1000): 素の T=10 = %.3e, 縮小後 = %.3e\n",
-            m_plain10 / cnt, m_multi / cnt)
+    @printf("  マルチスケール縮小 (T=10、素 = %.3e):", m_plain10 / cnt)
+    for nn in sort(collect(keys(m_multi)))
+        @printf(" n0=%d: %.3e", nn, m_multi[nn] / cnt)
+    end
+    @printf("\n")
 
     # 相関した履歴 (現在のサンプルを含む窓) での推定器比較
     for mfrac in (2, 4)
@@ -301,6 +306,6 @@ function shrinkage_b0(H, K, target; T = 100)
     end
 end
 
-for seed in 1:1
+for seed in 1:3
     main(seed)
 end
