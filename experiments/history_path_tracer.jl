@@ -1,7 +1,8 @@
-# 履歴の重み β の最適化 (Issue #3, ガラス球パストレーサ)
+# 履歴の重み β の理論予測と再現確認 (Issue #3, ガラス球パストレーサ)
 #
-# 推定 = (1-β)·現在 + β·補正済み履歴。β を掃引して MSE とバイアスを測る。
-# 「調光」= 開口サイズ 0.10 → 0.16。
+# 一括補正は任意の β で不偏: E = (1-β)μ_new + β ḡ μ_old = μ_new。
+# MSE(β) = (1-β)² V_K + β² ḡ² V_H (H と K は独立) → β* = V_K/(V_K + ḡ² V_H)。
+# 2 つの開口ペアで実測の argmin と比較する。
 #
 #   julia --project=. experiments/history_path_tracer.jl
 
@@ -10,12 +11,9 @@ using Random
 using Statistics
 using Printf
 
-function main()
-    scene_old = GlassScene(; hole_radius = 0.10)
-    scene_new = GlassScene(; hole_radius = 0.16)
-    L = 15
-    npilot = 50_000
-    rng = Xoshiro(4)
+function one_config(hole_old, hole_new, n, L, npilot, rng)
+    scene_old = GlassScene(; hole_radius = hole_old)
+    scene_new = GlassScene(; hole_radius = hole_new)
 
     mo = zeros(L + 1)
     mn = zeros(L + 1)
@@ -25,36 +23,39 @@ function main()
     end
     mo ./= npilot
     mn ./= npilot
-    g = [mo[b + 1] != 0 ? mn[b + 1] / mo[b + 1] : 1.0 for b in 0:L]
     gbar = sum(mn) / sum(mo)
     target = sum(mn)
-    @printf("target = %.5f, ḡ = %.3f\n\n", target, gbar)
 
-    n = 20_000
     HS = zeros(n)
-    HC = zeros(n)
     KP = zeros(n)
     for i in 1:n
         h1 = glass_path_values(scene_old, rng, :hole, 0.0, L)
         h2 = glass_path_values(scene_old, rng, :hole, 0.0, L)
         k1 = sum(glass_path_values(scene_new, rng, :hole, 0.0, L))
         k2 = sum(glass_path_values(scene_new, rng, :hole, 0.0, L))
-        H = (h1 .+ h2) ./ 2
-        HS[i] = sum(H)
-        HC[i] = sum(H[b + 1] * g[b + 1] for b in 0:L)
+        HS[i] = (sum(h1) + sum(h2)) / 2
         KP[i] = (k1 + k2) / 2
     end
+    VH = var(HS)
+    VK = var(KP)
+    bstar = VK / (VK + gbar^2 * VH)
 
-    @printf("%6s %12s %12s %12s %12s %12s\n", "β", "補正なし MSE",
-            "一括 MSE", "成分別 MSE", "一括 バイアス", "一括 分散")
-    for beta in (0.0, 0.1, 0.25, 0.5, 0.75)
-        m_naive = mean(((1 - beta) .* KP .+ beta .* HS .- target) .^ 2)
-        e_bulk = (1 - beta) .* KP .+ beta .* gbar .* HS
-        m_bulk = mean((e_bulk .- target) .^ 2)
-        m_comp = mean(((1 - beta) .* KP .+ beta .* HC .- target) .^ 2)
-        @printf("%6.2f %12.3e %12.3e %12.3e %12.3e %12.3e\n", beta, m_naive,
-                m_bulk, m_comp, mean(e_bulk) - target, var(e_bulk))
+    @printf("開口 %.2f → %.2f (ḡ = %.3f, target = %.5f): 理論 β* = %.3f\n",
+            hole_old, hole_new, gbar, target, bstar)
+    @printf("%8s %12s\n", "β", "一括 MSE")
+    best = (Inf, NaN)
+    for beta in 0.0:0.05:0.75
+        m = mean(((1 - beta) .* KP .+ beta .* gbar .* HS .- target) .^ 2)
+        m < best[1] && (best = (m, beta))
+        @printf("%8.2f %12.3e\n", beta, m)
     end
+    @printf("  → 実測 argmin β = %.2f (MSE %.3e)\n\n", best[2], best[1])
+end
+
+function main()
+    rng = Xoshiro(4)
+    one_config(0.10, 0.16, 15_000, 15, 50_000, rng)
+    one_config(0.12, 0.20, 15_000, 15, 50_000, rng)
 end
 
 main()
