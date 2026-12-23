@@ -103,7 +103,7 @@ main()
 function multi_slice_gated()
     base = GlassScene(; center = (0.2, 0.3, 0.2))
     delta = 0.3
-    n = 50_000
+    n = 300_000
     rng = Xoshiro(21)
     positions = (0.2, 0.6)
     s = zeros(n, 2)
