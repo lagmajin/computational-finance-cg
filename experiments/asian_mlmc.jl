@@ -79,15 +79,15 @@ function mlmc(eps; L = 8, pilot = 1000, seed = 1)
         end
         est += s / M[l + 1]
     end
-    # 単純 MC (バイアス制御): 残りの期待値の尾 ≤ ε/√2 となる最小レベル
-    lp = 1
+    # 単純 MC (バイアス制御): 尾の推定 (同一パス上の差の平均) + 2se が ε/√2 以下
+    lp = L
     for l in 1:L
-        tail = abs(sum(means[(l + 1):end]))
-        if tail <= eps / sqrt(2)
+        tail = sum(means[(l + 1):end])
+        setail = sqrt(sum(V[(l + 1):end]) / pilot)
+        if abs(tail) + 2 * setail <= eps / sqrt(2)
             lp = l
             break
         end
-        lp = l
     end
     plain_cost = 2 * V[lp + 1] / eps^2 * 2.0^lp
     return (est = est, cost = sum(M .* C), S = S, plain = plain_cost, Lp = lp)
