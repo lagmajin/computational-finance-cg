@@ -110,12 +110,13 @@ function main()
     end
 
     # 複数シードでの再現
-    @printf("\n複数シードでの ρ (x0=0.2, δ=0.3, n=100,000):\n%6s %12s %12s %12s\n",
-            "seed", "ρ", "下限", "上限")
+    @printf("\n複数シードでの ρ (x0=0.2, δ=0.3, n=100,000):\n%6s %12s %12s %12s %10s\n",
+            "seed", "ρ", "下限", "上限", "最大値")
     for seed in 1:4
         vs, ps = slice_raw(base2, 0.2, 0.3, 100_000; seed = seed)
         r = rho_ci(vs, ps)
-        @printf("%6d %12.3f %12.3f %12.3f\n", seed, r.rho, r.lo, r.hi)
+        @printf("%6d %12.3f %12.3f %12.3f %10.3f\n", seed, r.rho, r.lo, r.hi,
+                max(maximum(vs), maximum(ps)))
     end
 
     # Hill 推定との整合性 (不確実性込み)
