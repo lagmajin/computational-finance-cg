@@ -181,6 +181,10 @@ end
     @test res.cost > 0
     @test isfinite(res.estimate)
     @test all(res.C .>= 1.0)
+
+    # 最適 RR: q = 1 になるなら素朴と完全一致する
+    @test glass_delta_rr(scene, Xoshiro(2), :hole, 0.0, 3, fill(1e12, 4);
+                         lambda = 1.0)[1] == glass_delta(scene, Xoshiro(2), :hole, 0.0, 3)
 end
 
 @testset "条件付き MC とロシアンルーレット" begin

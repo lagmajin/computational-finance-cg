@@ -583,7 +583,6 @@ end
 
 """
     glass_delta_cmc(scene, rng, l)
-
 条件付きモンテカルロ: レベル 0 の脱出寄与を解析積分する。
 カメラの床点が開口の軸上にあり球が無い場合に厳密で、
 E[Δ_0] = albedo · env · rh² / (h² + rh²),  h = 1 - z_床。
@@ -599,4 +598,67 @@ function glass_delta_cmc(scene::GlassScene, rng::AbstractRNG, l::Int)
                (h^2 + scene.hole_radius^2)
     end
     return glass_delta(scene, rng, :hole, 0.0, l)
+end
+
+"""
+    glass_rr_second_moments(scene, rng, lref; npilot=20_000, aim=:hole, alpha=0.0)
+
+同一パス共有で残り寄与の二次モーメントを推定する (最適 RR 用)。
+S[t+1] = E[(現在の頂点から次の t+1 個の脱出寄与の和)²]。
+"""
+function glass_rr_second_moments(scene::GlassScene, rng::AbstractRNG, lref::Int;
+                                npilot::Int = 20_000, aim = :hole,
+                                alpha::Float64 = 0.0)
+    S = zeros(lref + 1)
+    for _ in 1:npilot
+        vals = glass_path_values(scene, rng, aim, alpha, lref)
+        rem = 0.0
+        for b in lref:-1:0
+            rem += vals[b + 1]
+            S[lref - b + 1] += rem * rem
+        end
+    end
+    return S ./ npilot
+end
+
+"""
+    glass_delta_rr(scene, rng, aim, alpha, l, S; lambda=1.0)
+
+残りの分散とコストに基づくロシアンルーレット付きの Δ_l。
+頂点での生存確率 q = min(1, √(λ · w² · S[m+1] / (m + 1)))、m は残りバウンス数。
+戻り値は (値, セグメント数)。
+"""
+function glass_delta_rr(scene::GlassScene, rng::AbstractRNG, aim, alpha::Float64,
+                        l::Int, S::Vector{Float64}; lambda::Float64 = 1.0)
+    ok, hs, x, n = trace_glass(scene, scene.camera, scene.dir)
+    ok && return (l == 0 ? scene.env : 0.0, 0)
+    hs && return (0.0, 1)
+    w = 1.0
+    used = 0
+    for b in 0:l
+        local d
+        if b == 0
+            d, wpdf = sample_bounce(scene, aim, rng, x, n, alpha)
+            w *= scene.albedo * wpdf
+            w == 0.0 && return (0.0, used)
+        else
+            d = cosine_hemisphere(rng, n)
+            w *= scene.albedo
+        end
+        used += 1
+        esc, x, n = trace_segment(scene, x, d)
+        if esc
+            return b == l ? (w * scene.env, used) : (0.0, used)
+        end
+        b == l && return (0.0, used)
+
+        m = l - b - 1
+        qq = min(1.0, sqrt(lambda * w * w * S[m + 1] / (m + 1)))
+        qq <= 0.0 && return (0.0, used)
+        if qq < 1.0
+            rand(rng) >= qq && return (0.0, used)
+            w /= qq
+        end
+    end
+    return (0.0, used)
 end

@@ -87,6 +87,22 @@ function main()
                 l, r1.mean, (r0.var * r0.cost) / (r1.var * r1.cost), r2.mean,
                 (r0.var * r0.cost) / (r2.var * r2.cost))
     end
+
+    # 最適 RR (残り分散・コスト基準) と重み窓の比較
+    S = glass_rr_second_moments(scene, rng, 8; npilot = 20_000)
+    @printf("\n最適 RR vs 重み窓:\n")
+    for l in (5, 8)
+        r0 = stats(() -> (glass_delta(scene, rng, :hole, 0.0, l), l + 1), n)
+        rw = stats(() -> glass_delta_window(scene, rng, :hole, 0.5, l), n)
+        @printf("  l = %d  窓: %6.2f", l, (r0.var * r0.cost) / (rw.var * rw.cost))
+        for lambda in (0.1, 1.0, 10.0)
+            rr = stats(() -> glass_delta_rr(scene, rng, :hole, 0.5, l, S;
+                                           lambda = lambda), n)
+            eff = iszero(rr.var) ? Inf : (r0.var * r0.cost) / (rr.var * rr.cost)
+            @printf("   RR λ=%.1f: %6.2f (平均 %.5f)", lambda, eff, rr.mean)
+        end
+        @printf("\n")
+    end
 end
 
 main()
