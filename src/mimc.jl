@@ -318,17 +318,16 @@ function mimc_delta_window(scene::BoxScene, rng::AbstractRNG, l1::Int, l2::Int;
     stack = Tuple{Vec3, Vec3, Float64, Int}[(x, n, 1.0, 0)]
     while !isempty(stack)
         (x, n, w, b) = pop!(stack)
-        d = cosine_hemisphere(rng, n)
-        segments += 1
-        esc, x2, n2 = trace(x, d)
         if b == l1
-            esc && continue
             φ = 2π * rand(rng)
-            fine = nee_env(x2, n2, l2, φ, scene.albedo)
-            coarse = l2 > 0 ? nee_env(x2, n2, l2 - 1, φ, scene.albedo) : 0.0
+            fine = nee_env(x, n, l2, φ, scene.albedo)
+            coarse = l2 > 0 ? nee_env(x, n, l2 - 1, φ, scene.albedo) : 0.0
             total += w * (fine - coarse)
             continue
         end
+        d = cosine_hemisphere(rng, n)
+        segments += 1
+        esc, x2, n2 = trace(x, d)
         esc && continue
 
         wnext = w * scene.albedo
@@ -349,4 +348,47 @@ function mimc_delta_window(scene::BoxScene, rng::AbstractRNG, l1::Int, l2::Int;
         end
     end
     return (total, segments)
+end
+
+"""
+    mimc_run_windowed(scene, rng, L1, L2; eps, pilot=200, lo=0.10, hi=1.0, scale=false)
+
+窓付き差分サンプラーで V_i と実測コスト C_i を推定し、最適割当で MIMC を実行する。
+"""
+function mimc_run_windowed(scene::BoxScene, rng::AbstractRNG, L1::Int, L2::Int;
+                           eps::Float64, pilot::Int = 200, lo::Float64 = 0.10,
+                           hi::Float64 = 1.0, scale::Bool = false)
+    V = zeros(L1 + 1, L2 + 1)
+    C = zeros(L1 + 1, L2 + 1)
+    for l1 in 0:L1, l2 in 0:L2
+        s = 0.0
+        s2 = 0.0
+        c = 0.0
+        for _ in 1:pilot
+            v, seg = mimc_delta_window(scene, rng, l1, l2; lo = lo, hi = hi,
+                                      scale = scale)
+            s += v
+            s2 += v * v
+            c += seg
+        end
+        m = s / pilot
+        V[l1 + 1, l2 + 1] = max((s2 / pilot - m * m) * pilot / (pilot - 1), 0.0)
+        C[l1 + 1, l2 + 1] = max(c / pilot, 1.0)
+    end
+    S = sum(sqrt.(V .* C))
+    M = zeros(Int, L1 + 1, L2 + 1)
+    for idx in eachindex(V)
+        M[idx] = max(1, ceil(Int, 2 / eps^2 * sqrt(V[idx] / C[idx]) * S))
+    end
+    est = 0.0
+    var = 0.0
+    for l1 in 0:L1, l2 in 0:L2
+        m, _ = level_stats(() -> mimc_delta_window(scene, rng, l1, l2; lo = lo,
+                                                  hi = hi, scale = scale)[1],
+                           M[l1 + 1, l2 + 1])
+        est += m
+        var += V[l1 + 1, l2 + 1] / M[l1 + 1, l2 + 1]
+    end
+    return (estimate = est, rmse = sqrt(var), V = V, M = M, C = C,
+            cost = sum(M .* C), S = S)
 end

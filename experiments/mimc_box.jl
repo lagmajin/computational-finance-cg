@@ -44,7 +44,31 @@ end
 function main()
     run_config(; L1 = 40, L2 = 5, eps = 2e-2, pilot = 200, seed = 1)
     run_config(; L1 = 40, L2 = 8, eps = 2e-2, pilot = 200, seed = 2)
-    window_comparison(BoxScene(albedo = 0.9, env = 1.0), Xoshiro(3))
+    scene = BoxScene(albedo = 0.9, env = 1.0)
+    window_comparison(scene, Xoshiro(3))
+    allocation_comparison(scene, Xoshiro(4))
+end
+
+# 窓付きの実測 (V_i, C_i) を最適割当に組み込み、窓なしと総コストを比較する
+function allocation_comparison(scene, rng)
+    L1 = 40
+    L2 = 5
+    eps = 2e-2
+    pilot = 200
+    r0 = mimc_run((l1, l2) -> mimc_delta(scene, rng, l1, l2), L1, L2; eps = eps,
+                  pilot = pilot)
+    r1 = mimc_run_windowed(scene, rng, L1, L2; eps = eps, pilot = pilot)
+    r2 = mimc_run_windowed(scene, rng, L1, L2; eps = eps, pilot = pilot, scale = true)
+    @printf("\n割当コストの比較 (L1=%d, L2=%d, ε=%.0e, pilot=%d):\n", L1, L2, eps,
+            pilot)
+    @printf("  窓なし      : 推定 %.4f, RMSE %.2e, コスト %.3e\n", r0.estimate,
+            r0.rmse, r0.cost)
+    @printf("  窓(固定)    : 推定 %.4f, RMSE %.2e, コスト %.3e, S = %.2f\n",
+            r1.estimate, r1.rmse, r1.cost, r1.S)
+    @printf("  窓(スケール): 推定 %.4f, RMSE %.2e, コスト %.3e, S = %.2f\n",
+            r2.estimate, r2.rmse, r2.cost, r2.S)
+    @printf("  コスト比 (固定/なし) = %.2f, (スケール/なし) = %.2f\n",
+            r1.cost / r0.cost, r2.cost / r0.cost)
 end
 
 function stats2(f, n)
