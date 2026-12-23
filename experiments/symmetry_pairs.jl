@@ -191,3 +191,42 @@ end
         @test isapprox(eff, 2 / (1 + rho_bar); atol = 1e-10)
     end
 end
+
+# ペアリング写像の比較: 効率 = 1/(1+ρ) は π に依存する
+@testset "ペアリング写像の比較" begin
+    u = [(k - 0.5) / 8 for k in 1:8]
+    n = length(u)
+    fs = (("段差", x -> x < 0.5), ("帯", x -> abs(x - 0.5) < 0.25),
+          ("混合", x -> x < 0.3 ? 1.0 : 0.2))
+    maps = (("鏡映 1-x", x -> 1 - x), ("シフト x+1/2", x -> mod(x + 0.5, 1.0)),
+            ("恒等", x -> x))
+    @printf("\n%-6s %-12s %8s %10s\n", "f", "π", "ρ", "効率")
+    for (name, f) in fs
+        vals = f.(u)
+        m = mean(vals)
+        v = mean((vals .- m) .^ 2)
+        for (mname, pi) in maps
+            pv = [(f(x) + f(pi(x))) / 2 for x in u]
+            mp = mean(pv)
+            vp = mean((pv .- mp) .^ 2)
+            rho = vp > 0 ? 2 * vp / v - 1 : -1.0
+            eff = vp > 0 ? v / (2 * vp) : Inf
+            @printf("%-6s %-12s %8.3f %10.3f\n", name, mname, rho, eff)
+            @test isapprox(eff, 1 / (1 + rho); atol = 1e-10)
+        end
+        # 分位 (ランク) ペア: f の順位で両端から組にする
+        idx = sortperm(vals)
+        optp = zeros(n)
+        for k in 1:(n ÷ 2)
+            i = idx[k]
+            j = idx[n + 1 - k]
+            optp[i] = (vals[i] + vals[j]) / 2
+            optp[j] = optp[i]
+        end
+        vo = mean((optp .- mean(optp)) .^ 2)
+        @printf("%-6s %-12s %8s %10s\n", name, "分位", "-",
+                vo > 0 ? string(round(v / (2 * vo); digits = 3)) : "Inf")
+        # 分位ペアは鏡映より悪化しない (最小分散)
+        @test vo <= mean(((vals .+ f.(1 .- u)) ./ 2 .- m) .^ 2) + 1e-12
+    end
+end
