@@ -123,6 +123,122 @@ function mimc_run(f::Function, L1::Int, L2::Int; eps::Float64, pilot::Int = 200)
 end
 
 """
+    coupled_path_values(scene, rng, L1, L2)
+
+1 本のパスを L1 まで追跡し、(P_{L1,L2}, Δ 行列) を返す。
+Δ 行列の `[b+1, l2+1]` が Δ_{b,l2}。すべて同じパスを共有するので、
+集合 I に対する尾 `P - Σ_{i∈I} Δ_i` は低分散になる。
+"""
+function coupled_path_values(scene::BoxScene, rng::AbstractRNG, L1::Int, L2::Int)
+    D = zeros(L1 + 1, L2 + 1)
+    ok, x, n = trace(scene.camera, scene.dir)
+    if ok
+        D[1, 1] = scene.env
+        return (scene.env, D)
+    end
+    w = 1.0
+    P = 0.0
+    for b in 0:L1
+        φ = 2π * rand(rng)
+        prev = 0.0
+        for l2 in 0:L2
+            ne = nee_env(x, n, l2, φ, scene.albedo)
+            D[b + 1, l2 + 1] = w * (ne - prev)
+            prev = ne
+        end
+        P += w * prev
+        d = cosine_hemisphere(rng, n)
+        w *= scene.albedo
+        esc, x, n = trace(x, d)
+        esc && break
+    end
+    return (P, D)
+end
+
+"""
+    mimc_grow(scene, rng, L1, L2; eps, n=500, theta=0.5, se_max=Inf)
+
+尾のバイアス |E[P] - Σ_I E[Δ_i]| を同一パス共有の差分で集約推定し、
+|尾の平均| ≤ max(θ ε, 2 se) かつ se ≤ se_max になるまで前線のインデックスを
+貪欲に成長させる。`se_max = ε/4` とすると尾の分散も認証できる。
+"""
+function mimc_grow(scene::BoxScene, rng::AbstractRNG, L1::Int, L2::Int;
+                   eps::Float64, n::Int = 500, theta::Float64 = 0.5,
+                   se_max::Float64 = Inf)
+    P = Vector{Float64}(undef, n)
+    D = Array{Float64}(undef, L1 + 1, L2 + 1, n)
+    for k in 1:n
+        p, d = coupled_path_values(scene, rng, L1, L2)
+        P[k] = p
+        D[:, :, k] = d
+    end
+
+    keep = falses(L1 + 1, L2 + 1)
+    keep[1, 1] = true
+    tail = P .- D[1, 1, :]
+
+    while true
+        mt = sum(tail) / n
+        st = sqrt(var(tail) / n)
+        abs(mt) <= max(theta * eps, 2 * st) && st <= se_max && break
+
+        best = nothing
+        best_abs = -1.0
+        for l1 in 0:L1, l2 in 0:L2
+            keep[l1 + 1, l2 + 1] && continue
+            frontier = (l1 == 0 || keep[l1, l2 + 1]) && (l2 == 0 || keep[l1 + 1, l2])
+            frontier || continue
+            m = sum(D[l1 + 1, l2 + 1, :]) / n
+            if abs(m) > best_abs
+                best_abs = abs(m)
+                best = (l1, l2)
+            end
+        end
+        best === nothing && break
+        keep[best[1] + 1, best[2] + 1] = true
+        tail .-= D[best[1] + 1, best[2] + 1, :]
+    end
+
+    mt = sum(tail) / n
+    st = sqrt(var(tail) / n)
+    return (keep = keep, tail_mean = mt, tail_se = st)
+end
+
+"""
+    mimc_fixed_set(f, keep; eps, pilot=200)
+
+与えられたインデックス集合 `keep` 上で最適割当と MIMC 推定を行う。
+"""
+function mimc_fixed_set(f::Function, keep::AbstractMatrix{Bool}; eps::Float64,
+                        pilot::Int = 200)
+    L1, L2 = size(keep) .- 1
+    V = zeros(L1 + 1, L2 + 1)
+    C = zeros(L1 + 1, L2 + 1)
+    for l1 in 0:L1, l2 in 0:L2
+        keep[l1 + 1, l2 + 1] || continue
+        _, v = level_stats(() -> f(l1, l2), pilot)
+        V[l1 + 1, l2 + 1] = v
+        C[l1 + 1, l2 + 1] = (l1 + 1) * (1 << l2)
+    end
+    S = sum(sqrt.(V[keep] .* C[keep]))
+    M = zeros(Int, L1 + 1, L2 + 1)
+    for idx in eachindex(keep)
+        keep[idx] || continue
+        M[idx] = max(1, ceil(Int, 2 / eps^2 * sqrt(V[idx] / C[idx]) * S))
+    end
+    est = 0.0
+    var = 0.0
+    for l1 in 0:L1, l2 in 0:L2
+        keep[l1 + 1, l2 + 1] || continue
+        m, _ = level_stats(() -> f(l1, l2), M[l1 + 1, l2 + 1])
+        est += m
+        var += V[l1 + 1, l2 + 1] / M[l1 + 1, l2 + 1]
+    end
+    return (estimate = est, rmse = sqrt(var), V = V, M = M, C = C,
+            cost = sum(M .* C), S = S)
+end
+
+"""
     mimc_adaptive(f, L1max, L2max; eps, pilot=200, theta=0.1)
 
 境界の平均が無視できなくなるまでインデックス集合を貪欲に成長させる MIMC。

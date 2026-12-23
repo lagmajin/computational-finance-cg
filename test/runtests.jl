@@ -85,3 +85,31 @@ end
     end
     @test closed
 end
+
+@testset "尾の集約推定と疎な MIMC" begin
+    scene = BoxScene(albedo = 0.5, env = 1.0)
+    rng = Xoshiro(1)
+
+    # 1 パス内で Σ Δ = P が厳密に成り立つ
+    P, D = coupled_path_values(scene, rng, 8, 2)
+    @test abs(P - sum(D)) < 1e-12
+
+    # 成長集合は (0,0) を含み下向き閉包
+    g = mimc_grow(scene, Xoshiro(2), 8, 2; eps = 1e-1, n = 100)
+    @test g.keep[1, 1]
+    closed = true
+    for l1 in 0:8, l2 in 0:2
+        g.keep[l1 + 1, l2 + 1] || continue
+        l1 > 0 && (closed &= g.keep[l1, l2 + 1])
+        l2 > 0 && (closed &= g.keep[l1 + 1, l2])
+    end
+    @test closed
+
+    # 固定集合上の推定は単一レベル参照と整合する
+    ref_rng = Xoshiro(3)
+    m, v = level_stats(() -> plain_nee_sample(scene, ref_rng, 8, 2), 4_000)
+    se = sqrt(v / 4_000)
+    res = mimc_fixed_set((l1, l2) -> mimc_delta(scene, rng, l1, l2), g.keep; eps = 2e-1,
+                         pilot = 100)
+    @test abs(res.estimate - m) < 4 * sqrt(res.rmse^2 + se^2)
+end
