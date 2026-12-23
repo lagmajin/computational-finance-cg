@@ -148,12 +148,18 @@ int main() {
     rp[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
     rp[0].Descriptor = {0, 0};
     rp[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
-    for (int i = 1; i <= 4; ++i) {
-        rp[i].ParameterType = (i <= 2) ? D3D12_ROOT_PARAMETER_TYPE_SRV
-                                      : D3D12_ROOT_PARAMETER_TYPE_UAV;
-        rp[i].Descriptor = {(UINT)(i - 1), 0};
-        rp[i].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
-    }
+    rp[1].ParameterType = D3D12_ROOT_PARAMETER_TYPE_SRV;
+    rp[1].Descriptor = {0, 0}; // t0
+    rp[1].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
+    rp[2].ParameterType = D3D12_ROOT_PARAMETER_TYPE_SRV;
+    rp[2].Descriptor = {1, 0}; // t1
+    rp[2].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
+    rp[3].ParameterType = D3D12_ROOT_PARAMETER_TYPE_UAV;
+    rp[3].Descriptor = {0, 0}; // u0
+    rp[3].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
+    rp[4].ParameterType = D3D12_ROOT_PARAMETER_TYPE_UAV;
+    rp[4].Descriptor = {1, 0}; // u1
+    rp[4].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
     D3D12_ROOT_SIGNATURE_DESC rsd = {};
     rsd.NumParameters = 5;
     rsd.pParameters = rp;
