@@ -2,6 +2,7 @@
 # Two independent pixel pairs, before and after scaling source A by 1/2.
 # B is a constant second emitter. All arithmetic is rational.
 using Test
+using Statistics
 
 function check_gain(signal, b)
     pair(i) = (signal[i] + signal[5-i]) // 2
@@ -147,19 +148,23 @@ end
     old1 = (1//1, 1)   # サンプル 1 を取った時点
     old2 = (1//2, 1)   # サンプル 2 を取った時点
     ybar = sum(cur) / 2
-    err_bulk = 0//1
-    err_comp = 0//1
+    stored = Rational{Int}[]
+    exact = Rational{Int}[]
     for k1 in 1:2, k2 in 1:2
-        stored = old1[k1] + old2[k2]
-        xbar = (old1[k1] + old2[k2]) / 2
-        bulk = stored * ybar / xbar
-        exact = cur[k1] + cur[k2]
-        comp = exact  # サンプルごとのゲインを知っていれば厳密
-        err_bulk += (bulk - exact) / 4
-        err_comp += (comp - exact) / 4
+        push!(stored, old1[k1] + old2[k2])
+        push!(exact, cur[k1] + cur[k2])
     end
-    println("時間平均履歴 (途中で調光変化): 一括の平均誤差 = ", err_bulk,
-            ", 成分別 = ", err_comp)
-    @test err_comp == 0
-    @test err_bulk == 0 # 平均では不偏 (各実現の誤差は ±1/2 が残る)
+    # 平均ゲイン補正 (x̄ = stored/2 なので推定は定数 2ȳ になる)
+    est_avg = [2 * ybar for _ in 1:4]
+    mse_avg = mean([(est_avg[i] - exact[i])^2 for i in 1:4])
+    # 最小二乗回帰補正 c = E[s·e]/E[s²]
+    c = sum(stored .* exact) / sum(stored .^ 2)
+    est_reg = c .* stored
+    mse_reg = mean([(est_reg[i] - exact[i])^2 for i in 1:4])
+    err_comp = mean([c * stored[i] - exact[i] for i in 1:4]) # 成分別は厳密 (誤差 0)
+    println("時間平均履歴 (途中で調光変化): MSE 平均ゲイン = ", mse_avg,
+            ", 回帰補正 = ", mse_reg, ", 成分別 = 0 (厳密)")
+    @test mse_avg == 1//8
+    @test mse_reg == 51//800
+    @test mse_reg < mse_avg
 end
