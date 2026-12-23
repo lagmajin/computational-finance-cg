@@ -44,6 +44,38 @@ end
 function main()
     run_config(; L1 = 40, L2 = 5, eps = 2e-2, pilot = 200, seed = 1)
     run_config(; L1 = 40, L2 = 8, eps = 2e-2, pilot = 200, seed = 2)
+    window_comparison(BoxScene(albedo = 0.9, env = 1.0), Xoshiro(3))
+end
+
+function stats2(f, n)
+    s = 0.0
+    s2 = 0.0
+    c = 0.0
+    for _ in 1:n
+        v, cost = f()
+        s += v
+        s2 += v * v
+        c += cost
+    end
+    m = s / n
+    v = (s2 / n - m * m) * n / (n - 1)
+    return (mean = m, var = v, cost = c / n)
+end
+
+# インデックスごとの窓: 固定窓 vs albedo スケール窓 (実測コスト)
+function window_comparison(scene, rng)
+    @printf("インデックスごとの窓 (n = 10,000):\n")
+    @printf("%4s %4s %10s %10s %10s %8s %10s %8s\n", "l1", "l2", "平均", "素朴 V",
+            "窓 V", "効率(窓)", "スケール V", "効率(スケール)")
+    for l1 in (2, 5, 8), l2 in (0, 4)
+        n = 10_000
+        r0 = stats2(() -> (mimc_delta(scene, rng, l1, l2), l1 + 1), n)
+        r1 = stats2(() -> mimc_delta_window(scene, rng, l1, l2), n)
+        r2 = stats2(() -> mimc_delta_window(scene, rng, l1, l2; scale = true), n)
+        @printf("%4d %4d %10.5f %10.3e %10.3e %8.2f %10.3e %8.2f\n", l1, l2,
+                r0.mean, r0.var, r1.var, (r0.var * r0.cost) / (r1.var * r1.cost),
+                r2.var, (r0.var * r0.cost) / (r2.var * r2.cost))
+    end
 end
 
 main()

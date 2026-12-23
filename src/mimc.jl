@@ -298,3 +298,55 @@ function mimc_adaptive(f::Function, L1max::Int, L2max::Int; eps::Float64,
     return (estimate = est, rmse = sqrt(var), V = V, M = M, C = C, keep = keep,
             cost = sum(M .* C), S = S)
 end
+
+"""
+    mimc_delta_window(scene, rng, l1, l2; lo=0.10, hi=1.0, scale=false)
+
+重み窓付きの MIMC 混合差分 Δ_{l1,l2} (BoxScene、窓のみを変える)。
+`scale = true` なら窓をバウンスごとに albedo^b でスケールする
+(インデックス依存の窓)。戻り値は (値, セグメント数)。
+"""
+function mimc_delta_window(scene::BoxScene, rng::AbstractRNG, l1::Int, l2::Int;
+                           lo::Float64 = 0.10, hi::Float64 = 1.0,
+                           scale::Bool = false)
+    ok, x, n = trace(scene.camera, scene.dir)
+    ok && return (0.0, 1)
+    lows = [lo * (scale ? scene.albedo^b : 1.0) for b in 0:max(l1 - 1, 0)]
+    highs = [hi * (scale ? scene.albedo^b : 1.0) for b in 0:max(l1 - 1, 0)]
+    total = 0.0
+    segments = 0
+    stack = Tuple{Vec3, Vec3, Float64, Int}[(x, n, 1.0, 0)]
+    while !isempty(stack)
+        (x, n, w, b) = pop!(stack)
+        d = cosine_hemisphere(rng, n)
+        segments += 1
+        esc, x2, n2 = trace(x, d)
+        if b == l1
+            esc && continue
+            φ = 2π * rand(rng)
+            fine = nee_env(x2, n2, l2, φ, scene.albedo)
+            coarse = l2 > 0 ? nee_env(x2, n2, l2 - 1, φ, scene.albedo) : 0.0
+            total += w * (fine - coarse)
+            continue
+        end
+        esc && continue
+
+        wnext = w * scene.albedo
+        lob = lows[min(b + 1, length(lows))]
+        hib = highs[min(b + 1, length(highs))]
+        if wnext < lob
+            rand(rng) * lob > wnext && continue
+            wnext = lob
+        end
+        if wnext > hib
+            k = max(2, ceil(Int, wnext / hib))
+            wnext /= k
+            for _ in 1:k
+                push!(stack, (x2, n2, wnext, b + 1))
+            end
+        else
+            push!(stack, (x2, n2, wnext, b + 1))
+        end
+    end
+    return (total, segments)
+end
