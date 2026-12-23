@@ -55,6 +55,13 @@ function sweep(x0; n = 20_000, seed = 11)
     end
     @printf("  → 最良 d = %.2f\n\n", best[2])
 
+    # (K, T) のみの BLUE (空間を足したときの比較基準)
+    X2 = hcat(K[lo:end], T[lo:end])
+    iS2 = inv(cov(X2))
+    w2 = iS2 * ones(2) / (transpose(ones(2)) * iS2 * ones(2))
+    m_t_only = mean(((X2 * w2) .- mu) .^ 2)
+    @printf("  (K,T) のみ: MSE = %.3e\n", m_t_only)
+
     # 全オフセットを同時に使う BLUE (近傍平均)
     cols = Any[K[lo:end], T[lo:end]]
     for d in offsets
