@@ -190,6 +190,11 @@ end
     @test glass_delta_window_hybrid(scene, Xoshiro(2), :hole, 0.5, 2, fill(1e12, 3);
                                     lambda = 1.0, hi = 1e12)[1] ==
           glass_delta(scene, Xoshiro(2), :hole, 0.5, 2; deep = true)
+
+    # 窓パラメータのベクトル指定は定数ベクトルなら固定値と一致する
+    @test glass_delta_window(scene, Xoshiro(2), :hole, 0.5, 3; lo = fill(0.1, 3),
+                             hi = fill(1.0, 3)) ==
+          glass_delta_window(scene, Xoshiro(2), :hole, 0.5, 3; lo = 0.1, hi = 1.0)
 end
 
 @testset "条件付き MC とロシアンルーレット" begin

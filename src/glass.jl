@@ -420,18 +420,23 @@ function glass_path_values(scene::GlassScene, rng::AbstractRNG, aim,
     return out
 end
 
+@inline _wparam(v::Float64, b::Int) = v
+@inline _wparam(v::AbstractVector, b::Int) = v[min(b + 1, length(v))]
+
 """
     glass_delta_window(scene, rng, aim, alpha, l; lo=0.10, hi=1.0)
 
 重み窓付きの差分 Δ_l (全バウンスで重点サンプリング)。
 次の頂点の重みが `hi` を超えたら分裂 (k = ⌈w/hi⌉ 本に等分割)、
 `lo` 未満なら確率 w/lo で生存させ重みを lo に置き換えるロシアンルーレット。
-どちらも期待値を保つ。戻り値は (値, 追跡したセグメント数)。
+どちらも期待値を保つ。`lo`, `hi` はバウンスごとの値を持つベクトルでもよい
+(レベル依存の窓)。戻り値は (値, 追跡したセグメント数)。
 `(lo, hi) = (0.1, 1.0)` は効率の掃引 (experiments/weight_window_sweep.jl) で選んだ。
 """
 function glass_delta_window(scene::GlassScene, rng::AbstractRNG, aim,
-                            alpha::Float64, l::Int; lo::Float64 = 0.10,
-                            hi::Float64 = 1.0)
+                            alpha::Float64, l::Int;
+                            lo::Union{Float64, AbstractVector} = 0.10,
+                            hi::Union{Float64, AbstractVector} = 1.0)
     ok, hs, x, n = trace_glass(scene, scene.camera, scene.dir)
     ok && return (l == 0 ? scene.env : 0.0, 1)
     hs && return (0.0, 1)
@@ -452,15 +457,17 @@ function glass_delta_window(scene::GlassScene, rng::AbstractRNG, aim,
         end
         b == l && continue
 
+        lob = _wparam(lo, b)
+        hib = _wparam(hi, b)
         wnext = wray * scene.albedo
         # ルーレット (下側)
-        if wnext < lo
-            rand(rng) * lo > wnext && continue
-            wnext = lo
+        if wnext < lob
+            rand(rng) * lob > wnext && continue
+            wnext = lob
         end
         # 分裂 (上側)
-        if wnext > hi
-            k = max(2, ceil(Int, wnext / hi))
+        if wnext > hib
+            k = max(2, ceil(Int, wnext / hib))
             wnext /= k
             for _ in 1:k
                 push!(stack, (x2, n2, wnext, b + 1))

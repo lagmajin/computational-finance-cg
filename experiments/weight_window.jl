@@ -118,6 +118,19 @@ function main()
         end
         @printf("\n")
     end
+
+    # レベル依存の窓: n を増やして l=8 で集中比較 (分散推定の安定化)
+    n2 = 200_000
+    l = 8
+    r0 = stats(() -> (glass_delta(scene, rng, :hole, 0.0, l), l + 1), n2)
+    lows = [0.10 * 0.9^b for b in 0:(l - 1)]
+    highs = [1.0 * 0.9^b for b in 0:(l - 1)]
+    r1 = stats(() -> glass_delta_window(scene, rng, :hole, 0.5, l), n2)
+    r2 = stats(() -> glass_delta_window(scene, rng, :hole, 0.5, l; lo = lows,
+                                       hi = highs), n2)
+    @printf("\nレベル依存の窓 (l=%d, n=%d): 固定 %6.2f  (lo,hi)スケール %6.2f\n", l,
+            n2, (r0.var * r0.cost) / (r1.var * r1.cost),
+            (r0.var * r0.cost) / (r2.var * r2.cost))
 end
 
 main()
