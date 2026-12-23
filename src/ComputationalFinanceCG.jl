@@ -23,6 +23,7 @@ export CausticProposal, caustic_proposal, caustic_pdf, MixedAim
 export trace_segment, glass_delta, glass_path_values, mlmc_run_coupled
 export glass_delta_window, glass_path_values_window, glass_delta_cmc
 export glass_rr_second_moments, glass_delta_rr, glass_delta_window_hybrid
+export glass_mimc_path_values
 
 # --- 1D トイ問題 ---------------------------------------------------------
 # I = ∫₀¹ f(x) dx を、レベル l で [0,1] を 2^l 区間に分割した中点近似で推定する。

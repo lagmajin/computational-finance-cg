@@ -210,6 +210,11 @@ end
     # クリップ + Hill 尾補正も有界分布では真値の近くに出る
     hmo, hse = hill_moment(vals; B = 20)
     @test abs(hmo - 1 / 3) < 0.02
+
+    # ガラス版共有 MIMC サンプラーは正しいサイズで有限値を返す
+    mv = glass_mimc_path_values(scene, rng, 3, 2)
+    @test size(mv) == (4, 3)
+    @test all(isfinite, mv)
 end
 
 @testset "条件付き MC とロシアンルーレット" begin

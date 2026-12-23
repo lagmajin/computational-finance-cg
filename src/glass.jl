@@ -724,3 +724,54 @@ function glass_delta_window_hybrid(scene::GlassScene, rng::AbstractRNG, aim,
     end
     return (total, segments)
 end
+
+"""
+    glass_mimc_path_values(scene, rng, L1, L2; lo=0.10, hi=0.50, scale=false)
+
+ガラス球シーン版の共有パス MIMC サンプラー。
+1 本のパスを L1 まで追跡し、全インデックス (l1, l2) の混合差分 Δ を返す
+(サイズ (L1+1) × (L2+1)、窓付き、球の屈折込み)。
+"""
+function glass_mimc_path_values(scene::GlassScene, rng::AbstractRNG, L1::Int,
+                                L2::Int; lo::Float64 = 0.10,
+                                hi::Float64 = 0.50, scale::Bool = false)
+    out = zeros(L1 + 1, L2 + 1)
+    ok, hs, x, n = trace_glass(scene, scene.camera, scene.dir)
+    (ok || hs) && return out
+    lows = [lo * (scale ? scene.albedo^b : 1.0) for b in 0:max(L1 - 1, 0)]
+    highs = [hi * (scale ? scene.albedo^b : 1.0) for b in 0:max(L1 - 1, 0)]
+    stack = Tuple{Vec3, Vec3, Float64, Int}[(x, n, 1.0, 0)]
+    while !isempty(stack)
+        (x, n, w, b) = pop!(stack)
+        φ = 2π * rand(rng)
+        prev = 0.0
+        for l2 in 0:L2
+            ne = nee_env(x, n, l2, φ, scene.albedo)
+            out[b + 1, l2 + 1] += w * (ne - prev)
+            prev = ne
+        end
+        b == L1 && continue
+
+        d = cosine_hemisphere(rng, n)
+        wnext = w * scene.albedo
+        esc, x2, n2 = trace_segment(scene, x, d)
+        esc && continue
+
+        lob = lows[min(b + 1, length(lows))]
+        hib = highs[min(b + 1, length(highs))]
+        if wnext < lob
+            rand(rng) * lob > wnext && continue
+            wnext = lob
+        end
+        if wnext > hib
+            k = max(2, ceil(Int, wnext / hib))
+            wnext /= k
+            for _ in 1:k
+                push!(stack, (x2, n2, wnext, b + 1))
+            end
+        else
+            push!(stack, (x2, n2, wnext, b + 1))
+        end
+    end
+    return out
+end
