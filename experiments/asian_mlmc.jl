@@ -52,6 +52,7 @@ end
 function mlmc(eps; L = 8, pilot = 1000, seed = 1)
     rng = Xoshiro(seed)
     V = zeros(L + 1)
+    means = zeros(L + 1)
     for l in 0:L
         s = 0.0
         s2 = 0.0
@@ -62,6 +63,7 @@ function mlmc(eps; L = 8, pilot = 1000, seed = 1)
         end
         m = s / pilot
         V[l + 1] = max(s2 / pilot - m^2, 0.0)
+        means[l + 1] = m
     end
     C = [2.0^l for l in 0:L]
     S = sum(sqrt.(V .* C))
@@ -75,22 +77,40 @@ function mlmc(eps; L = 8, pilot = 1000, seed = 1)
         end
         est += s / M[l + 1]
     end
-    return (est = est, cost = sum(M .* C), S = S)
+    # 単純 MC (バイアス制御): 残りの期待値の尾 ≤ ε/√2 となる最小レベル
+    lp = 1
+    for l in 1:L
+        tail = abs(sum(means[(l + 1):end]))
+        if tail <= eps / sqrt(2)
+            lp = l
+            break
+        end
+        lp = l
+    end
+    plain_cost = 2 * V[lp + 1] / eps^2 * 2.0^lp
+    return (est = est, cost = sum(M .* C), S = S, plain = plain_cost, Lp = lp)
 end
 
 function main()
     ref = reference()
     @printf("参照値 = %.4f ± %.4f (レベル 10, 5 万サンプル)\n\n", ref.m, ref.se)
-    @printf("%8s %10s %12s %12s %12s\n", "ε", "MLMC 推定", "MLMC コスト", "単純 MC コスト", "コスト比")
-    for eps in (0.1, 0.05, 0.025)
+    epses = (0.1, 0.05, 0.025)
+    mc_log = Float64[]
+    ml_log = Float64[]
+    @printf("%8s %10s %12s %12s %12s %6s\n", "ε", "MLMC 推定", "MLMC コスト",
+            "単純 MC", "コスト比", "Lp")
+    for eps in epses
         r = mlmc(eps)
-        # 同じ RMSE を単純 MC (L=8 固定) で得るためのコスト
-        plain_samples = ref.v / eps^2
-        plain_cost = plain_samples * 2.0^8
-        @printf("%8.3f %10.4f %12.3e %12.3e %12.2f\n", eps, r.est, r.cost,
-                plain_cost, r.cost / plain_cost)
+        push!(mc_log, log(r.plain))
+        push!(ml_log, log(r.cost))
+        @printf("%8.3f %10.4f %12.3e %12.3e %12.2f %6d\n", eps, r.est, r.cost,
+                r.plain, r.cost / r.plain, r.Lp)
         @printf("         (誤差 = %.4f)\n", abs(r.est - ref.m))
     end
+    # スケーリング指数の実測 (log-log 傾き)
+    slope(x) = -(x[end] - x[1]) / (log(epses[end]) - log(epses[1]))
+    @printf("\n実測のスケーリング指数: MLMC ≈ %.2f, 単純 MC ≈ %.2f\n", slope(ml_log),
+            slope(mc_log))
 end
 
 main()
