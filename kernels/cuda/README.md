@@ -8,6 +8,8 @@ MLMC のレベルを GPU 上で並列化するカーネルを置く。
   パイロット実行 → 最適サンプル割当 M_l ∝ √(V_l / C_l) → 本番推定までを行う。
 - `box_tracer.cu`: 箱型シーンのパストレーサ (`src/path_tracer.jl` の CUDA 版)。
   バウンス深度をレベルとした MLMC を GPU で実行する。
+- `moment_tracker.cu`: MomentTracker (窓付き走行モーメント) の CUDA 版。
+  1 スレッド = 1 画素の窓で (vK, vH, c, b) を計算し、ホスト参照と相互検証する。
 - ビルドと実行 (MSVC の環境を読み込んだ状態で。出力は `build/` へ):
 
   ```powershell
