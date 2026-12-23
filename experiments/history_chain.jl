@@ -83,6 +83,7 @@ function compare_beta(H, K, target)
         mhill = 0.0
         mdeb = 0.0
         mneff = 0.0
+        mjs = 0.0
         cnt = 0
         for r in (T + 1):n
             Hw = @view H[(r - T):(r - 1)]
@@ -123,10 +124,22 @@ function compare_beta(H, K, target)
             neff = sum(Kw)^2 / max(sum(Kw .^ 2), 1e-30)
             bh3 = bh * neff / (neff + 10)
             mneff += ((1 - bh3) * K[r] + bh3 * H[r] - target)^2
+
+            # 最適値 (β0 = 0.5) への縮小: se_β = β(1-β)√(2/neffK + 2/neffH)
+            neffK = sum(Kw)^2 / max(sum(Kw .^ 2), 1e-30)
+            neffH = sum(Hw)^2 / max(sum(Hw .^ 2), 1e-30)
+            bjs = 0.5
+            if neffK > 0 && neffH > 0
+                seb = bh * (1 - bh) * sqrt(2 / neffK + 2 / neffH)
+                d0 = bh - 0.5
+                bjs = abs(d0) > 1e-12 ? 0.5 + d0 * max(0.0, 1 - (seb / d0)^2) : 0.5
+            end
+            mjs += ((1 - bjs) * K[r] + bjs * H[r] - target)^2
             cnt += 1
         end
-        @printf("  短履歴 T=%d: MSE = %.3e  (MoM: %.3e, Hill: %.3e, バイアス補正: %.3e, 有効試行数: %.3e)\n",
-                T, m / cnt, mmom / cnt, mhill / cnt, mdeb / cnt, mneff / cnt)
+        @printf("  T=%d: 通常 %.2e, MoM %.2e, Hill %.2e, バイアス補正 %.2e, 有効試行数 %.2e, 最適値へ縮小 %.2e\n",
+                T, m / cnt, mmom / cnt, mhill / cnt, mdeb / cnt, mneff / cnt,
+                mjs / cnt)
     end
 end
 
