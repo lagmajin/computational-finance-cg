@@ -303,3 +303,15 @@ end
     # 窓が埋まる前は NaN
     @test isnan(moments(MomentTracker(10))[1])
 end
+
+@testset "再利用停止条件" begin
+    # o = 0.003 なら R = 1.2 でも再利用が得
+    @test reuse_worth(2.0, 0.003)
+    @test reuse_worth(1.2, 0.003)
+    # 更新コストが大きいと損
+    @test !reuse_worth(1.2, 0.5)
+    # パイロットを N_f フレームで償却すると閾値が下がる
+    @test !reuse_worth(1.1, 0.003, 0.4, 1)
+    @test reuse_worth(1.2, 0.003, 0.4, 10)
+    @test reuse_worth(1.5, 0.003, 0.4, 1)
+end

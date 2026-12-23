@@ -559,6 +559,19 @@ function beta_multiscale(mt::MomentTracker, beta_long::Float64; n0::Float64 = 10
 end
 
 """
+    reuse_worth(R, o, pilot_frac=0.0, nframes=Inf)
+
+履歴の再利用が得かどうか: `R > 1 + o + pilot_frac/nframes`。
+`R` は MSE 削減率 (再利用なし/あり)、`o` は更新コストの比率
+(インクリメンタル更新なら ~0.003)、`pilot_frac` は 1 フレームあたりの
+パイロット費用の割合、`nframes` はパイロットを償却するフレーム数。
+"""
+function reuse_worth(R::Real, o::Real, pilot_frac::Real = 0.0,
+                     nframes::Real = Inf)
+    return R > 1 + o + pilot_frac / nframes
+end
+
+"""
     moments(mt)
 
 窓の (Var(K), Var(H), Cov(K,H), mean(H) - mean(K)) を返す (2 標本未満は NaN)。
