@@ -289,6 +289,10 @@ end
     @test isapprox(vH, var(Hs[151:200]); atol = 1e-10)
     @test isapprox(c, cov(Ks[151:200], Hs[151:200]); atol = 1e-10)
     @test isapprox(b, mean(Hs[151:200]) - mean(Ks[151:200]); atol = 1e-12)
+    # 差分比は直接計算と一致する
+    D = Ks[151:200] .- Hs[151:200]
+    @test isapprox(beta_diff(mt), clamp(sum(Ks[151:200] .* D) / sum(D .^ 2), 0.0, 1.0);
+                   atol = 1e-12)
     # 窓が埋まる前は NaN
     @test isnan(moments(MomentTracker(10))[1])
 end

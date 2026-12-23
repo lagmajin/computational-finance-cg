@@ -490,28 +490,35 @@ mutable struct MomentTracker
     sH::Float64
     sH2::Float64
     sKH::Float64
+    sKD::Float64
+    sD2::Float64
 end
 
-MomentTracker(T::Int) =
-    MomentTracker(T, zeros(T), zeros(T), 1, 0, 0.0, 0.0, 0.0, 0.0, 0.0)
+MomentTracker(T::Int) = MomentTracker(T, zeros(T), zeros(T), 1, 0, 0.0, 0.0, 0.0, 0.0,
+                                      0.0, 0.0, 0.0)
 
 """
     push_sample!(mt, k, h)
 
 標本 (k, h) を窓に追加し、最古の標本を押し出す。
+D = K - H の走行和 (ΣK·D, ΣD²) も維持する。
 """
 function push_sample!(mt::MomentTracker, k::Float64, h::Float64)
     if mt.count >= mt.T
         ok = mt.K[mt.pos]
         oh = mt.H[mt.pos]
+        od = ok - oh
         mt.sK -= ok
         mt.sK2 -= ok * ok
         mt.sH -= oh
         mt.sH2 -= oh * oh
         mt.sKH -= ok * oh
+        mt.sKD -= ok * od
+        mt.sD2 -= od * od
     else
         mt.count += 1
     end
+    d = k - h
     mt.K[mt.pos] = k
     mt.H[mt.pos] = h
     mt.sK += k
@@ -519,8 +526,20 @@ function push_sample!(mt::MomentTracker, k::Float64, h::Float64)
     mt.sH += h
     mt.sH2 += h * h
     mt.sKH += k * h
+    mt.sKD += k * d
+    mt.sD2 += d * d
     mt.pos = mt.pos % mt.T + 1
     return mt
+end
+
+"""
+    beta_diff(mt)
+
+差分比による最適混合重み β = clamp(ΣK·D / ΣD², 0, 1) (D = K - H)。
+共分散を別途推定せず、C の効果を自動的に含む。
+"""
+function beta_diff(mt::MomentTracker)
+    return mt.sD2 > 1e-30 ? clamp(mt.sKD / mt.sD2, 0.0, 1.0) : 0.5
 end
 
 """
