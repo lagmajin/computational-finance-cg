@@ -31,12 +31,17 @@ function main()
         end
     end
 
-    # 周辺分散 (裾に弱い) と MoM のシード間ばらつき
+    # 周辺分散 (裾に弱い) / MoM / Hill (クリップ + 尾補正, ブートストラップ se)
+    @printf("\n%-12s %4s %12s %12s %14s\n", "変種", "seed", "周辺", "MoM", "Hill ± se")
     for (name, _) in variants
-        marg = [var(v) for v in samples[name]]
-        mom = [mom_variance(v)[1] for v in samples[name]]
-        @printf("%s 周辺: %.3e %.3e %.3e   MoM: %.3e %.3e %.3e\n", name, marg...,
-                mom...)
+        for (k, vals) in enumerate(samples[name])
+            marg = var(vals)
+            mo = mom_variance(vals)[1]
+            hi, se = hill_moment(vals; B = 100)
+            hi -= (sum(vals) / length(vals))^2
+            @printf("%-12s %4d %12.3e %12.3e %10.3e ± %.1e\n", name, k, marg, mo,
+                    hi, se)
+        end
     end
 
     # MoM のバッチ数 K の掃引 (固定窓)

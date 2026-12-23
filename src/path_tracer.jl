@@ -412,3 +412,36 @@ function mom_variance(v::AbstractVector{Float64}; K::Union{Nothing, Int} = nothi
     m = sum(v) / n
     return (med - m * m, se_med)
 end
+
+"""
+    hill_moment(v; tau_q=0.99, B=100, rng)
+
+E[v²] の推定。上位 (1 - tau_q) 分位点で打ち切り、超過分は Hill 推定した
+パレート尾で補正する。B > 0 ならブートストラップで標準誤差を返す。
+戻り値は (E[v²], se)。
+"""
+function hill_moment(v::AbstractVector{Float64}; tau_q::Float64 = 0.99,
+                     B::Int = 100, rng::AbstractRNG = Xoshiro(1))
+    x = v .^ 2
+    n = length(x)
+
+    function estimate(xs::AbstractVector{Float64})
+        ys = sort(xs)
+        k = clamp(round(Int, (1 - tau_q) * n), 3, n - 1)
+        tau = ys[n - k]
+        lowsum = sum(@view ys[1:n - k])
+        exc = @view ys[n - k + 1:end]
+        hill = sum(log.(exc ./ tau)) / k # Hill の尾指数の逆数
+        alpha = hill > 0 ? 1 / hill : Inf
+        tailmean = isfinite(alpha) && alpha > 1 ? tau * alpha / (alpha - 1) : tau
+        return (lowsum + k * tailmean) / n
+    end
+
+    est = estimate(x)
+    B <= 0 && return (est, 0.0)
+    boot = Vector{Float64}(undef, B)
+    for b in 1:B
+        boot[b] = estimate(x[rand(rng, 1:n, n)])
+    end
+    return (est, std(boot))
+end

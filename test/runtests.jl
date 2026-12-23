@@ -201,6 +201,10 @@ end
     vals = rand(rngv, 100_000)
     vmo, se = mom_variance(vals)
     @test abs(vmo - 1 / 12) < 4 * se + 1e-3
+
+    # クリップ + Hill 尾補正も有界分布では真値の近くに出る
+    hmo, hse = hill_moment(vals; B = 20)
+    @test abs(hmo - 1 / 3) < 0.02
 end
 
 @testset "条件付き MC とロシアンルーレット" begin
