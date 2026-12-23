@@ -69,3 +69,19 @@ end
     se = sqrt(max(s2 / n - ref^2, 0.0) / n)
     @test abs(res.estimate - ref) < 4 * sqrt(res.rmse^2 + se^2)
 end
+
+@testset "適応 MIMC" begin
+    scene = BoxScene(albedo = 0.5, env = 1.0)
+    rng = Xoshiro(4)
+    res = mimc_adaptive((l1, l2) -> mimc_delta(scene, rng, l1, l2), 12, 3; eps = 1e-1,
+                        pilot = 100)
+    @test res.keep[1, 1]
+    # 下向き閉包になっている
+    closed = true
+    for l1 in 0:12, l2 in 0:3
+        res.keep[l1 + 1, l2 + 1] || continue
+        l1 > 0 && (closed &= res.keep[l1, l2 + 1])
+        l2 > 0 && (closed &= res.keep[l1 + 1, l2])
+    end
+    @test closed
+end

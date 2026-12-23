@@ -121,3 +121,64 @@ function mimc_run(f::Function, L1::Int, L2::Int; eps::Float64, pilot::Int = 200)
     return (estimate = est, rmse = sqrt(var), V = V, M = M, C = C,
             cost = sum(M .* C))
 end
+
+"""
+    mimc_adaptive(f, L1max, L2max; eps, pilot=200, theta=0.1)
+
+境界の平均が無視できなくなるまでインデックス集合を貪欲に成長させる MIMC。
+前線の候補のうち |E[Δ_i]| が最大のものを |E[Δ_i]| ≥ θ ε である限り追加する
+(バイアス制御)。割り当ては分散の最適式 M_i = 2 ε^{-2} √(V_i/C_i) S を使う。
+
+注意: 分散 s_i = √(V_i C_i) だけで刈り込むと、E[Δ_i] が大きいままの要素を
+落として推定値が大きく偏る (experiments のログ参照)。
+"""
+function mimc_adaptive(f::Function, L1max::Int, L2max::Int; eps::Float64,
+                       pilot::Int = 200, theta::Float64 = 0.1)
+    V = fill(NaN, L1max + 1, L2max + 1)
+    MEAN = fill(NaN, L1max + 1, L2max + 1)
+    keep = falses(L1max + 1, L2max + 1)
+    keep[1, 1] = true
+    m, v = level_stats(() -> f(0, 0), pilot)
+    MEAN[1, 1] = m
+    V[1, 1] = v
+
+    while true
+        best = nothing
+        best_abs = -1.0
+        for l1 in 0:L1max, l2 in 0:L2max
+            keep[l1 + 1, l2 + 1] && continue
+            frontier = (l1 == 0 || keep[l1, l2 + 1]) && (l2 == 0 || keep[l1 + 1, l2])
+            frontier || continue
+            if isnan(MEAN[l1 + 1, l2 + 1])
+                m, v = level_stats(() -> f(l1, l2), pilot)
+                MEAN[l1 + 1, l2 + 1] = m
+                V[l1 + 1, l2 + 1] = v
+            end
+            if abs(MEAN[l1 + 1, l2 + 1]) > best_abs
+                best_abs = abs(MEAN[l1 + 1, l2 + 1])
+                best = (l1, l2)
+            end
+        end
+        (best === nothing || best_abs < theta * eps) && break
+        keep[best[1] + 1, best[2] + 1] = true
+    end
+
+    C = [(l1 + 1) * (1 << l2) for l1 in 0:L1max, l2 in 0:L2max]
+    S = sum(sqrt.(V[keep] .* C[keep]))
+    M = zeros(Int, L1max + 1, L2max + 1)
+    for idx in eachindex(keep)
+        keep[idx] || continue
+        M[idx] = max(1, ceil(Int, 2 / eps^2 * sqrt(V[idx] / C[idx]) * S))
+    end
+
+    est = 0.0
+    var = 0.0
+    for l1 in 0:L1max, l2 in 0:L2max
+        keep[l1 + 1, l2 + 1] || continue
+        m, _ = level_stats(() -> f(l1, l2), M[l1 + 1, l2 + 1])
+        est += m
+        var += V[l1 + 1, l2 + 1] / M[l1 + 1, l2 + 1]
+    end
+    return (estimate = est, rmse = sqrt(var), V = V, M = M, C = C, keep = keep,
+            cost = sum(M .* C), S = S)
+end

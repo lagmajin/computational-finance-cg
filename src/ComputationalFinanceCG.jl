@@ -12,7 +12,7 @@ using Statistics
 export EXACT_I, f_toy, level_value, mlmc_estimate, mlmc_optimal_samples
 export BoxScene, delta_sample, plain_sample, level_stats, mlmc_run
 export delta_from_us, delta_sample_antithetic
-export env_radiance, nee_env, mimc_delta, plain_nee_sample, mimc_run
+export env_radiance, nee_env, mimc_delta, plain_nee_sample, mimc_run, mimc_adaptive
 
 # --- 1D トイ問題 ---------------------------------------------------------
 # I = ∫₀¹ f(x) dx を、レベル l で [0,1] を 2^l 区間に分割した中点近似で推定する。
