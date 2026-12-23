@@ -230,29 +230,22 @@ function compare_beta(H, K, target)
     end
     n0 = 100
     m_plain10 = 0.0
-    m_multi = Dict(nn => 0.0 for nn in (10, 30, 100, 300, 1000))
+    m_multi = 0.0
     cnt = 0
+    mt10 = MomentTracker(10)
+    for q in 990:999
+        push_sample!(mt10, K[q], H[q])
+    end
     for r in 1001:n
-        Hw = @view H[(r - 10):(r - 1)]
-        Kw = @view K[(r - 10):(r - 1)]
-        vK = var(Kw)
-        vH = var(Hw)
-        c = cov(Kw, Hw)
-        b = mean(Hw) - mean(Kw)
-        den = vK + vH - 2c + b^2
-        b10 = den > 1e-12 ? clamp((vK - c) / den, 0.0, 1.0) : 0.5
+        push_sample!(mt10, K[r - 1], H[r - 1])
+        b10 = beta_multiscale(mt10, betaL[r]; n0 = 0.0)
+        bm = beta_multiscale(mt10, betaL[r]; n0 = Float64(n0))
         m_plain10 += ((1 - b10) * K[r] + b10 * H[r] - target)^2
-        for nn in keys(m_multi)
-            bm = (10 * b10 + nn * betaL[r]) / (10 + nn)
-            m_multi[nn] += ((1 - bm) * K[r] + bm * H[r] - target)^2
-        end
+        m_multi += ((1 - bm) * K[r] + bm * H[r] - target)^2
         cnt += 1
     end
-    @printf("  マルチスケール縮小 (T=10、素 = %.3e):", m_plain10 / cnt)
-    for nn in sort(collect(keys(m_multi)))
-        @printf(" n0=%d: %.3e", nn, m_multi[nn] / cnt)
-    end
-    @printf("\n")
+    @printf("  API 経由 (T=10): 素 = %.3e, 縮小 (n0=%d) = %.3e\n", m_plain10 / cnt,
+            n0, m_multi / cnt)
 
     # 相関した履歴 (現在のサンプルを含む窓) での推定器比較
     for mfrac in (2, 4)

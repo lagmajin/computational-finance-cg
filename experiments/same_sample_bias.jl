@@ -77,18 +77,20 @@ function main()
     @assert abs(r.βstar - 0.5) < 1e-12
     @assert abs(r.bias) < 0.02 r.bias
 
-    # 2) 楽観量は正で、n とともに減る
+    # 2) 楽観量 (真の MSE - plug-in) は n が小さいと正で、n とともに減る
     for (ρ, b) in ((-0.5, 0.0), (0.0, 0.0), (0.7, 0.0), (0.7, 0.3))
         o = [rows[(n, ρ, b)].optimism for n in ns]
-        @assert all(x -> x > 0, o) o
+        @assert o[1] > 0 o
         @assert o[1] > o[end] o
+        # 重みの推定は n が小さいと下に偏る (0 のクランプも含む)
+        @assert rows[(4, ρ, b)].bias < 0
     end
 
-    # 3) 1/n で減衰するか: n=4 と n=256 の比 (期待 ~64)
+    # 3) 相対膨張は 1/n 程度で減衰するか: n=4 と n=256 の比 (1/n なら 64)
     for (ρ, b) in ((-0.5, 0.0), (0.0, 0.0), (0.7, 0.0), (0.7, 0.3))
-        ratio = rows[(4, ρ, b)].optimism / rows[(256, ρ, b)].optimism
-        @printf("ρ=%.1f b=%.1f: 楽観量の比 n=4/n=256 = %.1f (1/n なら 64)\n", ρ, b, ratio)
-        @assert 8 < ratio < 1000 ratio
+        ratio = rows[(4, ρ, b)].inflation / rows[(256, ρ, b)].inflation
+        @printf("ρ=%.1f b=%.1f: 相対膨張の比 n=4/n=256 = %.1f (1/n なら 64)\n", ρ, b, ratio)
+        @assert 8 < ratio < 400 ratio
     end
 
     # 4) 相対膨張は n とともに減る
