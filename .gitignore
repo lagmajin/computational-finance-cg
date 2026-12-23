@@ -32,3 +32,5 @@ data/*
 .idea/
 .DS_Store
 Thumbs.db
+alloc_in.txt
+alloc_out.txt

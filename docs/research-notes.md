@@ -1810,6 +1810,14 @@ pr = (n0·1 + n_obs·平均観測)/(n0 + n_obs)、σ=1/2:
 - 1,024 画素 × 窓 256 の相互検証で最大絶対誤差 7.4e-9 (float 精度、β 含む)。
 - Julia の MomentTracker と同じ定義で、β 推定を GPU で並列化できる土台。
 
+### GPU での MLMC 割当
+
+- `kernels/cuda/mlmc_alloc.cu`: S のブロック内リダクションと
+  M_i = max(1, ⌈2ε⁻²√(V_i/C_i)·S⌉) を GPU で計算。
+- Julia 参照解との相互検証 (experiments/gpu_alloc.jl): **最大 |M − Mref| = 0、
+  コスト相対差 0** (246 インデックス、ε=2e-2、現実的な減衰 V とコスト C)。
+- 分散推定 (MomentTracker) と割当の両方が GPU 上で検証済みになった。
+
 ## 未解決の問い
 
 - バイアスを考慮した MIMC インデックス集合選択 (平均推定のコストを抑える方法)。
