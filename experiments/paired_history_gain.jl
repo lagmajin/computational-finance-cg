@@ -267,3 +267,28 @@ end
                 string(sigma), mse_bulk, mse_p1, mse_pd)
     end
 end
+
+# 真の平均が事前値と異なる場合の階層事前値の再評価
+@testset "階層事前値の再評価" begin
+    for center in (1//1, 2//1), sigma in (1//4, 1//2)
+        gains = (center - sigma, center, center + sigma)
+        mse_bulk = 0//1
+        mse_p1 = 0//1
+        mse_pd = 0//1
+        for nc in Iterators.product(0:2, 0:2, 0:2), mc in Iterators.product(0:2, 0:2, 0:2)
+            sum(nc) == 2 || continue
+            sum(mc) == 2 || continue
+            p = (2 // (prod(factorial, nc) * 9)) * (2 // (prod(factorial, mc) * 9))
+            obs = [k for k in 1:3 if mc[k] > 0]
+            pr_d = isempty(obs) ? 1//1 : sum(gains[k] for k in obs) / length(obs)
+            ahat1 = [mc[k] > 0 ? gains[k] : 1//1 for k in 1:3]
+            ahatd = [mc[k] > 0 ? gains[k] : pr_d for k in 1:3]
+            exact = sum(nc[k] * gains[k] for k in 1:3)
+            mse_bulk += p * (2 * sum(ahat1) / 3 - exact)^2
+            mse_p1 += p * (sum(nc[k] * ahat1[k] for k in 1:3) - exact)^2
+            mse_pd += p * (sum(nc[k] * ahatd[k] for k in 1:3) - exact)^2
+        end
+        @printf("center=%s σ=%s: 一括 %s, 成分別(事前1) %s, 成分別(データ駆動) %s\n",
+                string(center), string(sigma), mse_bulk, mse_p1, mse_pd)
+    end
+end
