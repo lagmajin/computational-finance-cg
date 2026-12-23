@@ -109,6 +109,21 @@ function main()
     @printf("→ 全カーネルがピークの数%%以下: %s\n",
             thru_path < 0.01 * peak ? "レイテンシ・分岐律速" : "演算律速寄り")
     @test thru_path < 0.01 * peak
+
+    # in-place 版による割当削減の実測
+    nrep = 20_000
+    t0 = time_ns()
+    for _ in 1:nrep
+        glass_path_values(scene, rng, :hole, 0.0, 15)
+    end
+    t_alloc = (time_ns() - t0) / 1e9 / nrep
+    buf = zeros(16)
+    t0 = time_ns()
+    for _ in 1:nrep
+        glass_path_values!(buf, scene, rng, :hole, 0.0, 15)
+    end
+    t_ip = (time_ns() - t0) / 1e9 / nrep
+    @printf("\n割当削減: %.2e s → %.2e s (%.2f 倍)\n", t_alloc, t_ip, t_alloc / t_ip)
 end
 
 main()

@@ -223,6 +223,13 @@ end
     mv = glass_mimc_path_values(scene, rng, 3, 2)
     @test size(mv) == (4, 3)
     @test all(isfinite, mv)
+
+    # in-place 版は同じ乱数なら同じ結果
+    buf = zeros(16)
+    r1 = glass_path_values(scene, Xoshiro(3), :hole, 0.5, 15)
+    r2 = glass_path_values!(buf, scene, Xoshiro(3), :hole, 0.5, 15)
+    @test r1 == r2
+    @test buf === r2
 end
 
 @testset "条件付き MC とロシアンルーレット" begin

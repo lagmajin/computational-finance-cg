@@ -393,6 +393,20 @@ end
 function glass_path_values(scene::GlassScene, rng::AbstractRNG, aim,
                            alpha::Float64, L::Int; deep::Bool = false)
     out = zeros(L + 1)
+    return glass_path_values!(out, scene, rng, aim, alpha, L; deep = deep)
+end
+
+"""
+    glass_path_values!(out, scene, rng, aim, alpha, L; deep=false)
+
+`glass_path_values` の in-place 版。`out` を再利用して割当を減らす
+(length(out) ≥ L+1 が必要)。
+"""
+function glass_path_values!(out::Vector{Float64}, scene::GlassScene,
+                            rng::AbstractRNG, aim, alpha::Float64, L::Int;
+                            deep::Bool = false)
+    length(out) >= L + 1 || error("out が短すぎる")
+    fill!(out, 0.0)
     ok, hs, x, n = trace_glass(scene, scene.camera, scene.dir)
     if ok
         out[1] = scene.env
