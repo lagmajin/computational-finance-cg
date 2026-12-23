@@ -82,6 +82,7 @@ function compare_beta(H, K, target)
         mmom = 0.0
         mhill = 0.0
         mdeb = 0.0
+        mneff = 0.0
         cnt = 0
         for r in (T + 1):n
             Hw = @view H[(r - T):(r - 1)]
@@ -117,10 +118,15 @@ function compare_beta(H, K, target)
             # バイアス補正版: Y' = Y - b̂ として単純式 VK/(VK+VY) で混合
             bh2 = (vK + vH) > 0 ? vK / (vK + vH) : 0.5
             mdeb += ((1 - bh2) * K[r] + bh2 * (H[r] - b) - target)^2
+
+            # 有効試行数 (Kish) で β を縮小 (PR #7 の知見: 少数試行では推定を信じすぎない)
+            neff = sum(Kw)^2 / max(sum(Kw .^ 2), 1e-30)
+            bh3 = bh * neff / (neff + 10)
+            mneff += ((1 - bh3) * K[r] + bh3 * H[r] - target)^2
             cnt += 1
         end
-        @printf("  短履歴 T=%d: MSE = %.3e  (MoM: %.3e, Hill: %.3e, バイアス補正: %.3e)\n",
-                T, m / cnt, mmom / cnt, mhill / cnt, mdeb / cnt)
+        @printf("  短履歴 T=%d: MSE = %.3e  (MoM: %.3e, Hill: %.3e, バイアス補正: %.3e, 有効試行数: %.3e)\n",
+                T, m / cnt, mmom / cnt, mhill / cnt, mdeb / cnt, mneff / cnt)
     end
 end
 
