@@ -240,3 +240,28 @@ function run_multi(base, positions, delta, n)
 end
 
 main()
+
+# 空間再利用の安全距離の実測 (x0=0.2, 箱は [-1,1] なので d は 0.6 まで)
+using Test
+base_s = GlassScene(; center = (0.2, 0.3, 0.2))
+rngs = Xoshiro(5)
+ns = 10_000
+v0 = Float64[]
+for _ in 1:ns
+    sd = rand(rngs, UInt64)
+    push!(v0, fval(base_s, 0.6, sd))
+end
+r0 = mean(v0)
+V0 = var(v0)
+@printf("\n空間再利用の実測 (x0=0.6, V=%.2e):\n%6s %12s %12s %10s\n", V0, "d", "b(d)",
+        "r(x0+d)", "b²/V")
+for d in (0.0, 0.1, 0.2, 0.4)
+    vals = Float64[]
+    for _ in 1:ns
+        sd = rand(rngs, UInt64)
+        push!(vals, fval(base_s, 0.6 + d, sd))
+    end
+    b = mean(vals) - r0
+    @printf("%6.1f %12.4e %12.4e %10.4f\n", d, b, mean(vals), b^2 / V0)
+    @test b^2 / V0 < 1  # 箱内のどこでもバイアスは分散未満
+end
