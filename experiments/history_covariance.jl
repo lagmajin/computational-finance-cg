@@ -407,6 +407,12 @@ end
                     sp = 0.0
                     sm = 0.0
                 end
+            elseif mode == "vis"
+                # 可視性は K から直接観測できる (不可視なら K = 0)
+                beta = 0.9
+                if t > 1 && ((K[t] != 0) != (K[t - 1] != 0))
+                    beta = 0.0
+                end
             end
             e[t] = (1 - beta) * K[t] + beta * e[t - 1]
         end
@@ -419,7 +425,8 @@ end
                                 ("固定 0.9", 0.9, false, "none"),
                                 ("適応 β*", 0.0, true, "none"),
                                 ("適応+閾値", 0.0, true, "threshold"),
-                                ("適応+CUSUM", 0.0, true, "cusum"))
+                                ("適応+CUSUM", 0.0, true, "cusum"),
+                                ("vis 検出", 0.9, false, "vis"))
         r = run_policy(bf, ad, mode)
         @printf("%12s %12.4f %12.4f\n", name, r.mse, r.ghost)
         @test r.mse >= 0
