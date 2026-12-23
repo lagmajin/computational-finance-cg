@@ -95,6 +95,34 @@ function main()
         @printf("%6.1f %10.3f %10.3f %10.3f %10.3f\n", x0, r.rho, r.rho_h,
                 1 / (1 + r.rho), 1 / (1 + r.rho_h))
     end
+
+    # ρ の区間推定: E[p²] と E[s²] のサブサンプリング CI から上下限を作る
+    @printf("\nρ の区間推定 (サブサンプリング CI, n=100,000, s=300):\n%6s %12s %12s %12s\n",
+            "x0", "ρ 点推定", "ρ 下限", "ρ 上限")
+    for x0 in (0.2, 0.6)
+        vs, ps = slice_raw(base2, x0, 0.3, 100_000)
+        lo_s, hi_s = subsampling_ci(vs .^ 2; s = 300)
+        lo_p, hi_p = subsampling_ci(ps .^ 2; s = 300)
+        ms = sum(vs .^ 2) / length(vs)
+        mp = sum(ps .^ 2) / length(ps)
+        @printf("%6.1f %12.3f %12.3f %12.3f\n", x0, 2 * mp / ms - 1,
+                2 * lo_p / hi_s - 1, 2 * hi_p / lo_s - 1)
+    end
+end
+
+# 単一スライスの生サンプル (単一値とペア平均)
+function slice_raw(base, x0, delta, n)
+    rng = Xoshiro(2)
+    vs = Float64[]
+    ps = Float64[]
+    for _ in 1:n
+        x = x0 + delta * (2 * rand(rng) - 1)
+        sd = rand(rng, UInt64)
+        v = fval(base, x, sd)
+        push!(vs, v)
+        push!(ps, (v + fval(base, 2 * x0 - x, sd)) / 2)
+    end
+    return (vs, ps)
 end
 
 # 単一スライスの統計
