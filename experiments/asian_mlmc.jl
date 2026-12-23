@@ -55,17 +55,20 @@ function mlmc(eps; L = 12, pilot = 1000, seed = 1)
     rng = Xoshiro(seed)
     V = zeros(L + 1)
     means = zeros(L + 1)
+    npilot = zeros(Int, L + 1)
     for l in 0:L
+        npl = max(50, (pilot * 64) >> l) # 深いレベルほど少ないパイロットで
         s = 0.0
         s2 = 0.0
-        for _ in 1:pilot
+        for _ in 1:npl
             _, d = level(l, rng)
             s += d
             s2 += d * d
         end
-        m = s / pilot
-        V[l + 1] = max(s2 / pilot - m^2, 0.0)
+        m = s / npl
+        V[l + 1] = max(s2 / npl - m^2, 0.0)
         means[l + 1] = m
+        npilot[l + 1] = npl
     end
     C = [2.0^l for l in 0:L]
     S = sum(sqrt.(V .* C))
@@ -83,7 +86,7 @@ function mlmc(eps; L = 12, pilot = 1000, seed = 1)
     lp = L
     for l in 1:L
         tail = sum(means[(l + 1):end])
-        setail = sqrt(sum(V[(l + 1):end]) / pilot)
+        setail = sqrt(sum(V[(l + 1):end] ./ npilot[(l + 1):end]))
         if abs(tail) + 2 * setail <= eps / sqrt(2)
             lp = l
             break
