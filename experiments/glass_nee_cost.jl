@@ -12,7 +12,7 @@ using Printf
 function main()
     scene = GlassScene()
     L1 = 40
-    L2 = 8
+    L2 = 0
     n = 100_000
     C = [(l1 + 1) * (1 << l2) for l1 in 0:L1, l2 in 0:L2]
     for (name, nh) in (("半球層化", false), ("開口狙い", true))
@@ -26,8 +26,8 @@ function main()
             S2 .+= mv .^ 2
         end
         V = max.((S2 ./ n .- (S1 ./ n) .^ 2) .* n ./ (n - 1), 0.0)
-        sig = sum(sqrt.(V[1:L1 + 1, 1:8] .* C[1:L1 + 1, 1:8]))
-        @printf("%-8s S²(境界 40,7) = %10.1f\n", name, sig^2)
+        sig = sum(sqrt.(V[1:L1 + 1, 1:L2 + 1] .* C[1:L1 + 1, 1:L2 + 1]))
+        @printf("%-8s S²(境界 40,0) = %10.1f\n", name, sig^2)
     end
 end
 
