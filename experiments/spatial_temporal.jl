@@ -32,8 +32,8 @@ function main()
     base = GlassScene(; center = (0.2, 0.3, 0.2))
     x0 = 0.6
     n = 20_000
-    rng = Xoshiro(7)
-    offsets = (0.2, 0.4)
+    rng = Xoshiro(11)
+    offsets = (0.05, 0.1, 0.15, 0.2, 0.3, 0.4)
     K = zeros(n)
     Sp = Dict(d => zeros(n) for d in offsets)
     for t in 1:n
@@ -46,9 +46,9 @@ function main()
     mu = mean(K)
     lo = 101
     cs = cumsum(K)
-    @printf("μ = %.5f\n%8s %5s %8s %8s %8s %8s %12s\n", mu, "m", "d", "w_K", "w_T",
+    @printf("μ = %.5f\n%8s %6s %8s %8s %8s %8s %12s\n", mu, "m", "d", "w_K", "w_T",
             "w_Sp", "β(時間)", "MSE(BLUE)")
-    for m in (2, 10, 100, 10^9), d in offsets
+    for m in (2, 10), d in offsets
         T = zeros(n)
         for t in 2:n
             mm = min(m, t - 1)
@@ -59,7 +59,7 @@ function main()
         w = iS * ones(3) / (transpose(ones(3)) * iS * ones(3))
         est = X * w
         rb = blend_mse(K[lo:end], T[lo:end], mu)
-        @printf("%8d %5.1f %8.3f %8.3f %8.3f %8.3f %12.3e\n", m, d, w[1], w[2],
+        @printf("%8d %6.2f %8.3f %8.3f %8.3f %8.3f %12.3e\n", m, d, w[1], w[2],
                 w[3], rb.beta, mean((est .- mu) .^ 2))
     end
 end
