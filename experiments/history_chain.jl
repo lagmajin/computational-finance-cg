@@ -100,6 +100,7 @@ function compare_beta(H, K, target)
         mneff = 0.0
         mjs = 0.0
         mc0 = 0.0
+        mcomb = 0.0
         corr_acc = 0.0
         cnt = 0
         for r in (T + 1):n
@@ -158,11 +159,24 @@ function compare_beta(H, K, target)
             bc0 = den0 > 1e-12 ? clamp(vK / den0, 0.0, 1.0) : 0.5
             mc0 += ((1 - bc0) * K[r] + bc0 * H[r] - target)^2
             corr_acc += (vK > 0 && vH > 0) ? c / sqrt(vK * vH) : 0.0
+
+            # 併用: 窓の標本分散と時間方向 2 階差分の逆分散結合
+            vd = 0.0
+            cd = 0
+            for j in 2:(T - 1)
+                vd += (Kw[j + 1] - 2 * Kw[j] + Kw[j - 1])^2
+                cd += 1
+            end
+            vd = cd > 0 ? vd / cd / 6 : vK
+            vcomb = ((T - 1) * vK + (T - 2) * vd) / (2T - 3)
+            den_c = vcomb + vH + b^2
+            bc = den_c > 1e-12 ? clamp(vcomb / den_c, 0.0, 1.0) : 0.5
+            mcomb += ((1 - bc) * K[r] + bc * H[r] - target)^2
             cnt += 1
         end
-        @printf("  T=%d: 通常 %.2e, MoM %.2e, Hill %.2e, バイアス補正 %.2e, 有効試行数 %.2e, 最適値へ縮小 %.2e, C=0 %.2e (平均相関 %.3f)\n",
+        @printf("  T=%d: 通常 %.2e, MoM %.2e, Hill %.2e, バイアス補正 %.2e, 有効試行数 %.2e, 最適値へ縮小 %.2e, C=0 %.2e, 併用 %.2e (平均相関 %.3f)\n",
                 T, m / cnt, mmom / cnt, mhill / cnt, mdeb / cnt, mneff / cnt,
-                mjs / cnt, mc0 / cnt, corr_acc / cnt)
+                mjs / cnt, mc0 / cnt, mcomb / cnt, corr_acc / cnt)
     end
     shrinkage_b0(H, K, target)
 end
