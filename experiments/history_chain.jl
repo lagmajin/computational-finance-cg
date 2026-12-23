@@ -101,8 +101,13 @@ function compare_beta(H, K, target)
         mjs = 0.0
         mc0 = 0.0
         mcomb = 0.0
+        mtrk = 0.0
         corr_acc = 0.0
         cnt = 0
+        mt = MomentTracker(T)
+        for q in 1:(T - 1)
+            push_sample!(mt, K[q], H[q])
+        end
         for r in (T + 1):n
             Hw = @view H[(r - T):(r - 1)]
             Kw = @view K[(r - T):(r - 1)]
@@ -172,11 +177,18 @@ function compare_beta(H, K, target)
             den_c = vcomb + vH + b^2
             bc = den_c > 1e-12 ? clamp(vcomb / den_c, 0.0, 1.0) : 0.5
             mcomb += ((1 - bc) * K[r] + bc * H[r] - target)^2
+
+            # O(1) 走行モーメント版 (通常版と同じ β になるはず)
+            push_sample!(mt, K[r - 1], H[r - 1])
+            (vKt, vHt, ct, bt) = moments(mt)
+            dent = vKt + vHt - 2ct + bt^2
+            btr = dent > 1e-12 ? clamp((vKt - ct) / dent, 0.0, 1.0) : 0.5
+            mtrk += ((1 - btr) * K[r] + btr * H[r] - target)^2
             cnt += 1
         end
-        @printf("  T=%d: 通常 %.2e, MoM %.2e, Hill %.2e, バイアス補正 %.2e, 有効試行数 %.2e, 最適値へ縮小 %.2e, C=0 %.2e, 併用 %.2e (平均相関 %.3f)\n",
+        @printf("  T=%d: 通常 %.2e, MoM %.2e, Hill %.2e, バイアス補正 %.2e, 有効試行数 %.2e, 最適値へ縮小 %.2e, C=0 %.2e, 併用 %.2e, 走行和 %.2e (平均相関 %.3f)\n",
                 T, m / cnt, mmom / cnt, mhill / cnt, mdeb / cnt, mneff / cnt,
-                mjs / cnt, mc0 / cnt, mcomb / cnt, corr_acc / cnt)
+                mjs / cnt, mc0 / cnt, mcomb / cnt, mtrk / cnt, corr_acc / cnt)
     end
     shrinkage_b0(H, K, target)
 end

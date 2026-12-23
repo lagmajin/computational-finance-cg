@@ -1,5 +1,6 @@
 using Test
 using Random
+using Statistics
 using ComputationalFinanceCG
 
 @testset "MLMC 1D トイ問題" begin
@@ -258,4 +259,21 @@ end
     lo, hi = subsampling_ci(vu; s = 100)
     @test lo < 0.5 < hi
     @test hi > lo
+end
+
+@testset "走行モーメント" begin
+    mt = MomentTracker(50)
+    rngm = Xoshiro(3)
+    Ks = randn(rngm, 200)
+    Hs = randn(rngm, 200)
+    for t in 1:200
+        push_sample!(mt, Ks[t], Hs[t])
+    end
+    vK, vH, c, b = moments(mt)
+    @test isapprox(vK, var(Ks[151:200]); atol = 1e-10)
+    @test isapprox(vH, var(Hs[151:200]); atol = 1e-10)
+    @test isapprox(c, cov(Ks[151:200], Hs[151:200]); atol = 1e-10)
+    @test isapprox(b, mean(Hs[151:200]) - mean(Ks[151:200]); atol = 1e-12)
+    # 窓が埋まる前は NaN
+    @test isnan(moments(MomentTracker(10))[1])
 end

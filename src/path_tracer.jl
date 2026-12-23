@@ -462,6 +462,71 @@ function subsampling_ci(v::AbstractVector{Float64}; s::Int = 300,
 end
 
 """
+    MomentTracker(T)
+
+直近 T 個の (K, H) の走行モーメント (円環バッファ + 走行和、O(1) 更新)。
+"""
+mutable struct MomentTracker
+    T::Int
+    K::Vector{Float64}
+    H::Vector{Float64}
+    pos::Int
+    count::Int
+    sK::Float64
+    sK2::Float64
+    sH::Float64
+    sH2::Float64
+    sKH::Float64
+end
+
+MomentTracker(T::Int) =
+    MomentTracker(T, zeros(T), zeros(T), 1, 0, 0.0, 0.0, 0.0, 0.0, 0.0)
+
+"""
+    push_sample!(mt, k, h)
+
+標本 (k, h) を窓に追加し、最古の標本を押し出す。
+"""
+function push_sample!(mt::MomentTracker, k::Float64, h::Float64)
+    if mt.count >= mt.T
+        ok = mt.K[mt.pos]
+        oh = mt.H[mt.pos]
+        mt.sK -= ok
+        mt.sK2 -= ok * ok
+        mt.sH -= oh
+        mt.sH2 -= oh * oh
+        mt.sKH -= ok * oh
+    else
+        mt.count += 1
+    end
+    mt.K[mt.pos] = k
+    mt.H[mt.pos] = h
+    mt.sK += k
+    mt.sK2 += k * k
+    mt.sH += h
+    mt.sH2 += h * h
+    mt.sKH += k * h
+    mt.pos = mt.pos % mt.T + 1
+    return mt
+end
+
+"""
+    moments(mt)
+
+窓の (Var(K), Var(H), Cov(K,H), mean(H) - mean(K)) を返す (2 標本未満は NaN)。
+"""
+function moments(mt::MomentTracker)
+    n = mt.count
+    n < 2 && return (NaN, NaN, NaN, NaN)
+    mK = mt.sK / n
+    mH = mt.sH / n
+    vK = (mt.sK2 - n * mK^2) / (n - 1)
+    vH = (mt.sH2 - n * mH^2) / (n - 1)
+    c = (mt.sKH - n * mK * mH) / (n - 1)
+    return (vK, vH, c, mH - mK)
+end
+
+"""
     delta_sample_gated(scene, rng, l)
 
 最初のバウンスをゲート付き対偶ペアで行う Δ_l。
