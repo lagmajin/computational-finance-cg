@@ -80,18 +80,18 @@ int main() {
     CHECK(dev->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&fence)));
 
     // ルートシグネチャ: CBV b0, SRV t0, t1, UAV u0..u4
-    D3D12_ROOT_PARAMETER rp[8] = {};
+    D3D12_ROOT_PARAMETER rp[9] = {};
     rp[0].ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV;
     rp[0].Descriptor = {0, 0};
     rp[0].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
-    for (int i = 1; i <= 7; ++i) {
+    for (int i = 1; i <= 8; ++i) {
         rp[i].ParameterType = (i <= 2) ? D3D12_ROOT_PARAMETER_TYPE_SRV
                                       : D3D12_ROOT_PARAMETER_TYPE_UAV;
         rp[i].Descriptor = {(UINT)(i <= 2 ? i - 1 : i - 3), 0};
         rp[i].ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
     }
     D3D12_ROOT_SIGNATURE_DESC rsd = {};
-    rsd.NumParameters = 8;
+    rsd.NumParameters = 9;
     rsd.pParameters = rp;
     ID3DBlob *rs = nullptr;
     CHECK(D3D12SerializeRootSignature(&rsd, D3D_ROOT_SIGNATURE_VERSION_1, &rs, nullptr));
@@ -129,10 +129,10 @@ int main() {
     make_buffer(sizeof(float) * npix * T, D3D12_HEAP_TYPE_UPLOAD, D3D12_RESOURCE_FLAG_NONE, &bH);
     make_buffer(256, D3D12_HEAP_TYPE_UPLOAD, D3D12_RESOURCE_FLAG_NONE, &cbuf);
 
-    const char *names[5] = {"vK", "vH", "c", "b", "beta"};
-    ID3D12Resource *outs[5] = {};
-    ID3D12Resource *reads[5] = {};
-    for (int i = 0; i < 5; ++i) {
+    const char *names[6] = {"vK", "vH", "c", "b", "beta", "betaD"};
+    ID3D12Resource *outs[6] = {};
+    ID3D12Resource *reads[6] = {};
+    for (int i = 0; i < 6; ++i) {
         make_buffer(sizeof(float) * npix, D3D12_HEAP_TYPE_DEFAULT,
                     D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS, &outs[i]);
         make_buffer(sizeof(float) * npix, D3D12_HEAP_TYPE_READBACK,
@@ -157,29 +157,29 @@ int main() {
     list->SetComputeRootConstantBufferView(0, cbuf->GetGPUVirtualAddress());
     list->SetComputeRootShaderResourceView(1, bK->GetGPUVirtualAddress());
     list->SetComputeRootShaderResourceView(2, bH->GetGPUVirtualAddress());
-    for (int i = 0; i < 5; ++i)
+    for (int i = 0; i < 6; ++i)
         list->SetComputeRootUnorderedAccessView(3 + i, outs[i]->GetGPUVirtualAddress());
 
-    D3D12_RESOURCE_BARRIER bar[5] = {};
-    for (int i = 0; i < 5; ++i) {
+    D3D12_RESOURCE_BARRIER bar[6] = {};
+    for (int i = 0; i < 6; ++i) {
         bar[i].Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
         bar[i].Transition.pResource = outs[i];
         bar[i].Transition.StateBefore = D3D12_RESOURCE_STATE_COMMON;
         bar[i].Transition.StateAfter = D3D12_RESOURCE_STATE_UNORDERED_ACCESS;
         bar[i].Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
     }
-    list->ResourceBarrier(5, bar);
+    list->ResourceBarrier(6, bar);
     list->Dispatch((npix + 63) / 64, 1, 1);
-    D3D12_RESOURCE_BARRIER outbar[5] = {};
-    for (int i = 0; i < 5; ++i) {
+    D3D12_RESOURCE_BARRIER outbar[6] = {};
+    for (int i = 0; i < 6; ++i) {
         outbar[i].Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
         outbar[i].Transition.pResource = outs[i];
         outbar[i].Transition.StateBefore = D3D12_RESOURCE_STATE_UNORDERED_ACCESS;
         outbar[i].Transition.StateAfter = D3D12_RESOURCE_STATE_COPY_SOURCE;
         outbar[i].Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
     }
-    list->ResourceBarrier(5, outbar);
-    for (int i = 0; i < 5; ++i) list->CopyResource(reads[i], outs[i]);
+    list->ResourceBarrier(6, outbar);
+    for (int i = 0; i < 6; ++i) list->CopyResource(reads[i], outs[i]);
     CHECK(list->Close());
     ID3D12CommandList *lists[] = {list};
     queue->ExecuteCommandLists(1, lists);
@@ -189,12 +189,12 @@ int main() {
 
     // CPU 参照と照合
     double maxerr = 0.0;
-    double errs[5] = {};
-    for (int i = 0; i < 5; ++i) {
+    double errs[6] = {};
+    for (int i = 0; i < 6; ++i) {
         float *pm = nullptr;
         CHECK(reads[i]->Map(0, nullptr, (void **)&pm));
         for (UINT p = 0; p < npix; ++p) {
-            double sK = 0, sK2 = 0, sH = 0, sH2 = 0, sKH = 0;
+            double sK = 0, sK2 = 0, sH = 0, sH2 = 0, sKH = 0, sKD = 0, sD2 = 0;
             for (UINT j = 0; j < T; ++j) {
                 double k = K[p * T + j];
                 double h = H[p * T + j];
@@ -203,6 +203,8 @@ int main() {
                 sH += h;
                 sH2 += h * h;
                 sKH += k * h;
+                sKD += k * (k - h);
+                sD2 += (k - h) * (k - h);
             }
             double mK = sK / T, mH = sH / T;
             double rvK = (sK2 - T * mK * mK) / (T - 1);
@@ -211,13 +213,14 @@ int main() {
             double rb = mH - mK;
             double den = rvK + rvH - 2 * rc + rb * rb;
             double rbeta = den > 1e-12 ? std::fmin(std::fmax((rvK - rc) / den, 0.0), 1.0) : 0.5;
-            double ref = i == 0 ? rvK : i == 1 ? rvH : i == 2 ? rc : i == 3 ? rb : rbeta;
+            double rbetaD = sD2 > 1e-30 ? std::fmin(std::fmax(sKD / sD2, 0.0), 1.0) : 0.5;
+            double ref = i == 0 ? rvK : i == 1 ? rvH : i == 2 ? rc : i == 3 ? rb : i == 4 ? rbeta : rbetaD;
             errs[i] = std::fmax(errs[i], std::fabs(pm[p] - ref));
             maxerr = std::fmax(maxerr, std::fabs(pm[p] - ref));
         }
         reads[i]->Unmap(0, nullptr);
     }
-    for (int i = 0; i < 5; ++i) std::printf("  %s: 最大誤差 %.3e\n", names[i], errs[i]);
+    for (int i = 0; i < 6; ++i) std::printf("  %s: 最大誤差 %.3e\n", names[i], errs[i]);
     std::printf("β 推定シェーダ: 画素 %u, 窓 %u, 最大絶対誤差 = %.3e\n", npix, T, maxerr);
     return maxerr < 1e-4 ? 0 : 1;
 }
