@@ -39,6 +39,9 @@ function main()
     end
     @printf("\n(モデル: v = B·I, I~Bern(p), B 有界 → 有効試行数 = n·p ≈ %d)\n",
             round(Int, n * p))
+    @printf("形状因子 √(q4/qB² - p) = %.3f → T* の補正後 c ≈ 24 × %.2f = %.0f\n",
+            sqrt(max(q4 / qB^2 - p, 0.0)), q4 / qB^2 - p,
+            24 * max(q4 / qB^2 - p, 0.0))
 
     s1 = std(w[1:10_000]) / sqrt(10_000) / m
     s2 = std(w) / sqrt(n) / m
