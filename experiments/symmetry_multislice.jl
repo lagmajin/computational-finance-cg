@@ -56,6 +56,42 @@ function main()
         @printf("%-10s %12.3e %12.3e %10.3f %10.3f\n",
                 shared ? "共有" : "独立", r.vs, r.vp, r.eff, r.rho)
     end
+
+    # スライス数を増やしたときの ρ̄ 希釈則の検証 (独立スライス)
+    @printf("\n%-4s %10s %10s %10s %12s\n", "T", "実測ρ(平均)", "予測ρ̄", "効率",
+            "Var(単一)")
+    n2 = 10_000
+    for positions in ((0.2, 0.6), (0.2, 0.4, 0.6), (0.2, 0.4, 0.6, 0.8))
+        r = run_multi(base, positions, delta, n2)
+        @printf("%-4d %10.3f %10.3f %10.3f %12.3e\n", length(positions),
+                r.rho_avg, r.rho_bar, r.eff, r.var_s)
+    end
+end
+
+# 複数スライスの時間平均 (各スライスは独立乱数)
+function run_multi(base, positions, delta, n)
+    T = length(positions)
+    rng = Xoshiro(1)
+    Vm = zeros(n, T)
+    Pm = zeros(n, T)
+    for k in 1:n
+        for (t, x0) in enumerate(positions)
+            x = x0 + delta * (2 * rand(rng) - 1)
+            sd = rand(rng, UInt64)
+            Vm[k, t] = fval(base, x, sd)
+            Pm[k, t] = (fval(base, x, sd) + fval(base, 2 * x0 - x, sd)) / 2
+        end
+    end
+    vs = vec(mean(Vm; dims = 2))
+    ps = vec(mean(Pm; dims = 2))
+    var_s = var(vs)
+    var_p = var(ps)
+    rho_avg = 2 * var_p / var_s - 1
+    vts = [var(Vm[:, t]) for t in 1:T]
+    rhots = [2 * var(Pm[:, t]) / vts[t] - 1 for t in 1:T]
+    rho_bar = sum(vts .* rhots) / sum(vts)
+    return (rho_avg = rho_avg, rho_bar = rho_bar, eff = var_s / (2 * var_p),
+            var_s = var_s)
 end
 
 main()
