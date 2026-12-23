@@ -202,4 +202,6 @@ end
     # 最適 RR: q = 1 になるなら素朴と完全一致する
     @test delta_sample_rr_opt(scene, Xoshiro(2), 3, fill(1e12, 4); lambda = 1.0)[1] ==
           delta_sample(scene, Xoshiro(2), 3)
+    @test delta_sample_rr_cond(scene, Xoshiro(2), 3, fill(1e12, 4, 4), 4;
+                               lambda = 1.0)[1] == delta_sample(scene, Xoshiro(2), 3)
 end

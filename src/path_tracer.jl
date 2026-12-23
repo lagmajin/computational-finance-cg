@@ -287,3 +287,108 @@ function delta_sample_rr_opt(scene::BoxScene, rng::AbstractRNG, l::Int,
     end
     return (0.0, used)
 end
+
+"""
+    path_trace(scene, rng, L)
+
+1 本のパスを L まで追跡し、各バウンスの寄与と頂点の z 座標を返す: (Δ, z)。
+到達しなかったバウンスは z = NaN。
+"""
+function path_trace(scene::BoxScene, rng::AbstractRNG, L::Int)
+    out = zeros(L + 1)
+    zs = fill(NaN, L + 1)
+    ok, x, n = trace(scene.camera, scene.dir)
+    if ok
+        out[1] = scene.env
+        zs[1] = 0.0
+        return (out, zs)
+    end
+    w = 1.0
+    for b in 0:L
+        zs[b + 1] = x[3]
+        d = cosine_hemisphere(rng, n)
+        w *= scene.albedo
+        esc, x, n = trace(x, d)
+        if esc
+            out[b + 1] = w * scene.env
+            return (out, zs)
+        end
+    end
+    return (out, zs)
+end
+
+@inline function zbin(z::Float64, bins::Int)
+    return clamp(floor(Int, (z + 1.0) / 2.0 * bins) + 1, 1, bins)
+end
+
+"""
+    conditional_second_moments(scene, rng, l; npilot=50_000, bins=4, n0=50.0)
+
+頂点の z 座標で層別した残り寄与の二次モーメント S[m+1, bin] を推定する。
+サンプルの少ない層は無条件推定へ縮小する (n0 は縮小の強さ)。
+"""
+function conditional_second_moments(scene::BoxScene, rng::AbstractRNG, l::Int;
+                                    npilot::Int = 50_000, bins::Int = 4,
+                                    n0::Float64 = 50.0)
+    acc = zeros(l + 1, bins)
+    cnt = zeros(l + 1, bins)
+    unc = zeros(l + 1)
+    nunc = zeros(l + 1)
+    for _ in 1:npilot
+        vals, zs = path_trace(scene, rng, l)
+        rem = 0.0
+        for b in l:-1:0
+            rem += vals[b + 1]
+            isfinite(zs[b + 1]) || continue
+            bi = zbin(zs[b + 1], bins)
+            acc[b + 1, bi] += rem * rem
+            cnt[b + 1, bi] += 1
+            unc[b + 1] += rem * rem
+            nunc[b + 1] += 1
+        end
+    end
+    S = zeros(l + 1, bins)
+    for b in 0:l
+        su = nunc[b + 1] > 0 ? unc[b + 1] / nunc[b + 1] : 0.0
+        for bi in 1:bins
+            S[b + 1, bi] = (acc[b + 1, bi] + n0 * su) / (cnt[b + 1, bi] + n0)
+        end
+    end
+    return S
+end
+
+"""
+    delta_sample_rr_cond(scene, rng, l, S, bins; lambda=1.0)
+
+頂点ごとの条件付き二次モーメントに基づくロシアンルーレット。
+生存確率 q = min(1, √(λ · w² · S[m+1, zbin] / (m + 1))).
+"""
+function delta_sample_rr_cond(scene::BoxScene, rng::AbstractRNG, l::Int,
+                              S::Matrix{Float64}, bins::Int; lambda::Float64 = 1.0)
+    ok, x, n = trace(scene.camera, scene.dir)
+    ok && return (l == 0 ? scene.env : 0.0, 0)
+    w = 1.0
+    used = 0
+    for b in 0:l
+        d = cosine_hemisphere(rng, n)
+        used += 1
+        w *= scene.albedo
+        if b < l
+            m = l - b
+            bi = zbin(x[3], bins)
+            qq = min(1.0, sqrt(lambda * w * w * S[m + 1, bi] / (m + 1)))
+            qq <= 0.0 && return (0.0, used)
+            if qq < 1.0
+                if rand(rng) >= qq
+                    return (0.0, used)
+                end
+                w /= qq
+            end
+        end
+        esc, x, n = trace(x, d)
+        if esc
+            return b == l ? (w * scene.env, used) : (0.0, used)
+        end
+    end
+    return (0.0, used)
+end

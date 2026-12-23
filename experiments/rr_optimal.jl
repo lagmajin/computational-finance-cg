@@ -56,6 +56,17 @@ function main()
         @printf("%8s %10.5f %12.3e %8.2f %9.2f\n", "λ=$(lambda)", rr.mean, rr.var,
                 rr.cost, (r0.var * r0.cost) / (rr.var * rr.cost))
     end
+
+    # 頂点ごとの条件付き S (z 座標で層別) で再挑戦
+    bins = 4
+    Scond = conditional_second_moments(scene, rng, l; npilot = 50_000, bins = bins)
+    @printf("\n条件付き S (%d 層) による最適 RR:\n", bins)
+    for lambda in (0.01, 0.1, 1.0, 10.0)
+        rr = stats(() -> delta_sample_rr_cond(scene, rng, l, Scond, bins;
+                                             lambda = lambda), n)
+        @printf("%8s %10.5f %12.3e %8.2f %9.2f\n", "λc=$(lambda)", rr.mean, rr.var,
+                rr.cost, (r0.var * r0.cost) / (rr.var * rr.cost))
+    end
 end
 
 main()
