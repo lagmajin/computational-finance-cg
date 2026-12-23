@@ -97,6 +97,18 @@ function main()
     @test isapprox(vKd, var(bufK); atol = 1e-8)
     @test isapprox((sKH - sK * sH / T) / (T - 1), cov(bufK, bufH); atol = 1e-8)
     @test t_inc / t_path < 1
+
+    # Roofline 見積り (flop 数は粗い仮定、時間のみ実測)
+    flop_path = 15 * 100 # 仮定: 1 セグメントあたり ~100 flop
+    thru_path = flop_path / t_path
+    peak = 1e11 # 仮定: CPU ピーク ~100 GFLOP/s
+    @printf("\nパス追跡: ~%d flop/パス → 実効 %.2e flop/s (ピーク仮定の %.3f%%)\n",
+            flop_path, thru_path, 100 * thru_path / peak)
+    @printf("モーメント更新 O(T): ~500 flop → %.2e flop/s\n", 500 / t_upd)
+    @printf("インクリメンタル: ~20 flop → %.2e flop/s\n", 20 / t_inc)
+    @printf("→ 全カーネルがピークの数%%以下: %s\n",
+            thru_path < 0.01 * peak ? "レイテンシ・分岐律速" : "演算律速寄り")
+    @test thru_path < 0.01 * peak
 end
 
 main()
