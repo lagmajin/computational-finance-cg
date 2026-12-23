@@ -92,7 +92,7 @@ function compare_beta(H, K, target)
     mse_bs = mean(((1 - bstar) .* K .+ bstar .* H .- target) .^ 2)
     @printf("\n  β* = %.3f: MSE = %.3e、固定 0.5: MSE = %.3e\n", bstar, mse_bs,
             mse_fixed)
-    for T in (10, 30, 100)
+    for T in (10, 30, 100, 1000)
         m = 0.0
         mmom = 0.0
         mhill = 0.0
