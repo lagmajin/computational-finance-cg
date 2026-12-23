@@ -50,7 +50,7 @@ $$
 | `experiments/` | 実験スクリプト |
 | `kernels/cuda/` | CUDA カーネル |
 | `kernels/hlsl/` | HLSL シェーダ |
-| `docs/` | 研究ノート |
+| `docs/` | 研究ノート (`research-notes.md`) と成果のまとめ (`findings.md`) |
 | `test/` | Julia テスト |
 | `data/` | 入力データ (追跡対象外) |
 
