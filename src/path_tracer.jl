@@ -392,3 +392,23 @@ function delta_sample_rr_cond(scene::BoxScene, rng::AbstractRNG, l::Int,
     end
     return (0.0, used)
 end
+
+"""
+    mom_variance(v)
+
+重い裾に強い分散推定 (median of means)。
+値を約 √n 個のバッチに分け、バッチごとの E[v²] 推定の中央値を取る。
+戻り値は (分散, 中央値の近似標準誤差)。
+"""
+function mom_variance(v::AbstractVector{Float64})
+    n = length(v)
+    K = max(4, round(Int, sqrt(n)))
+    bs = n ÷ K
+    K = n ÷ bs
+    w = v .^ 2
+    means = [sum(@view(w[(k - 1) * bs + 1:k * bs])) / bs for k in 1:K]
+    med = median(means)
+    se_med = 1.253 * std(means) / sqrt(K)
+    m = sum(v) / n
+    return (med - m * m, se_med)
+end

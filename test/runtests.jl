@@ -195,6 +195,12 @@ end
     @test glass_delta_window(scene, Xoshiro(2), :hole, 0.5, 3; lo = fill(0.1, 3),
                              hi = fill(1.0, 3)) ==
           glass_delta_window(scene, Xoshiro(2), :hole, 0.5, 3; lo = 0.1, hi = 1.0)
+
+    # MoM 分散推定は有界分布なら真値の近くに出る
+    rngv = Xoshiro(4)
+    vals = rand(rngv, 100_000)
+    vmo, se = mom_variance(vals)
+    @test abs(vmo - 1 / 12) < 4 * se + 1e-3
 end
 
 @testset "条件付き MC とロシアンルーレット" begin
