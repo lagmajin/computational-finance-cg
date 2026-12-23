@@ -20,7 +20,7 @@ end
 
 function main()
     base = GlassScene(; center = (0.2, 0.3, 0.2))
-    x0 = 0.2
+    x0 = 0.5
     delta = 0.3
     grid = collect(range(x0 - delta, x0 + delta; length = 41))
 
@@ -35,6 +35,7 @@ function main()
         r[i] = s / 200
     end
     rbar = mean(r)
+    @printf("r(x) の範囲: [%.4f, %.4f] (平均 %.4f)\n", minimum(r), maximum(r), rbar)
     order = sortperm(r)
     rs = r[order]
     gs = grid[order]
