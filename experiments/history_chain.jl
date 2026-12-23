@@ -92,7 +92,10 @@ function compare_beta(H, K, target)
     mse_bs = mean(((1 - bstar) .* K .+ bstar .* H .- target) .^ 2)
     @printf("\n  β* = %.3f: MSE = %.3e、固定 0.5: MSE = %.3e\n", bstar, mse_bs,
             mse_fixed)
-    for T in (10, 30, 100, 1000)
+    phat = mean(K .> 0)
+    Tstar = clamp(round(Int, 300 / max(phat, 1e-6)), 10, n ÷ 2)
+    @printf("  (有効試行数モデル: p̂ = %.3f → 推奨窓 T* = %d)\n", phat, Tstar)
+    for T in (10, 30, 100, 1000, Tstar)
         m = 0.0
         mmom = 0.0
         mhill = 0.0
