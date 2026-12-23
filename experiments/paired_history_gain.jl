@@ -168,3 +168,24 @@ end
     @test mse_reg == 51//800
     @test mse_reg < mse_avg
 end
+
+# ゲインが推定値の場合: 現在 2 サンプルから â_k を推定 (観測なしは事前値 1)
+@testset "推定したゲインでの履歴補正" begin
+    for gains in ((1//2, 1, 3//2), (1//2, 1//2, 1//2), (1//4, 1, 2))
+        mse_bulk = 0//1
+        mse_comp = 0//1
+        for nc in Iterators.product(0:2, 0:2, 0:2), mc in Iterators.product(0:2, 0:2, 0:2)
+            sum(nc) == 2 || continue
+            sum(mc) == 2 || continue
+            p = (2 // (prod(factorial, nc) * 9)) * (2 // (prod(factorial, mc) * 9))
+            ahat = [mc[k] > 0 ? gains[k] : 1//1 for k in 1:3]
+            bulk = 2 * sum(ahat) / 3
+            comp = sum(nc[k] * ahat[k] for k in 1:3)
+            exact = sum(nc[k] * gains[k] for k in 1:3)
+            mse_bulk += p * (bulk - exact)^2
+            mse_comp += p * (comp - exact)^2
+        end
+        println("gains = ", gains, "  MSE: 一括 = ", mse_bulk, ", 成分別 = ", mse_comp)
+        @test mse_bulk != mse_comp || mse_bulk == 0
+    end
+end
