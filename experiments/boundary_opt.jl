@@ -14,13 +14,13 @@ using Printf
 
 function main()
     scene = BoxScene(albedo = 0.9, env = 1.0)
-    L1 = 40
+    L1 = 60
     L2 = 5
-    n = 100_000
-    s = 1000
+    n = 20_000
+    s = 200
     eps = 2e-2
     rng = Xoshiro(4)
-    boundaries = ((5, 0), (10, 1), (20, 2), (30, 3), (40, 4), (40, 5))
+    boundaries = ((20, 2), (40, 4), (40, 5), (50, 5), (60, 4), (60, 5))
     tails = zeros(n, length(boundaries))
     for k in 1:n
         mv = mimc_path_values(scene, rng, L1, L2; lo = 0.10, hi = 0.50)
