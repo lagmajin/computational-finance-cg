@@ -108,11 +108,14 @@ function compare_beta(H, K, target)
         mtrk = 0.0
         mclip = 0.0
         md = 0.0
+        md2 = 0.0
         corr_acc = 0.0
         cnt = 0
         mt = MomentTracker(T)
+        mtd = MomentTracker(T)
         for q in 1:(T - 1)
             push_sample!(mt, K[q], H[q])
+            push_sample!(mtd, K[q], H[q])
         end
         for r in (T + 1):n
             Hw = @view H[(r - T):(r - 1)]
@@ -190,6 +193,11 @@ function compare_beta(H, K, target)
             bd = clamp(sum(Kw .* Dw) / max(sum(Dw .^ 2), 1e-30), 0.0, 1.0)
             md += ((1 - bd) * K[r] + bd * H[r] - target)^2
 
+            # モジュール API (MomentTracker + beta_diff) による同じ推定
+            push_sample!(mtd, K[r - 1], H[r - 1])
+            bd2 = beta_diff(mtd)
+            md2 += ((1 - bd2) * K[r] + bd2 * H[r] - target)^2
+
             # O(1) 走行モーメント版 (通常版と同じ β になるはず)
             push_sample!(mt, K[r - 1], H[r - 1])
             (vKt, vHt, ct, bt) = moments(mt)
@@ -200,10 +208,10 @@ function compare_beta(H, K, target)
             mclip += ((1 - bclip) * K[r] + bclip * H[r] - target)^2
             cnt += 1
         end
-        @printf("  T=%d: 通常 %.2e, MoM %.2e, Hill %.2e, バイアス補正 %.2e, 有効試行数 %.2e, 最適値へ縮小 %.2e, C=0 %.2e, 併用 %.2e, 走行和 %.2e, クリップ %.2e, 差分比 %.2e (平均相関 %.3f, se_β %.3f)\n",
+        @printf("  T=%d: 通常 %.2e, MoM %.2e, Hill %.2e, バイアス補正 %.2e, 有効試行数 %.2e, 最適値へ縮小 %.2e, C=0 %.2e, 併用 %.2e, 走行和 %.2e, クリップ %.2e, 差分比 %.2e, 差分比(API) %.2e (平均相関 %.3f, se_β %.3f)\n",
                 T, m / cnt, mmom / cnt, mhill / cnt, mdeb / cnt, mneff / cnt,
                 mjs / cnt, mc0 / cnt, mcomb / cnt, mtrk / cnt, mclip / cnt, md / cnt,
-                corr_acc / cnt, seb_acc / cnt)
+                md2 / cnt, corr_acc / cnt, seb_acc / cnt)
     end
     shrinkage_b0(H, K, target)
 
