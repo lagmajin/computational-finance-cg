@@ -12,6 +12,7 @@ using Random
 using Statistics
 using LinearAlgebra
 using Printf
+using Test
 
 function main(seed)
     holes = 0.08:0.02:0.24
@@ -205,6 +206,23 @@ function compare_beta(H, K, target)
                 corr_acc / cnt, seb_acc / cnt)
     end
     shrinkage_b0(H, K, target)
+
+    # 相関した履歴 (現在のサンプルを含む窓) での推定器比較
+    for mfrac in (2, 4)
+        Hc = (H .* (mfrac - 1) .+ K) ./ mfrac
+        VK = var(K)
+        VHc = var(Hc)
+        C = cov(K, Hc)
+        den = VK + VHc - 2C
+        bfull = den > 1e-12 ? clamp((VK - C) / den, 0.0, 1.0) : 0.5
+        bmarg = clamp(VK / (VK + VHc), 0.0, 1.0)
+        D = K .- Hc
+        bdiff = clamp(sum(K .* D) / max(sum(D .^ 2), 1e-30), 0.0, 1.0)
+        mseb(bb) = mean(((1 - bb) .* K .+ bb .* Hc .- target) .^ 2)
+        @printf("  相関履歴 m=%d: 周辺 %.3f (%.2e), 完全式 %.3f (%.2e), 差分比 %.3f (%.2e)\n",
+                mfrac, bmarg, mseb(bmarg), bfull, mseb(bfull), bdiff, mseb(bdiff))
+        @test mseb(bdiff) <= mseb(bmarg) + 1e-9
+    end
 end
 
 function shrinkage_b0(H, K, target; T = 100)
