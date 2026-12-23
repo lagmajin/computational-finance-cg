@@ -105,6 +105,7 @@ function compare_beta(H, K, target)
         mc0 = 0.0
         mcomb = 0.0
         mtrk = 0.0
+        mclip = 0.0
         corr_acc = 0.0
         cnt = 0
         mt = MomentTracker(T)
@@ -188,11 +189,13 @@ function compare_beta(H, K, target)
             dent = vKt + vHt - 2ct + bt^2
             btr = dent > 1e-12 ? clamp((vKt - ct) / dent, 0.0, 1.0) : 0.5
             mtrk += ((1 - btr) * K[r] + btr * H[r] - target)^2
+            bclip = clamp(bh, 0.1, 0.9)
+            mclip += ((1 - bclip) * K[r] + bclip * H[r] - target)^2
             cnt += 1
         end
-        @printf("  T=%d: 通常 %.2e, MoM %.2e, Hill %.2e, バイアス補正 %.2e, 有効試行数 %.2e, 最適値へ縮小 %.2e, C=0 %.2e, 併用 %.2e, 走行和 %.2e (平均相関 %.3f, se_β %.3f)\n",
+        @printf("  T=%d: 通常 %.2e, MoM %.2e, Hill %.2e, バイアス補正 %.2e, 有効試行数 %.2e, 最適値へ縮小 %.2e, C=0 %.2e, 併用 %.2e, 走行和 %.2e, クリップ %.2e (平均相関 %.3f, se_β %.3f)\n",
                 T, m / cnt, mmom / cnt, mhill / cnt, mdeb / cnt, mneff / cnt,
-                mjs / cnt, mc0 / cnt, mcomb / cnt, mtrk / cnt, corr_acc / cnt,
+                mjs / cnt, mc0 / cnt, mcomb / cnt, mtrk / cnt, mclip / cnt, corr_acc / cnt,
                 seb_acc / cnt)
     end
     shrinkage_b0(H, K, target)
