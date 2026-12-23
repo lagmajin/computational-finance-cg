@@ -129,3 +129,45 @@ end
         @test m / cnt >= mse_true(beta_true) - 1e-6
     end
 end
+
+# SVGF/NRD 比較用の指標定義 (理想化した時間的蓄積 e_t = (1-β)K_t + β·e_{t-1})
+#   定常MSE  : 収束後の mean((e_t - μ_t)²)
+#   残像     : ステップ変化直後 20 フレームの最大二乗誤差
+#   時間差誤差: mean((Δe_t - Δμ_t)²) (真の変化をどれだけ追えるか)
+# 必要状態量: 固定βなら β のみ、適応なら直近 T 個の (K, Y) の交差モーメント。
+@testset "SVGF/NRD 比較用の指標 (理想化 TAA)" begin
+    rng = Xoshiro(3)
+    T0 = 100
+    nfr = 200
+    VK = 1.0
+    mus = [t < T0 ? 1.0 : 2.0 for t in 1:nfr]
+    @printf("\n%-12s %12s %12s %12s\n", "ポリシー", "定常MSE", "残像(最大)", "時間差誤差")
+    for (name, fixed, adaptive) in (("固定 0.5", 0.5, false), ("固定 0.9", 0.9, false),
+                                   ("適応 (T=30)", 0.0, true))
+        Ks = mus .+ sqrt(VK) .* randn(rng, nfr)
+        es = zeros(nfr)
+        Ys = zeros(nfr)
+        es[1] = Ks[1]
+        for t in 2:nfr
+            Ys[t] = es[t - 1]
+            beta = fixed
+            if adaptive
+                lo = max(2, t - 30)
+                Kw = @view Ks[lo:t]
+                Yw = @view Ys[lo:t]
+                vK = var(Kw)
+                vY = var(Yw)
+                c = cov(Kw, Yw)
+                b = mean(Yw) - mean(Kw)
+                den = vK + vY - 2c + b^2
+                beta = den > 1e-12 ? clamp((vK - c) / den, 0.0, 0.95) : 0.5
+            end
+            es[t] = (1 - beta) * Ks[t] + beta * Ys[t]
+        end
+        steady = mean((es[(T0 + 50):end] .- mus[(T0 + 50):end]) .^ 2)
+        ghost = maximum((es[T0:(T0 + 20)] .- mus[T0:(T0 + 20)]) .^ 2)
+        terr = mean((diff(es[(T0 + 50):end]) .- diff(mus[(T0 + 50):end])) .^ 2)
+        @printf("%-12s %12.4f %12.4f %12.4f\n", name, steady, ghost, terr)
+        @test steady >= 0 && ghost >= 0 && terr >= 0
+    end
+end
