@@ -79,7 +79,7 @@ end
 # 光源数 K への一般化。2 サンプル履歴 + 2 サンプル現在、各サンプルは
 # K 灯のどれかから等確率。多項分布を全列挙して MSE を厳密に比較する。
 @testset "Per-sample h imbalance with K emitters" begin
-    for K in (2, 3, 4), gains in (fill(1//2, K), [k // (K + 1) for k in 1:K])
+    for K in (2, 3, 4, 5), gains in (fill(1//2, K), [k // (K + 1) for k in 1:K])
         target = sum(gains) // K
         abar = sum(gains) / K
         mse = Dict(:bulk => 0//1, :comp => 0//1, :disc => 0//1)
@@ -101,8 +101,11 @@ end
         @test mean[:bulk] == target
         @test mean[:comp] == target
         @test mean[:disc] == target
-        println("K=", K, " gains=", gains, "  MSE bulk=", mse[:bulk], " comp=",
-                mse[:comp], " disc=", mse[:disc])
+        if !all(==(gains[1]), gains)
+            println("K=", K, "  容量 (保存する数): 一括 1 / 成分別 ", K - 1,
+                    " / 破棄 0   MSE: 一括 ", mse[:bulk], " / 成分別 ", mse[:comp],
+                    " / 破棄 ", mse[:disc])
+        end
         if all(==(gains[1]), gains)
             @test mse[:bulk] == 0 && mse[:comp] == 0 && mse[:disc] == 0
         end
