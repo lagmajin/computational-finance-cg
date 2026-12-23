@@ -81,6 +81,7 @@ function compare_beta(H, K, target)
         m = 0.0
         mmom = 0.0
         mhill = 0.0
+        mdeb = 0.0
         cnt = 0
         for r in (T + 1):n
             Hw = @view H[(r - T):(r - 1)]
@@ -112,10 +113,14 @@ function compare_beta(H, K, target)
             denh = vKh + vHh - 2ch + b^2
             bhh = denh > 1e-12 ? clamp((vKh - ch) / denh, 0.0, 1.0) : 0.5
             mhill += ((1 - bhh) * K[r] + bhh * H[r] - target)^2
+
+            # バイアス補正版: Y' = Y - b̂ として単純式 VK/(VK+VY) で混合
+            bh2 = (vK + vH) > 0 ? vK / (vK + vH) : 0.5
+            mdeb += ((1 - bh2) * K[r] + bh2 * (H[r] - b) - target)^2
             cnt += 1
         end
-        @printf("  短履歴 T=%d: MSE = %.3e  (MoM: %.3e, Hill: %.3e)\n", T, m / cnt,
-                mmom / cnt, mhill / cnt)
+        @printf("  短履歴 T=%d: MSE = %.3e  (MoM: %.3e, Hill: %.3e, バイアス補正: %.3e)\n",
+                T, m / cnt, mmom / cnt, mhill / cnt, mdeb / cnt)
     end
 end
 
