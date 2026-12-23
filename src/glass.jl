@@ -472,7 +472,59 @@ function glass_delta_window(scene::GlassScene, rng::AbstractRNG, aim,
 end
 
 """
-    mlmc_run_coupled(scene, aim, alpha, L; eps, pilot=20_000, rng)
+    glass_path_values_window(scene, rng, aim, alpha, L; lo=0.25, hi=1.0)
+
+重み窓付きで 1 本のパスを L まで追跡し、全レベルの Δ と
+バウンスごとのセグメント数を返す: (Δ::Vector, segments_by_bounce::Vector{Int})。
+"""
+function glass_path_values_window(scene::GlassScene, rng::AbstractRNG, aim,
+                                  alpha::Float64, L::Int; lo::Float64 = 0.25,
+                                  hi::Float64 = 1.0)
+    out = zeros(L + 1)
+    seg = zeros(Int, L + 1)
+    ok, hs, x, n = trace_glass(scene, scene.camera, scene.dir)
+    if ok
+        out[1] = scene.env
+        seg[1] = 1
+        return (out, seg)
+    end
+    hs && return (out, seg)
+
+    stack = Tuple{Vec3, Vec3, Float64, Int}[(x, n, 1.0, 0)]
+    while !isempty(stack)
+        (x, n, w, b) = pop!(stack)
+        d, wpdf = sample_bounce(scene, b == 0 ? aim : :hole, rng, x, n, alpha)
+        wray = w * wpdf
+        (wray == 0.0) && continue
+        seg[b + 1] += 1
+        esc, x2, n2 = trace_segment(scene, x, d)
+        if esc
+            out[b + 1] += wray * scene.env
+            continue
+        end
+        b == L && continue
+
+        wnext = wray * scene.albedo
+        if wnext < lo
+            rand(rng) * lo > wnext && continue
+            wnext = lo
+        end
+        if wnext > hi
+            k = max(2, ceil(Int, wnext / hi))
+            wnext /= k
+            for _ in 1:k
+                push!(stack, (x2, n2, wnext, b + 1))
+            end
+        else
+            push!(stack, (x2, n2, wnext, b + 1))
+        end
+    end
+    return (out, seg)
+end
+
+"""
+    mlmc_run_coupled(scene, aim, alpha, L; eps, pilot=20_000, rng, deep=false,
+                     window=nothing)
 
 パイロットの分散推定を同一パス共有で行う MLMC。
 1 本のパスから全レベルの Δ_l が得られるので、パイロット n 本のコスト n(L+1) で
@@ -481,11 +533,19 @@ end
 """
 function mlmc_run_coupled(scene::GlassScene, aim, alpha::Float64, L::Int;
                           eps::Float64, pilot::Int = 20_000,
-                          rng::AbstractRNG = Xoshiro(1), deep::Bool = false)
+                          rng::AbstractRNG = Xoshiro(1), deep::Bool = false,
+                          window::Union{Nothing, Tuple{Float64, Float64}} = nothing)
     S1 = zeros(L + 1)
     S2 = zeros(L + 1)
+    Seg = zeros(L + 1)
     for _ in 1:pilot
-        ds = glass_path_values(scene, rng, aim, alpha, L; deep = deep)
+        if window === nothing
+            ds = glass_path_values(scene, rng, aim, alpha, L; deep = deep)
+        else
+            ds, sb = glass_path_values_window(scene, rng, aim, alpha, L;
+                                              lo = window[1], hi = window[2])
+            Seg .+= sb
+        end
         for l in 0:L
             S1[l + 1] += ds[l + 1]
             S2[l + 1] += ds[l + 1]^2
@@ -497,17 +557,25 @@ function mlmc_run_coupled(scene::GlassScene, aim, alpha::Float64, L::Int;
         V[l + 1] = max((S2[l + 1] / pilot - m * m) * pilot / (pilot - 1), 0.0)
     end
 
-    C = Float64.(1:(L + 1))
+    # コストモデル: 素朴系は C_l = l+1、窓付きは実測セグメント数の累積平均
+    C = window === nothing ? Float64.(1:(L + 1)) : max.(cumsum(Seg ./ pilot), 1.0)
     Sb = sum(sqrt.(V .* C))
     M = max.(1, ceil.(Int, 2 / eps^2 .* sqrt.(V ./ C) .* Sb))
 
     est = 0.0
     var = 0.0
     for l in 0:L
-        m, _ = level_stats(() -> glass_delta(scene, rng, aim, alpha, l; deep = deep), M[l + 1])
+        if window === nothing
+            m, _ = level_stats(() -> glass_delta(scene, rng, aim, alpha, l; deep = deep),
+                               M[l + 1])
+        else
+            m, _ = level_stats(() -> glass_delta_window(scene, rng, aim, alpha, l;
+                                                       lo = window[1], hi = window[2])[1],
+                               M[l + 1])
+        end
         est += m
         var += V[l + 1] / M[l + 1]
     end
-    return (estimate = est, rmse = sqrt(var), V = V, M = M,
-            cost = sum(M .* (1:(L + 1))))
+    return (estimate = est, rmse = sqrt(var), V = V, M = M, C = C,
+            cost = sum(M .* C))
 end

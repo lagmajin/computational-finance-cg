@@ -174,4 +174,11 @@ end
     m4, v4 = level_stats(() -> glass_delta(scene, rng, :hole, 0.0, 2), 20_000)
     m5, v5 = level_stats(() -> glass_delta_window(scene, rng, :hole, 0.5, 2)[1], 20_000)
     @test abs(m4 - m5) < 4 * sqrt(v4 / 20_000 + v5 / 20_000)
+
+    # 窓付きの MLMC パイプラインが動く (コストは実測ベース)
+    res = mlmc_run_coupled(scene, :hole, 0.5, 6; eps = 2e-1, pilot = 200,
+                           rng = Xoshiro(5), window = (0.25, 1.0))
+    @test res.cost > 0
+    @test isfinite(res.estimate)
+    @test all(res.C .>= 1.0)
 end
