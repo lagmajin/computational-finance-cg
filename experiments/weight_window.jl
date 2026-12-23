@@ -74,6 +74,19 @@ function main()
                                               hi = 1.0))
     @printf("\nMLMC コスト代理 (L=%d, ε=%.0e): 素朴 = %.3e, 窓付き = %.3e, 比 = %.2f\n",
             L, eps, c_naive, c_win, c_win / c_naive)
+
+    # 混合提案 (開口 + コースティクス) と重み窓の組み合わせ
+    prop = caustic_proposal(scene; nth = 64, nph = 128)
+    mixed = MixedAim(prop, 0.99)
+    @printf("\n混合提案との組み合わせ (n = %d):\n", n)
+    for l in (5, 8)
+        r0 = stats(() -> (glass_delta(scene, rng, :hole, 0.0, l), l + 1), n)
+        r1 = stats(() -> glass_delta_window(scene, rng, :hole, 0.5, l), n)
+        r2 = stats(() -> glass_delta_window(scene, rng, mixed, 0.5, l), n)
+        @printf("  l = %d  窓(開口): 平均 %.5f 効率比 %6.2f   窓(混合): 平均 %.5f 効率比 %6.2f\n",
+                l, r1.mean, (r0.var * r0.cost) / (r1.var * r1.cost), r2.mean,
+                (r0.var * r0.cost) / (r2.var * r2.cost))
+    end
 end
 
 main()
