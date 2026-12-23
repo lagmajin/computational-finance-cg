@@ -137,6 +137,17 @@ function main()
         r = rho_ci(vs, ps)
         @printf("%6.1f %12.3f %12.3f %12.3f\n", x0, r.rho, r.lo, r.hi)
     end
+
+    # ρ が最小になる配置の探索 (有界なので周辺推定が使える)
+    @printf("\nρ 最小の探索 (球 (0.2,0.3,0.2), δ=0.3, n=50,000, seed=1):\n%6s %10s %12s %10s\n",
+            "x0", "ρ", "Var(単一)", "効率")
+    for x0 in 0.0:0.05:0.4
+        vs, ps = slice_raw(base2, x0, 0.3, 50_000; seed = 1)
+        ms = sum(vs .^ 2) / length(vs)
+        mp = sum(ps .^ 2) / length(ps)
+        rho = 2 * mp / ms - 1
+        @printf("%6.2f %10.3f %12.3e %10.3f\n", x0, rho, var(vs), 1 / (1 + rho))
+    end
 end
 
 # 単一スライスの生サンプル (単一値とペア平均)
