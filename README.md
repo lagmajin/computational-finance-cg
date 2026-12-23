@@ -46,7 +46,7 @@ $$
 
 | パス | 役割 |
 | --- | --- |
-| `src/` | Julia 実装 (MLMC コア + トイパストレーサ + MIMC) |
+| `src/` | Julia 実装 (MLMC コア + トイパストレーサ + MIMC + ガラス球/レアイベント) |
 | `experiments/` | 実験スクリプト |
 | `kernels/cuda/` | CUDA カーネル |
 | `kernels/hlsl/` | HLSL シェーダ |
@@ -66,5 +66,6 @@ $$
 - [x] MLMC コアの実装と検証 (Julia 1D トイ + CUDA Brownian bridge デモ)
 - [x] パストレーサのトイ実装へ MLMC を適用 (箱型シーン、レベル = バウンス数)
 - [x] Multi-Index MC (バウンス深度 × 環境光 NEE の角度層別)
+- [x] ガラス球 + 開口のレアイベント推定 (重点サンプリングで効率比 37×)
 - [ ] Brownian bridge によるサンプリングの実効次元削減
 - [ ] Rare event simulation をコースティクスへ応用

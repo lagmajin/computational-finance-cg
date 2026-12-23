@@ -113,3 +113,32 @@ end
                          pilot = 100)
     @test abs(res.estimate - m) < 4 * sqrt(res.rmse^2 + se^2)
 end
+
+@testset "ガラス球とレアイベント IS" begin
+    # 屈折はスネルの法則を満たす
+    d = ComputationalFinanceCG.normalize3((0.3, 0.1, -1.0))
+    nrm = (0.0, 0.0, 1.0)
+    eta = 1.0 / 1.5
+    t, tir = refract(d, nrm, eta)
+    @test !tir
+    @test isapprox(sqrt(ComputationalFinanceCG.dot3(t, t)), 1.0; atol = 1e-10)
+    cos1 = -ComputationalFinanceCG.dot3(nrm, d)
+    cos2 = -ComputationalFinanceCG.dot3(nrm, t)
+    @test isapprox(eta * sqrt(1 - cos1^2), sqrt(1 - cos2^2); atol = 1e-10)
+
+    # 全反射: 法線成分が反転し、接線成分は保たれる
+    dg = ComputationalFinanceCG.normalize3((0.99, 0.0, 0.141))
+    nf = (0.0, 0.0, -1.0)
+    t2, tir2 = refract(dg, nf, 1.5)
+    @test tir2
+    @test isapprox(ComputationalFinanceCG.dot3(t2, nf),
+                   -ComputationalFinanceCG.dot3(dg, nf); atol = 1e-10)
+    @test isapprox(t2[1], dg[1]; atol = 1e-10)
+
+    # 重点サンプリングは不偏 (混合比 0 と 0.5 の平均が一致)
+    scene = GlassScene()
+    rng = Xoshiro(1)
+    m1, v1 = level_stats(() -> caustic_sample(scene, rng, :hole, 0.0)[1], 20_000)
+    m2, v2 = level_stats(() -> caustic_sample(scene, rng, :hole, 0.5)[1], 20_000)
+    @test abs(m1 - m2) < 4 * sqrt(v1 / 20_000 + v2 / 20_000)
+end
