@@ -307,3 +307,35 @@ end
     @test mean(est_s) > V + 1.0 # 勾配で大きく過大
     @test abs(mean(est_d) - V) < 0.05
 end
+
+# 履歴とタイル統計の併用: 逆分散の重みで組み合わせる
+@testset "履歴とタイル統計の併用" begin
+    rng = Xoshiro(8)
+    V = 1.0
+    k = 0.5
+    N = 8
+    T = 4
+    R = 20_000
+    e1 = zeros(R)
+    e2 = zeros(R)
+    e3 = zeros(R)
+    # 理論分散: 履歴の標本分散 2V²/(T-1)、2階差分の平均 2V²/(N-2) (近似)
+    w1 = 1 / (2 * V^2 / (T - 1))
+    w2 = 1 / (2 * V^2 / (N - 2))
+    for r in 1:R
+        mu = k .* (0:(N - 1))
+        Kj = mu .+ sqrt(V) .* randn(rng, N)
+        K0 = mu[1] .+ sqrt(V) .* randn(rng, T)
+        v1 = var(K0)
+        v2 = mean((Kj[3:end] .- 2 .* Kj[2:(end - 1)] .+ Kj[1:(end - 2)]) .^ 2) / 6
+        e1[r] = (v1 - V)^2
+        e2[r] = (v2 - V)^2
+        e3[r] = ((w1 * v1 + w2 * v2) / (w1 + w2) - V)^2
+    end
+    @printf("\n%-10s %12s\n", "推定法", "MSE")
+    for (name, e) in (("履歴のみ", e1), ("タイルのみ", e2), ("併用", e3))
+        @printf("%-10s %12.4f\n", name, mean(e))
+    end
+    @test mean(e3) < mean(e1)
+    @test mean(e3) < mean(e2)
+end
