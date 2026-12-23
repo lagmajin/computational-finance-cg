@@ -293,6 +293,13 @@ end
     D = Ks[151:200] .- Hs[151:200]
     @test isapprox(beta_diff(mt), clamp(sum(Ks[151:200] .* D) / sum(D .^ 2), 0.0, 1.0);
                    atol = 1e-12)
+    # マルチスケール縮小: n0=0 は素の β̂、n0>0 は手計算の縮小値
+    vKm, vHm, cm, bm = moments(mt)
+    denm = vKm + vHm - 2cm + bm^2
+    bshort = clamp((vKm - cm) / denm, 0.0, 1.0)
+    @test isapprox(beta_multiscale(mt, 0.3; n0 = 0.0), bshort; atol = 1e-12)
+    @test isapprox(beta_multiscale(mt, 0.3; n0 = 100.0),
+                   (50 * bshort + 100 * 0.3) / 150; atol = 1e-12)
     # 窓が埋まる前は NaN
     @test isnan(moments(MomentTracker(10))[1])
 end
