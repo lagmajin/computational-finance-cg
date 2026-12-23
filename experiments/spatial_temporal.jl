@@ -9,6 +9,7 @@
 using ComputationalFinanceCG
 using Random
 using Statistics
+using LinearAlgebra
 using Printf
 
 function fval(base::GlassScene, xpix::Float64, seed::UInt64)
@@ -49,6 +50,19 @@ function sweep(x0; n = 20_000, seed = 11)
         @printf("%6.2f %8.3f %8.3f %8.3f %12.3e\n", d, w[1], w[2], w[3], mse)
     end
     @printf("  → 最良 d = %.2f\n\n", best[2])
+
+    # 全オフセットを同時に使う BLUE (近傍平均)
+    cols = Any[K[lo:end], T[lo:end]]
+    for d in offsets
+        push!(cols, Sp[d][lo:end])
+    end
+    X = hcat(cols...)
+    ncol = size(X, 2)
+    iS = pinv(cov(X))
+    w = iS * ones(ncol) / (transpose(ones(ncol)) * iS * ones(ncol))
+    mse_all = mean(((X * w) .- mu) .^ 2)
+    @printf("  全オフセット BLUE: MSE = %.3e, w = %s\n\n", mse_all,
+            string(round.(w; digits = 3)))
 end
 
 for x0 in (0.4, 0.6, 0.8)
