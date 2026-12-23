@@ -9,6 +9,7 @@
 
 using Test
 using Printf
+using Statistics
 
 function stats(f, u)
     n = length(u)
@@ -88,5 +89,28 @@ end
 
         @printf("%-8s %-8s %8.3f %10.3f %10.3f %10.3f\n", names[i], names[j],
                 rho_bar, eff_ind, rhoF, eff_shared)
+    end
+end
+
+# ゲート付き対偶 (Issue #1 × PR #2): 可視性抽選を共有したペアの ρ と効率
+@testset "ゲート付き対偶: ρ と効率" begin
+    u = [(k - 0.5) / 8 for k in 1:8]
+    for (name, f) in (("段差", x -> x < 0.5), ("帯", x -> abs(x - 0.5) < 0.25))
+        y1 = Float64[]
+        y2 = Float64[]
+        for x in u, a in (0.0, 2.0), b in (0.0, 2.0)
+            push!(y1, (a * f(x) + b * f(1 - x)) / 2)
+            push!(y2, (a * f(1 - x) + b * f(x)) / 2)
+        end
+        m = mean(y1)
+        v = mean((y1 .- m) .^ 2)
+        cov = mean((y1 .- m) .* (y2 .- m))
+        rho = cov / v
+        su = f.(u)
+        vs = mean((su .- mean(su)) .^ 2)
+        eff = vs / v
+        @printf("%-4s ρ_g = %7.3f  効率 = %6.3f  1/(1+ρ) = %6.3f\n", name, rho, eff,
+                1 / (1 + rho))
+        @test isapprox(eff, 1 / (1 + rho); atol = 1e-10)
     end
 end
