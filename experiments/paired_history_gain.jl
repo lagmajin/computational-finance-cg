@@ -111,3 +111,31 @@ end
         end
     end
 end
+
+# 可視性ゲート付きの履歴 (Issue #1 × #3):
+# 4 サンプル (履歴 2 + 現在 2)、各サンプルは光源 1/2 から等確率、
+# 確率 1/2 のゲートで可視、重み 2 で逆確率補正する。
+@testset "Gated history under a gain change" begin
+    for (a1, a2) in ((1//2, 1//2), (1//2, 1))
+        abar = (a1 + a2) / 2
+        target = abar
+        mse = Dict(:bulk => 0//1, :comp => 0//1, :disc => 0//1)
+        for ks in Iterators.product(fill(1:2, 4)...),
+            vs in Iterators.product(fill(0:1, 4)...)
+
+            p = 1 // 16 * 1 // 16
+            gains = [ks[i] == 1 ? a1 : a2 for i in 1:4]
+            w = [2 * vs[i] for i in 1:4]
+            H_hat = w[1] + w[2]
+            K_hat = w[3] * gains[3] + w[4] * gains[4]
+            Hc = w[1] * gains[1] + w[2] * gains[2]
+            ests = (bulk = (H_hat * abar + K_hat) / 4, comp = (Hc + K_hat) / 4,
+                    disc = K_hat / 2)
+            for (k, v) in pairs(ests)
+                mse[k] += p * (v - target)^2
+            end
+        end
+        println("a=(", a1, ",", a2, ")  MSE bulk=", mse[:bulk], " comp=",
+                mse[:comp], " disc=", mse[:disc])
+    end
+end
