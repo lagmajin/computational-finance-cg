@@ -230,3 +230,29 @@ end
         @test vo <= mean(((vals .+ f.(1 .- u)) ./ 2 .- m) .^ 2) + 1e-12
     end
 end
+
+# 部分共有: x とゲートの共有を分けて 2 スライス平均の分散を比較
+@testset "部分共有 (x とゲート)" begin
+    u = [(k - 0.5) / 8 for k in 1:8]
+    f1 = x -> x < 0.5
+    f2 = x -> abs(x - 0.5) < 0.25
+    gates = ((0.0, 0.0), (0.0, 2.0), (2.0, 0.0), (2.0, 2.0))
+    function gated_var(share_x, share_gate)
+        ys = Float64[]
+        for g1 in gates, g2 in (share_gate ? (g1,) : gates)
+            for i1 in 1:8, i2 in (share_x ? (i1,) : 1:8)
+                x1 = u[i1]
+                x2 = u[i2]
+                y1 = (g1[1] * f1(x1) + g1[2] * f1(1 - x1)) / 2
+                y2 = (g2[1] * f2(x2) + g2[2] * f2(1 - x2)) / 2
+                push!(ys, (y1 + y2) / 2)
+            end
+        end
+        return var(ys)
+    end
+    @printf("\n%10s %10s %12s\n", "x 共有", "ゲート共有", "Var(平均)")
+    for share_x in (false, true), share_gate in (false, true)
+        @printf("%10s %10s %12.5f\n", string(share_x), string(share_gate),
+                gated_var(share_x, share_gate))
+    end
+end
