@@ -242,3 +242,28 @@ end
         end
     end
 end
+
+# データ駆動の事前値: 未観測光源には観測済みゲインの平均を使う
+@testset "データ駆動の事前値" begin
+    for sigma in (0//1, 1//4, 1//2)
+        gains = (1 - sigma, 1//1, 1 + sigma)
+        mse_bulk = 0//1
+        mse_p1 = 0//1
+        mse_pd = 0//1
+        for nc in Iterators.product(0:2, 0:2, 0:2), mc in Iterators.product(0:2, 0:2, 0:2)
+            sum(nc) == 2 || continue
+            sum(mc) == 2 || continue
+            p = (2 // (prod(factorial, nc) * 9)) * (2 // (prod(factorial, mc) * 9))
+            obs = [k for k in 1:3 if mc[k] > 0]
+            pr_d = isempty(obs) ? 1//1 : sum(gains[k] for k in obs) / length(obs)
+            ahat1 = [mc[k] > 0 ? gains[k] : 1//1 for k in 1:3]
+            ahatd = [mc[k] > 0 ? gains[k] : pr_d for k in 1:3]
+            exact = sum(nc[k] * gains[k] for k in 1:3)
+            mse_bulk += p * (2 * sum(ahat1) / 3 - exact)^2
+            mse_p1 += p * (sum(nc[k] * ahat1[k] for k in 1:3) - exact)^2
+            mse_pd += p * (sum(nc[k] * ahatd[k] for k in 1:3) - exact)^2
+        end
+        @printf("σ=%s: 一括 %s, 成分別(事前1) %s, 成分別(データ駆動) %s\n",
+                string(sigma), mse_bulk, mse_p1, mse_pd)
+    end
+end
