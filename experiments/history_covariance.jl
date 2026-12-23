@@ -171,3 +171,34 @@ end
         @test steady >= 0 && ghost >= 0 && terr >= 0
     end
 end
+
+# 検査レイの費用対効果: 毎フレーム r 本の追加 K サンプルで Var(K) を推定し直す
+# (残像ステップつき時系列、T=30 窓、コスト = 1 + r)
+@testset "検査レイの費用対効果" begin
+    rng = Xoshiro(4)
+    T0 = 100
+    nfr = 400
+    mus = [t < T0 ? 1.0 : 2.0 for t in 1:nfr]
+    @printf("\n%8s %14s %14s\n", "検査レイ", "MSE", "MSE×(1+r)")
+    for extra in (0, 1, 2, 4)
+        Ks = mus .+ randn(rng, nfr)
+        es = zeros(nfr)
+        es[1] = Ks[1]
+        for t in 2:nfr
+            Yw = es[max(1, t - 30):(t - 1)]
+            Kw = @view Ks[max(2, t - 30):t]
+            ex = mus[t] .+ randn(rng, extra)
+            allK = vcat(collect(Kw), ex)
+            vK = var(allK)
+            vY = var(Yw)
+            c = 0.0
+            b = mean(Yw) - mean(allK)
+            den = vK + vY - 2c + b^2
+            bh = den > 1e-12 ? clamp((vK - c) / den, 0.0, 1.0) : 0.5
+            es[t] = (1 - bh) * Ks[t] + bh * es[t - 1]
+        end
+        mse = mean((es[(T0 + 50):end] .- mus[(T0 + 50):end]) .^ 2)
+        @printf("%8d %14.4f %14.4f\n", extra, mse, mse * (1 + extra))
+        @test mse * (1 + extra) >= 0
+    end
+end
