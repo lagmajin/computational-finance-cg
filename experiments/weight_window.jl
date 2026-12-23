@@ -72,8 +72,10 @@ function main()
     c_naive = cost_proxy(l -> (glass_delta(scene, rng, :hole, 0.0, l), l + 1))
     c_win = cost_proxy(l -> glass_delta_window(scene, rng, :hole, 0.5, l; lo = 0.25,
                                               hi = 1.0))
-    @printf("\nMLMC コスト代理 (L=%d, ε=%.0e): 素朴 = %.3e, 窓付き = %.3e, 比 = %.2f\n",
-            L, eps, c_naive, c_win, c_win / c_naive)
+    highs = [1.0 * 0.9^b for b in 0:L]
+    c_win2 = cost_proxy(l -> glass_delta_window(scene, rng, :hole, 0.5, l; hi = highs))
+    @printf("\nMLMC コスト代理 (L=%d, ε=%.0e): 素朴 = %.3e, 窓 = %.3e (比 %.2f), 窓(hi スケール) = %.3e (比 %.2f)\n",
+            L, eps, c_naive, c_win, c_win / c_naive, c_win2, c_win2 / c_naive)
 
     # 混合提案 (開口 + コースティクス) と重み窓の組み合わせ
     prop = caustic_proposal(scene; nth = 64, nph = 128)

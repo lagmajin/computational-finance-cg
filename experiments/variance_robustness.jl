@@ -44,6 +44,19 @@ function main()
         end
     end
 
+    # Hill のクリップ閾値の感度 (固定窓・hi スケール窓, seed 1)
+    @printf("\nHill 閾値の感度 (seed 1):\n%8s %14s %14s %10s\n", "tau_q",
+            "固定", "hi スケール", "比")
+    for tq in (0.9, 0.95, 0.99, 0.995, 0.999)
+        hs = Float64[]
+        for name in ("固定      ", "hi スケール")
+            vals = samples[name][1]
+            h, se = hill_moment(vals; tau_q = tq, B = 100)
+            push!(hs, h - (sum(vals) / length(vals))^2)
+        end
+        @printf("%8.3f %14.3e %14.3e %10.2f\n", tq, hs[1], hs[2], hs[2] / hs[1])
+    end
+
     # MoM のバッチ数 K の掃引 (固定窓)
     @printf("\nK の掃引 (固定窓):\n%6s %12s %12s %12s %12s\n", "K", "MoM seed1",
             "seed2", "seed3", "se 平均")
