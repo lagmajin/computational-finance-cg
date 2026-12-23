@@ -108,11 +108,39 @@ function main()
         @printf("%6.1f %12.3f %12.3f %12.3f\n", x0, 2 * mp / ms - 1,
                 2 * lo_p / hi_s - 1, 2 * hi_p / lo_s - 1)
     end
+
+    # 複数シードでの再現
+    @printf("\n複数シードでの ρ (x0=0.2, δ=0.3, n=100,000):\n%6s %12s %12s %12s\n",
+            "seed", "ρ", "下限", "上限")
+    for seed in 1:4
+        vs, ps = slice_raw(base2, 0.2, 0.3, 100_000; seed = seed)
+        r = rho_ci(vs, ps)
+        @printf("%6d %12.3f %12.3f %12.3f\n", seed, r.rho, r.lo, r.hi)
+    end
+
+    # Hill 推定との整合性 (不確実性込み)
+    vs, ps = slice_raw(base2, 0.2, 0.3, 100_000; seed = 1)
+    hs, ses = hill_moment(vs; B = 100)
+    hp, sep = hill_moment(ps; B = 100)
+    rho_h = 2 * hp / hs - 1
+    se_h = 2 * sqrt((sep / hs)^2 + (hp * ses / hs^2)^2)
+    @printf("\nHill: ρ = %.3f ± %.3f (1se) → 区間 [%.3f, %.3f]\n", rho_h, se_h,
+            rho_h - 2 * se_h, rho_h + 2 * se_h)
+
+    # 幾何の予測: 球を画素中心の真上 (y=0.4) に置くと ρ<0 になるか
+    @printf("\n球を画素中心の真上に置くテスト (δ=0.3, n=100,000):\n%6s %12s %12s %12s\n",
+            "x0", "ρ", "下限", "上限")
+    for x0 in (0.2, 0.4, 0.6)
+        sc = GlassScene(; center = (x0, 0.4, 0.2))
+        vs, ps = slice_raw(sc, x0, 0.3, 100_000; seed = 1)
+        r = rho_ci(vs, ps)
+        @printf("%6.1f %12.3f %12.3f %12.3f\n", x0, r.rho, r.lo, r.hi)
+    end
 end
 
 # 単一スライスの生サンプル (単一値とペア平均)
-function slice_raw(base, x0, delta, n)
-    rng = Xoshiro(2)
+function slice_raw(base, x0, delta, n; seed = 2)
+    rng = Xoshiro(seed)
     vs = Float64[]
     ps = Float64[]
     for _ in 1:n
@@ -123,6 +151,15 @@ function slice_raw(base, x0, delta, n)
         push!(ps, (v + fval(base, 2 * x0 - x, sd)) / 2)
     end
     return (vs, ps)
+end
+
+# ρ とサブサンプリング区間
+function rho_ci(vs, ps; s = 300)
+    lo_s, hi_s = subsampling_ci(vs .^ 2; s = s)
+    lo_p, hi_p = subsampling_ci(ps .^ 2; s = s)
+    ms = sum(vs .^ 2) / length(vs)
+    mp = sum(ps .^ 2) / length(ps)
+    return (rho = 2 * mp / ms - 1, lo = 2 * lo_p / hi_s - 1, hi = 2 * hi_p / lo_s - 1)
 end
 
 # 単一スライスの統計
