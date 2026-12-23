@@ -1854,6 +1854,17 @@ pr = (n0·1 + n_obs·平均観測)/(n0 + n_obs)、σ=1/2:
 - セッション中の多数の API 変更後も実験群は整合している。
 - フルテストスイートも全パス (直近の確認: 10 セット)。
 
+### D3D12 実行ホスト (未解決)
+
+- `kernels/hlsl/hlsl_exec.cpp`: D3D12 の最小ホスト (ルートシグネチャ CBV+2 SRV+2 UAV、
+  PSO、Dispatch、読み戻し、CPU 参照照合)。cl でビルド成功。
+- しかし CreateComputePipelineState が E_INVALIDARG で失敗する。自明なシェーダ
+  (trivial.hlsl) + ヌルルートシグネチャでも同じなので、シェーダやルートシグネチャ
+  ではなくランタイム側の問題 (max SM 6.0 と dxc 1.9 の DXIL 版の不一致が疑わしい)。
+- アダプタは RTX 4070 Ti (VRAM 12 GB) で WARP ではない。FL 11_0/12_0、
+  validator 1.0 のいずれでも同じ。
+- 次: DXIL 版を下げる、fxc (cs_5_0) で再コンパイル、または D3D12 アジリティ SDK の導入。
+
 ## 未解決の問い
 
 - バイアスを考慮した MIMC インデックス集合選択 (平均推定のコストを抑える方法)。
