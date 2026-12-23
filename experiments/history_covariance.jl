@@ -429,7 +429,8 @@ end
                     toggles = count(j -> j > lo2 && ((K[j] != 0) != (K[j - 1] != 0)),
                                     lo2:t)
                     rate = toggles / (t - lo2 + 1)
-                    beta = 0.9 * clamp(0.7 - 2 * rate, 0.3, 0.7)
+                    (aa, bb) = adapt_params[]
+                    beta = 0.9 * clamp(aa - bb * rate, 0.3, 0.7)
                 end
             end
             e[t] = (1 - beta) * K[t] + beta * e[t - 1]
@@ -439,6 +440,7 @@ end
     end
 
     @printf("\n%12s %12s %12s\n", "ポリシー", "MSE", "最大誤差")
+    adapt_params = Ref((0.7, 2.0))
     for (name, bf, ad, mode) in (("固定 0.5", 0.5, false, "none"),
                                 ("固定 0.9", 0.9, false, "none"),
                                 ("適応 β*", 0.0, true, "none"),
@@ -452,6 +454,16 @@ end
                                 ("vis→履歴置換", 0.9, false, "replace"))
         r = run_policy(bf, ad, mode)
         @printf("%12s %12.4f %12.4f\n", name, r.mse, r.ghost)
+        @test r.mse >= 0
+    end
+
+    # (a, b) グリッド: 合成目的 = MSE + 0.01 × 最大誤差
+    @printf("\n%8s %6s %12s %12s %12s\n", "a", "b", "MSE", "最大誤差", "合成")
+    for aa in (0.5, 0.6, 0.7), bb in (1.0, 2.0, 4.0)
+        adapt_params[] = (aa, bb)
+        r = run_policy(0.0, false, "adapt_f")
+        @printf("%8.1f %6.1f %12.4f %12.4f %12.4f\n", aa, bb, r.mse, r.ghost,
+                r.mse + 0.01 * r.ghost)
         @test r.mse >= 0
     end
 end
