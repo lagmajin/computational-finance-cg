@@ -173,14 +173,15 @@ end
 end
 
 # 検査レイの費用対効果: 毎フレーム r 本の追加 K サンプルで Var(K) を推定し直す
-# (残像ステップつき時系列、T=30 窓、コスト = 1 + r)
+# (残像ステップつき時系列、T=30 窓、コスト = 1 + r、5 シードで平均)
 @testset "検査レイの費用対効果" begin
-    rng = Xoshiro(4)
     T0 = 100
     nfr = 400
     mus = [t < T0 ? 1.0 : 2.0 for t in 1:nfr]
-    @printf("\n%8s %14s %14s\n", "検査レイ", "MSE", "MSE×(1+r)")
-    for extra in (0, 1, 2, 4)
+    extras = (0, 1, 2, 4)
+    mses = zeros(length(extras), 5)
+    for (ri, extra) in enumerate(extras), seed in 1:5
+        rng = Xoshiro(seed)
         Ks = mus .+ randn(rng, nfr)
         es = zeros(nfr)
         es[1] = Ks[1]
@@ -197,8 +198,13 @@ end
             bh = den > 1e-12 ? clamp((vK - c) / den, 0.0, 1.0) : 0.5
             es[t] = (1 - bh) * Ks[t] + bh * es[t - 1]
         end
-        mse = mean((es[(T0 + 50):end] .- mus[(T0 + 50):end]) .^ 2)
-        @printf("%8d %14.4f %14.4f\n", extra, mse, mse * (1 + extra))
-        @test mse * (1 + extra) >= 0
+        mses[ri, seed] = mean((es[(T0 + 50):end] .- mus[(T0 + 50):end]) .^ 2)
+    end
+    @printf("\n%8s %18s %14s\n", "検査レイ", "MSE (5 シード平均)", "MSE×(1+r)")
+    for (ri, extra) in enumerate(extras)
+        m = mean(mses[ri, :])
+        se = std(mses[ri, :]) / sqrt(5)
+        @printf("%8d %12.4f ± %4.4f %14.4f\n", extra, m, se, m * (1 + extra))
+        @test m * (1 + extra) >= 0
     end
 end
