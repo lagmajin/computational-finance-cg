@@ -70,6 +70,17 @@ function mlmc(eps; L = 12, pilot = 1000, seed = 1)
         means[l + 1] = m
         npilot[l + 1] = npl
     end
+    # V_l を幾何減衰で平滑化 (パイロットを削ったレベルだけ置換)
+    ls = collect(0:L)
+    logs = log.(max.(V, 1e-30))
+    b1 = sum((ls .- mean(ls)) .* (logs .- mean(logs))) / sum((ls .- mean(ls)) .^ 2)
+    b0 = mean(logs) - b1 * mean(ls)
+    vfit = exp.(b0 .+ b1 .* ls)
+    for l in 0:L
+        if npilot[l + 1] < pilot
+            V[l + 1] = vfit[l + 1]
+        end
+    end
     C = [2.0^l for l in 0:L]
     S = sum(sqrt.(V .* C))
     M = max.(1, ceil.(Int, 2 / eps^2 .* sqrt.(V ./ C) .* S))
