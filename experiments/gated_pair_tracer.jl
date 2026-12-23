@@ -58,6 +58,43 @@ function main()
     rho_sh = 2 * Vsh / Vs - 1
     @printf("ゲート共有 (実): ρ_g = %.3f, 効率 = %.3f, 2/(1+ρ_g) = %.3f\n", rho_sh,
             Vs / Vsh, 2 / (1 + rho_sh))
+
+    # 大サンプルでの決着 (500k × 3 シード)
+    @printf("\n大サンプル:\n%6s %12s %12s %12s\n", "seed", "ρ(別々)", "ρ(共有)",
+            "効率(共有)")
+    nbig = 500_000
+    for seed in 1:3
+        rng2 = Xoshiro(seed)
+        sv1 = 0.0
+        sv2 = 0.0
+        y1 = 0.0
+        y2 = 0.0
+        h1 = 0.0
+        h2 = 0.0
+        for _ in 1:nbig
+            x = x0 + delta * (2 * rand(rng2) - 1)
+            sd = rand(rng2, UInt64)
+            v1 = fval(base, x, sd)
+            v2 = fval(base, 2 * x0 - x, sd)
+            a = rand(rng2) < 0.5 ? 0.0 : 2.0
+            b = rand(rng2) < 0.5 ? 0.0 : 2.0
+            ysep = (a * v1 + b * v2) / 2
+            ysg = a * (v1 + v2) / 2
+            sv1 += v1
+            sv2 += v1 * v1
+            y1 += ysep
+            y2 += ysep * ysep
+            h1 += ysg
+            h2 += ysg * ysg
+        end
+        Vss = sv2 / nbig - (sv1 / nbig)^2
+        Vsep = y2 / nbig - (y1 / nbig)^2
+        Vsg = h2 / nbig - (h1 / nbig)^2
+        rho_sep = 2 * Vsep / Vss - 1
+        rho_sg = 2 * Vsg / Vss - 1
+        @printf("%6d %12.3f %12.3f %12.3f\n", seed, rho_sep, rho_sg,
+                2 / (1 + rho_sg))
+    end
 end
 
 main()
