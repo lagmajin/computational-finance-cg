@@ -156,4 +156,9 @@ end
     end
     mu = s / m
     @test abs(mu - 1.0) < 4 * sqrt((s2 / m - mu^2) / m)
+
+    # 深度レベルの差分でも IS は不偏 (レベル固定で素朴と一致)
+    m1, v1 = level_stats(() -> glass_delta(scene, rng, :hole, 0.0, 2), 20_000)
+    m2, v2 = level_stats(() -> glass_delta(scene, rng, :hole, 0.5, 2), 20_000)
+    @test abs(m1 - m2) < 4 * sqrt(v1 / 20_000 + v2 / 20_000)
 end

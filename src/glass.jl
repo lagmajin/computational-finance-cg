@@ -337,3 +337,48 @@ function caustic_sample(scene::GlassScene, rng::AbstractRNG, aim, alpha::Float64
     esc = escapes_after_lens(scene, x, d)
     return (esc ? w * scene.env : 0.0, esc)
 end
+
+# 1 セグメントを球の屈折込みで追跡する。
+# 戻り値: (逃げたか, 次の点, 次の法線)
+function trace_segment(scene::GlassScene, x::Vec3, d::Vec3)
+    for _ in 1:16
+        ok, hs, x, n = trace_glass(scene, x, d)
+        ok && return (true, x, n)
+        hs || return (false, x, n)
+        entering = dot3(n, d) < 0
+        nf = entering ? n : (-n[1], -n[2], -n[3])
+        eta = entering ? 1.0 / scene.ior : scene.ior
+        d, _ = refract(d, nf, eta)
+    end
+    return (false, x, (0.0, 0.0, 1.0))
+end
+
+"""
+    glass_delta(scene, rng, aim, alpha, l)
+
+バウンス深度をレベルとした差分 Δ_l (ちょうど l バウンス目のレイで開口へ
+抜けた寄与)。最初のバウンスだけ混合重点サンプリング (aim, alpha) を使い、
+以降はコサインサンプリング。MLMC ではコスト C_l = l+1 とみなす。
+"""
+function glass_delta(scene::GlassScene, rng::AbstractRNG, aim, alpha::Float64,
+                     l::Int)
+    ok, hs, x, n = trace_glass(scene, scene.camera, scene.dir)
+    ok && return l == 0 ? scene.env : 0.0
+    hs && return 0.0
+
+    w = 1.0
+    for b in 0:l
+        local d
+        if b == 0
+            d, wpdf = sample_bounce(scene, aim, rng, x, n, alpha)
+            w = scene.albedo * wpdf
+            w == 0.0 && return 0.0
+        else
+            d = cosine_hemisphere(rng, n)
+            w *= scene.albedo
+        end
+        esc, x, n = trace_segment(scene, x, d)
+        esc && return b == l ? w * scene.env : 0.0
+    end
+    return 0.0
+end
