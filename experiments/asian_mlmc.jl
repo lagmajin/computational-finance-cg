@@ -14,6 +14,7 @@ const K0 = 100.0
 const RR = 0.05
 const SIG = 0.2
 const TT = 1.0
+const DIGITAL = Ref(false)
 
 function payoff(W::Vector{Float64})
     n = length(W)
@@ -22,6 +23,7 @@ function payoff(W::Vector{Float64})
     for j in 1:n
         acc += S0 * exp((RR - SIG^2 / 2) * (j * h) + SIG * W[j])
     end
+    DIGITAL[] && return (acc / n > K0) ? 1.0 : 0.0
     return max(acc / n - K0, 0.0)
 end
 
@@ -91,7 +93,9 @@ function mlmc(eps; L = 8, pilot = 1000, seed = 1)
     return (est = est, cost = sum(M .* C), S = S, plain = plain_cost, Lp = lp)
 end
 
-function main()
+function report(digital::Bool)
+    DIGITAL[] = digital
+    @printf("\n=== %s ===\n", digital ? "ディジタル" : "コール")
     ref = reference()
     @printf("参照値 = %.4f ± %.4f (レベル 10, 5 万サンプル)\n\n", ref.m, ref.se)
     epses = (0.1, 0.05, 0.025)
@@ -113,4 +117,5 @@ function main()
             slope(mc_log))
 end
 
-main()
+report(false)
+report(true)
