@@ -285,7 +285,7 @@ end
 # ゲート確率 q の掃引: 重み 1/q の逆確率補正で平均コストは常に 1
 @testset "ゲート確率 q の掃引" begin
     u = [(k - 0.5) / 8 for k in 1:8]
-    @printf("\n%-6s %6s %10s\n", "f", "q", "効率")
+    @printf("\n%-6s %6s %12s %12s\n", "f", "q", "効率(コスト1)", "効率(コスト2q)")
     for (name, f) in (("段差", x -> x < 0.5), ("帯", x -> abs(x - 0.5) < 0.25))
         su = f.(u)
         V = mean((su .- mean(su)) .^ 2)
@@ -297,7 +297,9 @@ end
                   for x in u for ((a, b), pc) in combos]
             m = sum(pc * y for (y, pc) in ys) / length(u)
             vy = sum(pc * (y - m)^2 for (y, pc) in ys) / length(u)
-            @printf("%-6s %6.2f %10.3f\n", name, q, vy > 0 ? V / vy : Inf)
+            eff1 = vy > 0 ? V / vy : Inf
+            effc = vy > 0 ? V / (vy * 2q) : Inf # コスト = 2q
+            @printf("%-6s %6.2f %10.3f %10.3f\n", name, q, eff1, effc)
         end
     end
 end
