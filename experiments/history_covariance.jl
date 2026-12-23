@@ -10,6 +10,7 @@
 using Test
 using Printf
 using Statistics
+using Random
 
 function beta_formula(K, Y, p)
     mK = sum(p .* K)
@@ -56,4 +57,40 @@ end
     @test !isapprox(C, 0; atol = 1e-12)
     Yzero = repeat([mK], 3) # b = 0, Var(Y) = 0, C = 0
     @test beta_formula(K, Yzero, p) == 1.0
+end
+
+# 同一標本から β を選ぶと in-sample の MSE は楽観的になる。
+# 真のパラメータでの MSE (out-of-sample) と比べて測る。
+@testset "同一標本からの β 選択バイアス" begin
+    rng = Xoshiro(1)
+    VK = 1.0
+    VH = 1.0
+    g = 2.0
+    beta_true = VK / (VK + g^2 * VH)
+    mse_true(b) = (1 - b)^2 * VK + b^2 * g^2 * VH
+    @printf("\n%8s %12s %12s %12s\n", "n", "oracle", "out-of-sample", "in-sample")
+    for n in (100, 1000, 10_000)
+        R = 200
+        m_out = 0.0
+        m_in = 0.0
+        for _ in 1:R
+            K = randn(rng, n)
+            H = randn(rng, n)
+            Y = g .* H
+            mK = mean(K)
+            mY = mean(Y)
+            vK = var(K)
+            vY = var(Y)
+            c = cov(K, Y)
+            b = mY - mK
+            bh = clamp((vK - c) / (vK + vY - 2c + b^2), 0.0, 1.0)
+            m_out += mse_true(bh)
+            m_in += (1 - bh)^2 * vK + bh^2 * vY + 2 * bh * (1 - bh) * c + bh^2 * b^2
+        end
+        @printf("%8d %12.4f %12.4f %12.4f\n", n, mse_true(beta_true), m_out / R,
+                m_in / R)
+        # out-of-sample は oracle より悪くない程度、in-sample は oracle 以下 (楽観的)
+        @test m_out / R >= mse_true(beta_true) - 1e-6
+        @test m_in / R <= mse_true(beta_true) + 1e-2
+    end
 end
