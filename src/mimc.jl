@@ -307,7 +307,7 @@ end
 (インデックス依存の窓)。戻り値は (値, セグメント数)。
 """
 function mimc_delta_window(scene::BoxScene, rng::AbstractRNG, l1::Int, l2::Int;
-                           lo::Float64 = 0.10, hi::Float64 = 1.0,
+                           lo::Float64 = 0.10, hi::Float64 = 0.50,
                            scale::Bool = false)
     ok, x, n = trace(scene.camera, scene.dir)
     ok && return (0.0, 1)
@@ -357,7 +357,7 @@ end
 """
 function mimc_run_windowed(scene::BoxScene, rng::AbstractRNG, L1::Int, L2::Int;
                            eps::Float64, pilot::Int = 200, lo::Float64 = 0.10,
-                           hi::Float64 = 1.0, scale::Bool = false)
+                           hi::Float64 = 0.50, scale::Bool = false)
     V = zeros(L1 + 1, L2 + 1)
     C = zeros(L1 + 1, L2 + 1)
     for l1 in 0:L1, l2 in 0:L2

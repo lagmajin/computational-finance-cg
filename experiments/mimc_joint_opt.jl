@@ -33,8 +33,13 @@ function main()
     @printf("\n最良: (lo, hi) = (%.2f, %.2f), 割当コスト = %.3e\n", best[2], best[3],
             best[1])
 
-    # CRN ペア比較: 同一シードで (0.10, 0.50) vs (0.10, 1.0)
-    @printf("\nCRN ペア比較:\n")
+    crn_compare(scene, 20, 4, eps, pilot)
+    crn_compare(scene, 40, 5, eps, pilot)
+end
+
+# CRN ペア比較: 同一シードで (0.10, 0.50) vs (0.10, 1.0)
+function crn_compare(scene, L1, L2, eps, pilot)
+    @printf("\nCRN ペア比較 (L1=%d, L2=%d):\n", L1, L2)
     diffs = Float64[]
     for seed in 1:5
         ra = mimc_run_windowed(scene, Xoshiro(seed), L1, L2; eps = eps,
