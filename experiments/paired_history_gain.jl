@@ -319,3 +319,29 @@ end
         end
     end
 end
+
+# 相関した光源ゲイン: a_k = 1 + (ρ·w + q·e_k)/4, w は共通ショック, e_k は個別
+@testset "相関した光源ゲイン" begin
+    for (rho, qq) in ((0//1, 1//1), (3//5, 4//5), (1//1, 0//1))
+        mse_bulk = 0//1
+        mse_comp = 0//1
+        for w in (-1//1, 1//1),
+            es in Iterators.product(ntuple(_ -> (-1//1, 1//1), 3)...),
+            nc in Iterators.product(0:2, 0:2, 0:2), mc in Iterators.product(0:2, 0:2, 0:2)
+
+            sum(nc) == 2 || continue
+            sum(mc) == 2 || continue
+            gains = [1 + (rho * w + qq * es[k]) / 4 for k in 1:3]
+            p = (1 // 2) * (1 // 8) * (2 // (prod(factorial, nc) * 9)) *
+                (2 // (prod(factorial, mc) * 9))
+            ahat = [mc[k] > 0 ? gains[k] : 1//1 for k in 1:3]
+            bulk = 2 * sum(ahat) / 3
+            comp = sum(nc[k] * ahat[k] for k in 1:3)
+            exact = sum(nc[k] * gains[k] for k in 1:3)
+            mse_bulk += p * (bulk - exact)^2
+            mse_comp += p * (comp - exact)^2
+        end
+        println("ρ = ", rho, ": 一括 = ", mse_bulk, ", 成分別 = ", mse_comp, " → ",
+                mse_comp < mse_bulk ? "成分別" : "一括", "が勝ち")
+    end
+end
