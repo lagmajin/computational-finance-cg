@@ -26,8 +26,8 @@ function main()
     scene = BoxScene(albedo = 0.9, env = 1.0)
     L1 = 40
     L2 = 5
-    n = 2000
-    s = 50
+    n = 20_000
+    s = 1000
     windows = (("(0.1,0.5)", 0.1, 0.5), ("(0.1,1.0)", 0.1, 1.0))
 
     summary = Dict{String, Tuple{Float64, Float64, Float64, Int}}()
