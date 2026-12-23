@@ -3,6 +3,7 @@
 # B is a constant second emitter. All arithmetic is rational.
 using Test
 using Statistics
+using Printf
 
 function check_gain(signal, b)
     pair(i) = (signal[i] + signal[5-i]) // 2
@@ -212,5 +213,32 @@ end
         end
         println("現在サンプル数 = ", mcur, ": 一括 = ", mse_bulk, ", 成分別 = ", mse_comp,
                 " → ", mse_comp < mse_bulk ? "成分別" : "一括", "が勝ち")
+    end
+end
+
+# ゲインのばらつき σ と事前値の質による境界
+@testset "ゲインのばらつきと事前値の質による境界" begin
+    for prior in (1//1, 3//4)
+        @printf("\n事前値 = %s:\n%8s %14s %14s %8s\n", prior, "σ", "一括", "成分別", "勝者")
+        for sigma in (0//1, 1//10, 1//4, 1//2)
+            gains = (1 - sigma, 1//1, 1 + sigma)
+            mse_bulk = 0//1
+            mse_comp = 0//1
+            for nc in Iterators.product(0:2, 0:2, 0:2),
+                mc in Iterators.product(0:2, 0:2, 0:2)
+
+                sum(nc) == 2 || continue
+                sum(mc) == 2 || continue
+                p = (2 // (prod(factorial, nc) * 9)) * (2 // (prod(factorial, mc) * 9))
+                ahat = [mc[k] > 0 ? gains[k] : prior for k in 1:3]
+                bulk = 2 * sum(ahat) / 3
+                comp = sum(nc[k] * ahat[k] for k in 1:3)
+                exact = sum(nc[k] * gains[k] for k in 1:3)
+                mse_bulk += p * (bulk - exact)^2
+                mse_comp += p * (comp - exact)^2
+            end
+            @printf("%8s %14s %14s %8s\n", string(sigma), mse_bulk, mse_comp,
+                    mse_comp < mse_bulk ? "成分別" : "一括")
+        end
     end
 end
