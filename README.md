@@ -55,14 +55,14 @@ $$
 
 ## 開発環境
 
-- Julia: `Project.toml` のみ (要インストール)
-- CUDA: nvcc 13.2
+- Julia: 1.13.5 (juliaup 経由。`%LOCALAPPDATA%\Microsoft\WindowsApps\julia.exe`)
+- CUDA: nvcc 13.2 + MSVC (Visual Studio 2022), GPU: RTX 4070 Ti
 - HLSL: dxc 1.9
 
 ## ロードマップ
 
 - [x] リポジトリ立ち上げ
-- [ ] MLMC コア (1D トイ問題) の実装と検証
+- [x] MLMC コアの実装と検証 (Julia 1D トイ + CUDA Brownian bridge デモ)
 - [ ] パストレーサのトイ実装へ MLMC を適用
 - [ ] Brownian bridge によるサンプリングの実効次元削減
 - [ ] Rare event simulation をコースティクスへ応用

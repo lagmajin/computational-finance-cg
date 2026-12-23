@@ -2,6 +2,12 @@
 
 MLMC のレベルを GPU 上で並列化するカーネルを置く。
 
-- ツールチェーン: nvcc (CUDA 13.2)
-- ビルド例: `nvcc -arch=sm_80 -O3 mc_mlmc.cu -o build/mc_mlmc`
-- 出力は `build/` (git 管理外) へ。
+- ツールチェーン: nvcc (CUDA 13.2) + MSVC (Visual Studio 2022)
+- `mlmc_demo.cu`: ブラウン運動のパス汎関数 I = E[exp(∫W dt)] を MLMC で推定する。
+  Brownian bridge カップリングで隣接レベルの差分 Δ_l = P_l - P_{l-1} を計算し、
+  パイロット実行 → 最適サンプル割当 M_l ∝ √(V_l / C_l) → 本番推定までを行う。
+- ビルドと実行 (MSVC の環境を読み込んだ状態で。出力は `build/` へ):
+
+  ```powershell
+  cmd /c 'call "C:\Program Files\Microsoft Visual Studio\2022\Community\VC\Auxiliary\Build\vcvars64.bat" && nvcc -arch=native -O3 mlmc_demo.cu -o ..\..\build\mlmc_demo.exe && ..\..\build\mlmc_demo.exe'
+  ```
