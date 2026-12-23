@@ -235,3 +235,22 @@ end
         end
     end
 end
+
+# 空間再利用のバイアス: 隣接画素 d の履歴は b ≈ 勾配 k × d を持つ
+@testset "空間再利用のバイアス (β* への影響)" begin
+    @printf("\n%6s %10s %10s %12s %12s\n", "d", "b", "β*", "MSE(β*)", "MSE(0)")
+    for d in (0.0, 0.25, 0.5, 1.0, 2.0)
+        b = 1.0 * d
+        bs = clamp(1.0 / (1.5 + b^2), 0.0, 1.0) # V=1, VH=0.5, C=0
+        mse(beta) = (1 - beta)^2 + beta^2 * (0.5 + b^2)
+        @printf("%6.2f %10.3f %10.3f %12.4f %12.4f\n", d, b, bs, mse(bs), mse(0.0))
+        @test mse(bs) <= mse(0.0) + 1e-12
+    end
+    # 実スケール: 画素内勾配 ~1.3e-3/単位、V_K ~1e-4
+    k = 1.3e-3
+    V = 1e-4
+    dcross = sqrt(V) / k
+    @printf("実スケール: 勾配 %.1e, V_K %.1e → b² = V になる距離 d ≈ %.1f\n", k, V,
+            dcross)
+    @test dcross > 1
+end
