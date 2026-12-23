@@ -279,3 +279,31 @@ end
         @test mses[1] <= mses[3] + 1e-12
     end
 end
+
+# 短い履歴 vs 画素近傍の統計: タイルの素朴な分散は勾配を二重計上する
+@testset "短い履歴 vs 画素近傍の統計" begin
+    rng = Xoshiro(7)
+    V = 1.0
+    k = 0.5
+    N = 8
+    R = 20_000
+    est_t = zeros(R)
+    est_s = zeros(R)
+    est_d = zeros(R)
+    for r in 1:R
+        mu = k .* (0:(N - 1))
+        Kj = mu .+ sqrt(V) .* randn(rng, N)
+        K0 = mu[1] .+ sqrt(V) .* randn(rng, 4)
+        est_t[r] = var(K0) # 同一画素の短い履歴
+        est_s[r] = var(Kj) # 近傍タイル (勾配込み)
+        est_d[r] = mean((Kj[3:end] .- 2 .* Kj[2:(end - 1)] .+ Kj[1:(end - 2)]) .^ 2) / 6
+    end
+    @printf("\n%-12s %10s %10s\n", "推定法", "平均", "標準誤差")
+    for (name, e) in (("履歴 T=4", est_t), ("タイル素朴", est_s), ("タイル差分", est_d))
+        @printf("%-12s %10.3f %10.3f\n", name, mean(e), std(e) / sqrt(R))
+    end
+    @printf("真値 V = %.1f\n", V)
+    @test abs(mean(est_t) - V) < 0.05
+    @test mean(est_s) > V + 1.0 # 勾配で大きく過大
+    @test abs(mean(est_d) - V) < 0.05
+end
