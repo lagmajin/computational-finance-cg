@@ -32,6 +32,24 @@ function main()
     end
     @printf("\n最良: (lo, hi) = (%.2f, %.2f), 割当コスト = %.3e\n", best[2], best[3],
             best[1])
+
+    # CRN ペア比較: 同一シードで (0.10, 0.50) vs (0.10, 1.0)
+    @printf("\nCRN ペア比較:\n")
+    diffs = Float64[]
+    for seed in 1:5
+        ra = mimc_run_windowed(scene, Xoshiro(seed), L1, L2; eps = eps,
+                               pilot = pilot, lo = 0.10, hi = 0.50)
+        rb = mimc_run_windowed(scene, Xoshiro(seed), L1, L2; eps = eps,
+                               pilot = pilot, lo = 0.10, hi = 1.0)
+        push!(diffs, ra.S - rb.S)
+        @printf("  seed %d: S(0.1,0.5) = %.3f, S(0.1,1.0) = %.3f, 差 = %+.3f\n", seed,
+                ra.S, rb.S, ra.S - rb.S)
+    end
+    md = sum(diffs) / length(diffs)
+    sd = sqrt(sum((diffs .- md) .^ 2) / (length(diffs) - 1))
+    se = sd / sqrt(length(diffs))
+    @printf("  平均差 = %+.3f ± %.3f → %s\n", md, se,
+            abs(md) > 2 * se ? "有意" : "有意でない")
 end
 
 main()
