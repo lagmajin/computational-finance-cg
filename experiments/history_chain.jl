@@ -12,13 +12,13 @@ using Random
 using Statistics
 using Printf
 
-function main()
+function main(seed)
     holes = 0.08:0.02:0.24
     nh = length(holes)
     L = 15
     npilot = 20_000
-    n = 10_000
-    rng = Xoshiro(4)
+    n = 6_000
+    rng = Xoshiro(seed)
     scenes = [GlassScene(; hole_radius = r) for r in holes]
 
     mu = zeros(nh)
@@ -141,6 +141,43 @@ function compare_beta(H, K, target)
                 T, m / cnt, mmom / cnt, mhill / cnt, mdeb / cnt, mneff / cnt,
                 mjs / cnt)
     end
+    shrinkage_b0(H, K, target)
 end
 
-main()
+function shrinkage_b0(H, K, target; T = 100)
+    n = length(H)
+    rows = Tuple{Float64, Float64, Float64, Float64}[]
+    for r in (T + 1):n
+        Hw = @view H[(r - T):(r - 1)]
+        Kw = @view K[(r - T):(r - 1)]
+        mH = mean(Hw)
+        mK = mean(Kw)
+        vK = var(Kw)
+        vH = var(Hw)
+        c = cov(Kw, Hw)
+        b = mH - mK
+        den = vK + vH - 2c + b^2
+        bh = den > 1e-12 ? clamp((vK - c) / den, 0.0, 1.0) : 0.5
+        neffK = sum(Kw)^2 / max(sum(Kw .^ 2), 1e-30)
+        neffH = sum(Hw)^2 / max(sum(Hw .^ 2), 1e-30)
+        seb = (neffK > 0 && neffH > 0) ?
+              bh * (1 - bh) * sqrt(2 / neffK + 2 / neffH) : 0.0
+        push!(rows, (bh, seb, K[r], H[r]))
+    end
+    half = length(rows) ÷ 2
+    b0_data = median([x[1] for x in rows[1:half]])
+    for (name, b0) in (("固定 0.5", 0.5), ("データ駆動", b0_data))
+        m = 0.0
+        for (bh, seb, kr, hr) in rows[(half + 1):end]
+            d0 = bh - b0
+            bj = abs(d0) > 1e-12 ? b0 + d0 * max(0.0, 1 - (seb / d0)^2) : b0
+            m += ((1 - bj) * kr + bj * hr - target)^2
+        end
+        println("  β0=", round(b0; digits = 3), " (", name, "): MSE=",
+                m / (length(rows) - half))
+    end
+end
+
+for seed in 1:3
+    main(seed)
+end
