@@ -135,8 +135,10 @@ function report(digital::Bool)
         r = mlmc(eps)
         push!(mc_log, log(r.plain))
         push!(ml_log, log(r.cost))
-        @printf("%8.3f %10.4f %12.3e %12.3e %12.2f %6d  達成RMSE = %.4f\n", eps,
-                r.est, r.cost, r.plain, r.cost / r.plain, r.Lp, r.rmse)
+        corr = (r.rmse / (eps / sqrt(2)))^2
+        @printf("%8.3f %10.4f %12.3e %12.3e %12.2f %6d  達成RMSE = %.4f, 補正コスト = %.3e\n",
+                eps, r.est, r.cost, r.plain, r.cost / r.plain, r.Lp, r.rmse,
+                r.cost * corr)
         @printf("         (誤差 = %.4f)\n", abs(r.est - ref.m))
     end
     # スケーリング指数の実測 (log-log 傾き)
