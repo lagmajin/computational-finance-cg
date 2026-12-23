@@ -1833,6 +1833,13 @@ pr = (n0·1 + n_obs·平均観測)/(n0 + n_obs)、σ=1/2:
 - 「サンプリング → モーメント → 割当 → コスト」が GPU 間のファイル連携で通り、
   Julia を審判として一致した。
 
+### HLSL: β 推定シェーダ
+
+- `kernels/hlsl/mlmc_beta.hlsl`: 窓 T の (vK, vH, c, b) と β を計算 (CUDA 版と同じ定義)。
+- dxc 1.9 でコンパイル成功 (DXIL 4,576 バイト)。
+- 入力は StructuredBuffer (t)、出力は RWStructuredBuffer (u) が必須という dxc の制約に
+  合わせた。
+
 ## 未解決の問い
 
 - バイアスを考慮した MIMC インデックス集合選択 (平均推定のコストを抑える方法)。
