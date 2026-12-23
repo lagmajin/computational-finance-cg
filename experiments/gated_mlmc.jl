@@ -14,7 +14,7 @@ function main()
     scene = BoxScene(albedo = 0.9, env = 1.0)
     rng = Xoshiro(3)
     L = 20
-    n = 2_000
+    n = 10_000
     S_u = 0.0
     S_g = 0.0
     @printf("%4s %12s %12s %10s\n", "l", "V(素朴)", "V(ゲート)", "効率比")
