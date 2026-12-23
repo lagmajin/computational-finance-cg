@@ -1,2 +1,68 @@
 # computational-finance-cg
-Computational finance research
+
+計算金融 (computational finance) で発展した分散低減・多層サンプリングの考え方を
+3DCG のレンダリング (パストレーシング) へ輸入する研究リポジトリ。
+
+## 研究概要
+
+金融工学では、将来の株価などを大量にシミュレーションして金融商品の価値を計算する。
+これはパストレーシングと同様、高次元の確率積分
+
+$$
+I = \mathbb{E}[f(X)] = \int f(x)\, dx
+$$
+
+を扱う問題である。
+
+輸入したい技術:
+
+| 手法 | CG への応用 |
+| --- | --- |
+| Multilevel Monte Carlo (MLMC) | 粗いレンダリングと精密レンダリングの差分計算 |
+| Multi-Index Monte Carlo | 空間・時間・反射深度の同時最適化 |
+| Antithetic Variates | 対になる光路でノイズを相殺 |
+| Conditional Monte Carlo | 一部のランダム計算を解析的に消去 |
+| Brownian Bridge | サンプリングの実効次元削減 |
+| Rare Event Simulation | コースティクスなど低確率・高寄与の光路 |
+| Optimal Stopping | 計算を打ち切るタイミングの最適化 |
+
+## MLMC (Multilevel Monte Carlo)
+
+$$
+E[P_L] = E[P_0] + \sum_{l=1}^{L} E[P_l - P_{l-1}]
+$$
+
+4K 画像を描画する場合を考える:
+
+- 低精度の近似モデルを大量に計算
+- 中精度モデルとの差分を少量計算
+- 高精度モデルとの残りの差分だけをさらに計算
+
+隣接する精度の計算をうまく相関させれば、差分の分散を小さくできる。
+レベル l の 1 サンプルあたりコストを C_l、差分の分散を V_l とすると、
+最適なサンプル数は M_l ∝ √(V_l / C_l) で与えられる。
+
+## リポジトリ構成
+
+| パス | 役割 |
+| --- | --- |
+| `src/` | Julia 実装 (MLMC コア) |
+| `kernels/cuda/` | CUDA カーネル |
+| `kernels/hlsl/` | HLSL シェーダ |
+| `docs/` | 研究ノート |
+| `test/` | Julia テスト |
+| `data/` | 入力データ (追跡対象外) |
+
+## 開発環境
+
+- Julia: `Project.toml` のみ (要インストール)
+- CUDA: nvcc 13.2
+- HLSL: dxc 1.9
+
+## ロードマップ
+
+- [x] リポジトリ立ち上げ
+- [ ] MLMC コア (1D トイ問題) の実装と検証
+- [ ] パストレーサのトイ実装へ MLMC を適用
+- [ ] Brownian bridge によるサンプリングの実効次元削減
+- [ ] Rare event simulation をコースティクスへ応用
