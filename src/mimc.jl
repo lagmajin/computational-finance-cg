@@ -50,6 +50,35 @@ function nee_env(x::Vec3, n::Vec3, l2::Int, φ::Float64, albedo::Float64)
 end
 
 """
+    nee_env_hole(x, n, l2, φ, albedo, hole_radius)
+
+開口の立体角への重点サンプリングによる NEE。円盤上を 2^l2 層化
+(r² の中点層化、方位角 φ は共有) し、開口を見込む方向だけをサンプルする。
+一様半球層化より分散が小さい。
+"""
+function nee_env_hole(x::Vec3, n::Vec3, l2::Int, φ::Float64, albedo::Float64,
+                      hole_radius::Float64)
+    n2 = 1 << l2
+    cφ = cos(φ)
+    sφ = sin(φ)
+    acc = 0.0
+    for j in 0:(n2 - 1)
+        r = sqrt((j + 0.5) / n2)
+        p = (hole_radius * r * cφ, hole_radius * r * sφ, 1.0)
+        to = (p[1] - x[1], p[2] - x[2], p[3] - x[3])
+        dist = sqrt(dot3(to, to))
+        d = (to[1] / dist, to[2] / dist, to[3] / dist)
+        cos_s = dot3(d, n)
+        cos_s <= 0.0 && continue
+        d[3] <= 0.0 && continue
+        pdf = 1.0 / (π * hole_radius^2) * dist^2 / d[3]
+        esc, _, _ = trace(x, d)
+        esc && (acc += env_radiance(d) * cos_s / pdf)
+    end
+    return albedo / π * acc / n2
+end
+
+"""
     mimc_delta(scene, rng, l1, l2)
 
 混合差分 Δ_{l1,l2} を 1 サンプル計算する。

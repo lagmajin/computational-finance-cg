@@ -73,6 +73,13 @@ end
     m1, v1 = level_stats(() -> mimc_delta_window(scene, rng, 2, 1)[1], 20_000)
     m2, v2 = level_stats(() -> mimc_path_values(scene, rng, 2, 1)[3, 2], 20_000)
     @test abs(m1 - m2) < 4 * sqrt(v1 / 20_000 + v2 / 20_000)
+
+    # 開口狙いの NEE は床点で解析値 ρ·E·rh²/(h²+rh²) に一致する
+    # (開口コーンは ω_z > 0.9 なので E = 10)
+    xf = (0.0, 0.0, -1.0)
+    nf = (0.0, 0.0, 1.0)
+    m4, _ = level_stats(() -> nee_env_hole(xf, nf, 8, 2π * rand(rng), 0.9, 0.12), 300)
+    @test isapprox(m4, 0.9 * 10 * 0.12^2 / (2^2 + 0.12^2); atol = 1e-4)
 end
 
 @testset "適応 MIMC" begin

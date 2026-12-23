@@ -16,7 +16,7 @@ export path_values, delta_sample_rr_opt
 export path_trace, zbin, conditional_second_moments, delta_sample_rr_cond
 export mom_variance, hill_moment, subsampling_ci
 export env_radiance, nee_env, mimc_delta, plain_nee_sample, mimc_run, mimc_adaptive
-export mimc_delta_window, mimc_run_windowed, mimc_path_values
+export mimc_delta_window, mimc_run_windowed, mimc_path_values, nee_env_hole
 export coupled_path_values, mimc_grow, mimc_fixed_set
 export GlassScene, sphere_hit, refract, caustic_sample
 export CausticProposal, caustic_proposal, caustic_pdf, MixedAim

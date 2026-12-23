@@ -734,7 +734,8 @@ end
 """
 function glass_mimc_path_values(scene::GlassScene, rng::AbstractRNG, L1::Int,
                                 L2::Int; lo::Float64 = 0.10,
-                                hi::Float64 = 0.50, scale::Bool = false)
+                                hi::Float64 = 0.50, scale::Bool = false,
+                                nee_hole::Bool = false)
     out = zeros(L1 + 1, L2 + 1)
     ok, hs, x, n = trace_glass(scene, scene.camera, scene.dir)
     (ok || hs) && return out
@@ -746,7 +747,9 @@ function glass_mimc_path_values(scene::GlassScene, rng::AbstractRNG, L1::Int,
         φ = 2π * rand(rng)
         prev = 0.0
         for l2 in 0:L2
-            ne = nee_env(x, n, l2, φ, scene.albedo)
+            ne = nee_hole ?
+                 nee_env_hole(x, n, l2, φ, scene.albedo, scene.hole_radius) :
+                 nee_env(x, n, l2, φ, scene.albedo)
             out[b + 1, l2 + 1] += w * (ne - prev)
             prev = ne
         end
