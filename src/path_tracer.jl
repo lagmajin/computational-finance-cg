@@ -1,0 +1,158 @@
+# 箱型シーンのトイパストレーサ
+#
+# シーン: [-1,1]^3 の箱。x=±1, y=±1, z=-1 が拡散壁 (albedo ρ)、
+#         z=+1 は開いていて一様環境光 Le が見える。
+# カメラは箱の内部から壁を1点だけ見る (1 ピクセル)。
+#
+# パス: 壁に当たる → コサイン重み付き半球でバウンス → 壁か環境光へ。
+# レベル l の差分: Δ_l = (l+1 回目のバウンスで環境光へ抜けたときの寄与)
+#   Δ_l = ρ^{l+1} Le · 1{バウンス l+1 で逃げる}
+# P_L = Σ_{l=0}^{L} Δ_l は「バウンス数 L+1 で打ち切った放射輝度」の推定値。
+# E[P_L] は L → ∞ で真の放射輝度に収束する (打ち切りバイアスは生存確率で減衰)。
+#
+# 白色炉テスト: ρ = 1 なら E[P_∞] = Le (エネルギー保存)。
+
+const Vec3 = NTuple{3, Float64}
+
+@inline dot3(a::Vec3, b::Vec3) = a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
+
+@inline function normalize3(v::Vec3)
+    s = 1 / sqrt(dot3(v, v))
+    return (v[1] * s, v[2] * s, v[3] * s)
+end
+
+struct BoxScene
+    albedo::Float64
+    env::Float64
+    camera::Vec3
+    dir::Vec3
+end
+
+BoxScene(; albedo::Float64 = 0.8, env::Float64 = 1.0) =
+    BoxScene(albedo, env, (0.0, 0.0, 0.9), (0.0, 0.0, -1.0))
+
+# 内部点 x から方向 d へレイを飛ばし、最寄りの壁との交点距離と内向き法線を返す
+@inline function trace_wall(x::Vec3, d::Vec3)
+    tbest = Inf
+    nbest = (0.0, 0.0, 0.0)
+    for axis in 1:3
+        for s in (-1.0, 1.0)
+            axis == 3 && s > 0 && continue # 上面は開いている
+            da = d[axis]
+            da == 0.0 && continue
+            t = (s - x[axis]) / da
+            if t > 1e-9 && t < tbest
+                tbest = t
+                nbest = axis == 1 ? (-s, 0.0, 0.0) :
+                        axis == 2 ? (0.0, -s, 0.0) : (0.0, 0.0, -s)
+            end
+        end
+    end
+    return (tbest, nbest)
+end
+
+# レイを飛ばす。(逃げたか, 点, 法線) を返す。逃げた場合の点は使用しない。
+@inline function trace(x::Vec3, d::Vec3)
+    tbest, n = trace_wall(x, d)
+    if d[3] > 0
+        ttop = (1.0 - x[3]) / d[3]
+        ttop < tbest && return (true, x, n)
+    end
+    tbest == Inf && return (true, x, n)
+    xh = (x[1] + tbest * d[1], x[2] + tbest * d[2], x[3] + tbest * d[3])
+    return (false, xh, n)
+end
+
+# コサイン重み付き半球方向: d = normalize(n + u), u ~ 一様球面
+@inline function cosine_hemisphere(rng::AbstractRNG, n::Vec3)
+    u = normalize3((randn(rng), randn(rng), randn(rng)))
+    return normalize3((n[1] + u[1], n[2] + u[2], n[3] + u[3]))
+end
+
+"""
+    delta_sample(scene, rng, l)
+
+レベル `l` の差分 Δ_l を 1 サンプル計算する。コストは l+1 バウンス。
+"""
+function delta_sample(scene::BoxScene, rng::AbstractRNG, l::Int)
+    ok, x, n = trace(scene.camera, scene.dir)
+    ok && return scene.env # カメラが直に環境光を見た
+    w = 1.0
+    for b in 0:l
+        d = cosine_hemisphere(rng, n)
+        w *= scene.albedo
+        esc, x, n = trace(x, d)
+        if b == l
+            return esc ? w * scene.env : 0.0
+        end
+        esc && return 0.0
+    end
+    return 0.0
+end
+
+"""
+    plain_sample(scene, rng, L)
+
+バウンス数 L+1 で打ち切った単一レベルの推定値 P_L を 1 サンプル計算する。
+"""
+function plain_sample(scene::BoxScene, rng::AbstractRNG, L::Int)
+    ok, x, n = trace(scene.camera, scene.dir)
+    ok && return scene.env
+    acc = 0.0
+    w = 1.0
+    for _ in 0:L
+        d = cosine_hemisphere(rng, n)
+        w *= scene.albedo
+        esc, x, n = trace(x, d)
+        if esc
+            acc += w * scene.env
+            break
+        end
+    end
+    return acc
+end
+
+# サンプラーを n 個実行して (平均, 不偏分散) を返す
+function level_stats(f::Function, n::Int)
+    s = 0.0
+    s2 = 0.0
+    for _ in 1:n
+        v = f()
+        s += v
+        s2 += v * v
+    end
+    m = s / n
+    v = n > 1 ? (s2 / n - m * m) * n / (n - 1) : 0.0
+    return (m, max(v, 0.0))
+end
+
+"""
+    mlmc_run(f, L; eps, pilot=2000)
+
+差分サンプラー `f(l)` に対してパイロット実行 → 最適割当
+M_l = 2 ε^{-2} √(V_l / C_l) Σ_k √(V_k C_k) → 本番推定を行う。
+コストは C_l = l+1 と仮定する。`f` が使う乱数源は呼び出し側で用意する。
+"""
+function mlmc_run(f::Function, L::Int; eps::Float64, pilot::Int = 2000)
+    V = zeros(L + 1)
+    C = zeros(L + 1)
+    for l in 0:L
+        _, v = level_stats(() -> f(l), pilot)
+        V[l + 1] = v
+        C[l + 1] = l + 1
+    end
+    S = sum(sqrt.(V .* C))
+    M = zeros(Int, L + 1)
+    for l in 0:L
+        M[l + 1] = max(1, ceil(Int, 2 / eps^2 * sqrt(V[l + 1] / C[l + 1]) * S))
+    end
+    est = 0.0
+    var = 0.0
+    for l in 0:L
+        m, _ = level_stats(() -> f(l), M[l + 1])
+        est += m
+        var += V[l + 1] / M[l + 1]
+    end
+    return (estimate = est, rmse = sqrt(var), V = V, M = M, C = C,
+            cost = sum(M .* C))
+end

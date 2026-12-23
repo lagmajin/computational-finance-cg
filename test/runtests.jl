@@ -1,4 +1,5 @@
 using Test
+using Random
 using ComputationalFinanceCG
 
 @testset "MLMC 1D トイ問題" begin
@@ -13,4 +14,28 @@ using ComputationalFinanceCG
     # 分散が小さいレベルほど最適サンプル数は少なくてよい
     m = mlmc_optimal_samples(variances, 2.0 .^ (0:8); ϵ = 1e-2)
     @test m[end] < m[2]
+end
+
+@testset "パストレーサ (箱型シーン)" begin
+    # 白色炉テスト: albedo = 1 なら放射輝度は環境光 1 に等しい
+    furnace = BoxScene(albedo = 1.0, env = 1.0)
+    rng = Xoshiro(7)
+    res = mlmc_run(l -> delta_sample(furnace, rng, l), 60; eps = 2e-2, pilot = 500)
+    @test isapprox(res.estimate, 1.0; atol = 5 * res.rmse)
+
+    # 単一レベル MC の参照値と一致する (albedo = 0.5)
+    scene = BoxScene(albedo = 0.5, env = 1.0)
+    rng2 = Xoshiro(11)
+    n = 20_000
+    s = 0.0
+    s2 = 0.0
+    for _ in 1:n
+        v = plain_sample(scene, rng2, 60)
+        s += v
+        s2 += v * v
+    end
+    ref = s / n
+    se = sqrt(max(s2 / n - ref^2, 0.0) / n)
+    res2 = mlmc_run(l -> delta_sample(scene, rng2, l), 60; eps = 2e-2, pilot = 500)
+    @test abs(res2.estimate - ref) < 4 * sqrt(res2.rmse^2 + se^2)
 end

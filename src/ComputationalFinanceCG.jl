@@ -10,6 +10,7 @@ using Random
 using Statistics
 
 export EXACT_I, f_toy, level_value, mlmc_estimate, mlmc_optimal_samples
+export BoxScene, delta_sample, plain_sample, level_stats, mlmc_run
 
 # --- 1D トイ問題 ---------------------------------------------------------
 # I = ∫₀¹ f(x) dx を、レベル l で [0,1] を 2^l 区間に分割した中点近似で推定する。
@@ -63,5 +64,7 @@ function mlmc_optimal_samples(variances::AbstractVector, costs::AbstractVector; 
     s = sum(sqrt.(variances .* costs))
     return ceil.(Int, (2 / ϵ^2) .* sqrt.(variances ./ costs) .* s)
 end
+
+include("path_tracer.jl")
 
 end
