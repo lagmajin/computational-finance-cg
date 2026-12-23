@@ -254,3 +254,28 @@ end
             dcross)
     @test dcross > 1
 end
+
+# 推定 g の誤差が β と MSE に与える影響: ĝ = 1 + 0.5(2B-m)/m, B ~ Bin(m, 1/2)
+@testset "g の推定誤差が β に与える影響" begin
+    VK = 1.0
+    VH = 0.5
+    mu = 1.0
+    @printf("\n%8s %12s %12s %12s\n", "m", "プラグイン", "oracle", "固定 0.5")
+    for m in (4, 16, 64)
+        sig2 = 0.25 / m
+        bo = VK / (VK + VH + mu^2 * sig2)
+        mses = zeros(3)
+        for B in 0:m
+            p = binomial(m, B) / 2.0^m
+            gh = 1 + 0.5 * (2B - m) / m
+            den = VK + gh^2 * VH
+            bp = den > 0 ? VK / den : 0.5
+            mses[1] += p * ((1 - bp)^2 * VK + bp^2 * (gh^2 * VH + mu^2 * (gh - 1)^2))
+            mses[2] += p * ((1 - bo)^2 * VK + bo^2 * (gh^2 * VH + mu^2 * (gh - 1)^2))
+            mses[3] += p * (0.25 * VK + 0.25 * (gh^2 * VH + mu^2 * (gh - 1)^2))
+        end
+        @printf("%8d %12.5f %12.5f %12.5f\n", m, mses...)
+        # 実測では ĝ に適応するプラグイン版が平均分散を使う版より良く、固定 0.5 は最悪
+        @test mses[1] <= mses[3] + 1e-12
+    end
+end
