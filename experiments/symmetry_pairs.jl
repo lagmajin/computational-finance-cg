@@ -340,3 +340,22 @@ end
                 vp > 0 ? string(round(v / (2 * vp); digits = 3)) : "Inf")
     end
 end
+
+# ワンホットゲート: 常にちょうど一方を重み 2 で追跡 (a + b = 2)
+@testset "ワンホットゲート" begin
+    u = [(k - 0.5) / 8 for k in 1:8]
+    @printf("\n%-6s %8s %10s\n", "f", "ρ", "効率")
+    for (name, f) in (("段差", x -> x < 0.5), ("帯", x -> abs(x - 0.5) < 0.25))
+        su = f.(u)
+        V = mean((su .- mean(su)) .^ 2)
+        vals = Float64[]
+        for x in u, coin in (true, false)
+            push!(vals, coin ? f(x) : f(1 - x))
+        end
+        m = mean(vals)
+        vy = mean((vals .- m) .^ 2)
+        rho = vy > 0 ? 2 * vy / V - 1 : -1.0
+        @printf("%-6s %8.3f %10s\n", name, rho,
+                vy > 0 ? string(round(V / vy; digits = 3)) : "Inf")
+    end
+end
