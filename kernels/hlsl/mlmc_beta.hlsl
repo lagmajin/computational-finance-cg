@@ -11,6 +11,7 @@ RWStructuredBuffer<float> gVH : register(u1);
 RWStructuredBuffer<float> gC : register(u2);
 RWStructuredBuffer<float> gB : register(u3);
 RWStructuredBuffer<float> gBeta : register(u4);
+RWStructuredBuffer<float> gBetaD : register(u5);
 
 cbuffer Params : register(b0)
 {
@@ -32,15 +33,20 @@ void CSMain(uint3 id : SV_DispatchThreadID)
     double sH = 0;
     double sH2 = 0;
     double sKH = 0;
+    double sKD = 0;
+    double sD2 = 0;
     for (uint j = 0; j < gT; ++j)
     {
         double k = gK[p * gT + j];
         double h = gH[p * gT + j];
+        double d = k - h;
         sK += k;
         sK2 += k * k;
         sH += h;
         sH2 += h * h;
         sKH += k * h;
+        sKD += k * d;
+        sD2 += d * d;
     }
     double T = (double)gT;
     double mK = sK / T;
@@ -55,4 +61,5 @@ void CSMain(uint3 id : SV_DispatchThreadID)
     gB[p] = (float)b;
     double den = vK + vH - 2.0 * c + b * b;
     gBeta[p] = (float)(den > 1e-12 ? clamp((vK - c) / den, 0.0, 1.0) : 0.5);
+    gBetaD[p] = (float)(sD2 > 1e-30 ? clamp(sKD / sD2, 0.0, 1.0) : 0.5);
 }
