@@ -71,5 +71,6 @@ $$
 - [x] MLMC × レアイベント IS (パイロット分散推定の不安定さを確認)
 - [x] 結合パイロット分散推定で名目 RMSE をキャリブレーション
 - [x] MLMC×IS の掃引 (低 albedo で IS が得、高 albedo で損という境界を特定)
+- [x] 重み窓付き推定器 (albedo 0.9 で MLMC コスト代理比 0.40)
 - [ ] Brownian bridge によるサンプリングの実効次元削減
 - [ ] Rare event simulation をコースティクスへ応用

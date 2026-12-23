@@ -1,0 +1,79 @@
+# 重み窓 (分裂 + ロシアンルーレット) 付き推定器の効率
+#
+# albedo 0.9 で、レベルごとに
+#   効率 = 分散 × 1 サンプルあたりのコスト
+# を比較する (効率比 > 1 なら素朴より良い)。
+#
+#   julia --project=. experiments/weight_window.jl
+
+using ComputationalFinanceCG
+using Random
+using Printf
+
+function stats(f, n)
+    s = 0.0
+    s2 = 0.0
+    c = 0.0
+    for _ in 1:n
+        v, cost = f()
+        s += v
+        s2 += v * v
+        c += cost
+    end
+    m = s / n
+    v = (s2 / n - m * m) * n / (n - 1)
+    return (mean = m, var = v, cost = c / n)
+end
+
+function main()
+    scene = GlassScene(; albedo = 0.9)
+    rng = Xoshiro(3)
+    n = 20_000
+    for l in (2, 5, 8)
+        methods = [
+            ("素朴", () -> (glass_delta(scene, rng, :hole, 0.0, l), l + 1)),
+            ("浅IS", () -> (glass_delta(scene, rng, :hole, 0.5, l), l + 1)),
+            ("深IS", () -> (glass_delta(scene, rng, :hole, 0.5, l; deep = true), l + 1)),
+            ("窓付き", () -> glass_delta_window(scene, rng, :hole, 0.5, l; lo = 0.25,
+                                               hi = 1.0)),
+        ]
+        @printf("l = %d\n", l)
+        r0 = nothing
+        for (name, f) in methods
+            r = stats(f, n)
+            name == "素朴" && (r0 = r)
+            @printf("  %-6s 平均 = %9.5f  分散 = %10.3e  コスト = %6.2f  効率比 = %7.2f\n",
+                    name, r.mean, r.var, r.cost, (r0.var * r0.cost) / (r.var * r.cost))
+        end
+    end
+
+    # 全レベルでの MLMC コスト代理 2 ε^{-2} (Σ_l √(V_l C_l))² の比較
+    L = 20
+    eps = 1e-3
+    n2 = 2_000
+    function cost_proxy(f)
+        S = 0.0
+        for l in 0:L
+            s = 0.0
+            s2 = 0.0
+            c = 0.0
+            for _ in 1:n2
+                v, cost = f(l)
+                s += v
+                s2 += v * v
+                c += cost
+            end
+            m = s / n2
+            v = (s2 / n2 - m * m) * n2 / (n2 - 1)
+            S += sqrt(v * (c / n2))
+        end
+        return 2 / eps^2 * S^2
+    end
+    c_naive = cost_proxy(l -> (glass_delta(scene, rng, :hole, 0.0, l), l + 1))
+    c_win = cost_proxy(l -> glass_delta_window(scene, rng, :hole, 0.5, l; lo = 0.25,
+                                              hi = 1.0))
+    @printf("\nMLMC コスト代理 (L=%d, ε=%.0e): 素朴 = %.3e, 窓付き = %.3e, 比 = %.2f\n",
+            L, eps, c_naive, c_win, c_win / c_naive)
+end
+
+main()

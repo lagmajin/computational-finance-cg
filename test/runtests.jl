@@ -169,4 +169,9 @@ end
     # alpha = 0 なら深い IS は素朴と完全に一致する (同じ乱数消費)
     @test glass_delta(scene, Xoshiro(2), :hole, 0.0, 3; deep = true) ==
           glass_delta(scene, Xoshiro(2), :hole, 0.0, 3)
+
+    # 重み窓付き推定器は不偏
+    m4, v4 = level_stats(() -> glass_delta(scene, rng, :hole, 0.0, 2), 20_000)
+    m5, v5 = level_stats(() -> glass_delta_window(scene, rng, :hole, 0.5, 2)[1], 20_000)
+    @test abs(m4 - m5) < 4 * sqrt(v4 / 20_000 + v5 / 20_000)
 end
