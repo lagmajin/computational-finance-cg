@@ -735,7 +735,8 @@ end
 function glass_mimc_path_values(scene::GlassScene, rng::AbstractRNG, L1::Int,
                                 L2::Int; lo::Float64 = 0.10,
                                 hi::Float64 = 0.50, scale::Bool = false,
-                                nee_hole::Bool = false)
+                                nee_hole::Bool = false, aim = nothing,
+                                alpha::Float64 = 0.5)
     out = zeros(L1 + 1, L2 + 1)
     ok, hs, x, n = trace_glass(scene, scene.camera, scene.dir)
     (ok || hs) && return out
@@ -755,8 +756,16 @@ function glass_mimc_path_values(scene::GlassScene, rng::AbstractRNG, L1::Int,
         end
         b == L1 && continue
 
-        d = cosine_hemisphere(rng, n)
-        wnext = w * scene.albedo
+        local d
+        local wnext
+        if b == 0 && aim !== nothing
+            d, wpdf = sample_bounce(scene, aim, rng, x, n, alpha)
+            wnext = w * scene.albedo * wpdf
+            wnext == 0.0 && continue
+        else
+            d = cosine_hemisphere(rng, n)
+            wnext = w * scene.albedo
+        end
         esc, x2, n2 = trace_segment(scene, x, d)
         esc && continue
 
