@@ -75,6 +75,46 @@ function main()
         @printf("%-22s %-30s %10.3f %10.3f\n", string(positions),
                 string(round.(r.rhots; digits = 3)), r.rho_avg, r.rho_bar)
     end
+
+    # ρ<0 の探索: 球の影の境界を画素がまたぐ配置 (段差状の被積分関数)
+    # 球を (0.2, 0.3, 0.2) に置くと影の中心が床の x≈0.5 に来る
+    base2 = GlassScene(; center = (0.2, 0.3, 0.2))
+    @printf("\nρ<0 の探索 (δ=0.3, 球を移動):\n%6s %10s %12s %12s %10s\n", "x0", "ρ",
+            "Var(単一)", "Var(ペア)", "効率")
+    for x0 in 0.2:0.1:0.8
+        r = slice_stats(base2, x0, 0.3, n2)
+        @printf("%6.1f %10.3f %12.3e %12.3e %10.3f\n", x0, r.rho, r.v, r.vp,
+                r.v / (2 * r.vp))
+    end
+
+    # ρ<0 候補の頑健確認 (Hill 推定で分散を再推定)
+    @printf("\nρ<0 候補の頑健確認 (n=100,000):\n%6s %10s %10s %10s %10s\n", "x0",
+            "ρ(周辺)", "ρ(Hill)", "効率(周辺)", "効率(Hill)")
+    for x0 in (0.2, 0.6)
+        r = slice_stats(base2, x0, 0.3, 100_000)
+        @printf("%6.1f %10.3f %10.3f %10.3f %10.3f\n", x0, r.rho, r.rho_h,
+                1 / (1 + r.rho), 1 / (1 + r.rho_h))
+    end
+end
+
+# 単一スライスの統計
+function slice_stats(base, x0, delta, n)
+    rng = Xoshiro(2)
+    vs = Float64[]
+    ps = Float64[]
+    for _ in 1:n
+        x = x0 + delta * (2 * rand(rng) - 1)
+        sd = rand(rng, UInt64)
+        v = fval(base, x, sd)
+        push!(vs, v)
+        push!(ps, (v + fval(base, 2 * x0 - x, sd)) / 2)
+    end
+    vv = var(vs)
+    vp = var(ps)
+    vh, _ = hill_moment(vs; B = 20)
+    ph, _ = hill_moment(ps; B = 20)
+    return (rho = 2 * vp / vv - 1, v = vv, vp = vp, rho_h = 2 * ph / vh - 1,
+            v_h = vh, vp_h = ph)
 end
 
 # 複数スライスの時間平均 (各スライスは独立乱数)
