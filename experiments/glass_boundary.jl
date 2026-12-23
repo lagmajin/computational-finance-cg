@@ -13,12 +13,12 @@ using Printf
 function main()
     scene = GlassScene()
     L1 = 40
-    L2 = 6
+    L2 = 8
     n = 100_000
     s = 5_000
     eps = 2e-2
     rng = Xoshiro(4)
-    boundaries = ((10, 1), (20, 2), (40, 4), (40, 5), (40, 6))
+    boundaries = ((40, 5), (40, 6), (40, 7), (40, 8))
     tails = zeros(n, length(boundaries))
     t0 = time()
     for k in 1:n
