@@ -50,20 +50,20 @@ function nee_env(x::Vec3, n::Vec3, l2::Int, φ::Float64, albedo::Float64)
 end
 
 """
-    nee_env_hole(x, n, l2, φ, albedo, hole_radius)
+    nee_env_hole(x, n, l2, φ, albedo, hole_radius, jitter=0.5)
 
 開口の立体角への重点サンプリングによる NEE。円盤上を 2^l2 層化
-(r² の中点層化、方位角 φ は共有) し、開口を見込む方向だけをサンプルする。
-一様半球層化より分散が小さい。
+(r² の層化、方位角 φ は共有) し、開口を見込む方向だけをサンプルする。
+`jitter` を層内で一様に取れば不偏 (0.5 は中点で僅かにバイアス)。
 """
 function nee_env_hole(x::Vec3, n::Vec3, l2::Int, φ::Float64, albedo::Float64,
-                      hole_radius::Float64)
+                      hole_radius::Float64, jitter::Float64 = 0.5)
     n2 = 1 << l2
     cφ = cos(φ)
     sφ = sin(φ)
     acc = 0.0
     for j in 0:(n2 - 1)
-        r = sqrt((j + 0.5) / n2)
+        r = sqrt((j + jitter) / n2)
         p = (hole_radius * r * cφ, hole_radius * r * sφ, 1.0)
         to = (p[1] - x[1], p[2] - x[2], p[3] - x[3])
         dist = sqrt(dot3(to, to))

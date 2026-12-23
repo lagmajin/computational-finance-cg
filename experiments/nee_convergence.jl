@@ -7,6 +7,7 @@
 #   julia --project=. experiments/nee_convergence.jl
 
 using ComputationalFinanceCG
+using Random
 using Printf
 
 function main()
@@ -14,11 +15,13 @@ function main()
     nf = (0.0, 0.0, 1.0)
     analytic = 0.9 * 10 * 0.12^2 / (2^2 + 0.12^2)
     @printf("解析値 = %.7f\n", analytic)
-    @printf("%6s %16s %14s\n", "l2", "半球 (開口可視)", "開口狙い")
+    @printf("%6s %16s %14s %14s\n", "l2", "半球 (開口可視)", "開口狙い(中点)", "開口狙い(層内一様)")
+    rngj = Xoshiro(3)
     for l2 in (0, 2, 4, 8, 12, 14, 16)
         h = nee_env_glass(xf, nf, l2, 0.7, 0.9, 0.12)
         q = nee_env_hole(xf, nf, l2, 0.7, 0.9, 0.12)
-        @printf("%6d %16.7f %14.7f\n", l2, h, q)
+        qr = sum(nee_env_hole(xf, nf, l2, 0.7, 0.9, 0.12, rand(rngj)) for _ in 1:1_000) / 1_000
+        @printf("%6d %16.7f %14.7f %14.7f\n", l2, h, q, qr)
     end
 end
 

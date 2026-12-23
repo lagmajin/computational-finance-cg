@@ -746,10 +746,11 @@ function glass_mimc_path_values(scene::GlassScene, rng::AbstractRNG, L1::Int,
     while !isempty(stack)
         (x, n, w, b) = pop!(stack)
         φ = 2π * rand(rng)
+        ξ = rand(rng)
         prev = 0.0
         for l2 in 0:L2
             ne = nee_hole ?
-                 nee_env_hole(x, n, l2, φ, scene.albedo, scene.hole_radius) :
+                 nee_env_hole(x, n, l2, φ, scene.albedo, scene.hole_radius, ξ) :
                  nee_glass ?
                  nee_env_glass(x, n, l2, φ, scene.albedo, scene.hole_radius) :
                  nee_env(x, n, l2, φ, scene.albedo)
