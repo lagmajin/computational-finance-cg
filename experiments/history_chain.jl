@@ -62,7 +62,39 @@ function main()
         mse0 = mean((K .- target) .^ 2)
         @printf("%4d %8.3f %10.3f %12.2f %11.3e %11.3e %10.2f\n", i, g, bstar,
                 best[2], mse_bs, mse0, 1 / g^2)
+        i == 3 && compare_beta(H, K, target)
         est .= (1 - bstar) .* K .+ bstar .* H
+    end
+end
+
+# 短履歴の交差モーメントから β を推定し、理論 β* と MSE を比較する
+function compare_beta(H, K, target)
+    n = length(H)
+    VH = var(H)
+    VK = var(K)
+    bstar = VK / (VK + VH)
+    mse_fixed = mean((0.5 .* K .+ 0.5 .* H .- target) .^ 2)
+    mse_bs = mean(((1 - bstar) .* K .+ bstar .* H .- target) .^ 2)
+    @printf("\n  β* = %.3f: MSE = %.3e、固定 0.5: MSE = %.3e\n", bstar, mse_bs,
+            mse_fixed)
+    for T in (10, 30, 100)
+        m = 0.0
+        cnt = 0
+        for r in (T + 1):n
+            Hw = @view H[(r - T):(r - 1)]
+            Kw = @view K[(r - T):(r - 1)]
+            mH = mean(Hw)
+            mK = mean(Kw)
+            vK = var(Kw)
+            vH = var(Hw)
+            c = cov(Kw, Hw)
+            b = mH - mK
+            den = vK + vH - 2c + b^2
+            bh = den > 1e-12 ? clamp((vK - c) / den, 0.0, 1.0) : 0.5
+            m += ((1 - bh) * K[r] + bh * H[r] - target)^2
+            cnt += 1
+        end
+        @printf("  短履歴 T=%d: MSE = %.3e\n", T, m / cnt)
     end
 end
 
