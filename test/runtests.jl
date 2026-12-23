@@ -198,4 +198,8 @@ end
     m3, v3 = level_stats(() -> delta_sample(scene, rng, 2), 200_000)
     m4, v4 = level_stats(() -> delta_sample_rr(scene, rng, 2; q = :albedo)[1], 200_000)
     @test abs(m3 - m4) < 4 * sqrt(v3 / 200_000 + v4 / 200_000)
+
+    # 最適 RR: q = 1 になるなら素朴と完全一致する
+    @test delta_sample_rr_opt(scene, Xoshiro(2), 3, fill(1e12, 4); lambda = 1.0)[1] ==
+          delta_sample(scene, Xoshiro(2), 3)
 end

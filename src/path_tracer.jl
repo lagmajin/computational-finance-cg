@@ -224,3 +224,66 @@ function delta_sample_rr(scene::BoxScene, rng::AbstractRNG, l::Int;
     end
     return (0.0, used)
 end
+
+"""
+    path_values(scene, rng, L)
+
+1 本のパスを L まで追跡し、各バウンスの寄与 Δ_0..Δ_L を返す
+(残りの寄与の分散推定などに使う)。
+"""
+function path_values(scene::BoxScene, rng::AbstractRNG, L::Int)
+    out = zeros(L + 1)
+    ok, x, n = trace(scene.camera, scene.dir)
+    if ok
+        out[1] = scene.env
+        return out
+    end
+    w = 1.0
+    for b in 0:L
+        d = cosine_hemisphere(rng, n)
+        w *= scene.albedo
+        esc, x, n = trace(x, d)
+        if esc
+            out[b + 1] = w * scene.env
+            return out
+        end
+    end
+    return out
+end
+
+"""
+    delta_sample_rr_opt(scene, rng, l, S; lambda=1.0)
+
+残りの分散とコストの推定に基づくロシアンルーレット。
+頂点での生存確率 q = min(1, √(λ · w² · S_{m+1} / (m + 1)))。
+S_{m+1} は残り m バウンスの寄与の二次モーメント (パイロット推定)、
+コストは残りバウンス数 m + 1 で近似する。
+"""
+function delta_sample_rr_opt(scene::BoxScene, rng::AbstractRNG, l::Int,
+                             S::Vector{Float64}; lambda::Float64 = 1.0)
+    ok, x, n = trace(scene.camera, scene.dir)
+    ok && return (l == 0 ? scene.env : 0.0, 0)
+    w = 1.0
+    used = 0
+    for b in 0:l
+        d = cosine_hemisphere(rng, n)
+        used += 1
+        w *= scene.albedo
+        if b < l
+            m = l - b
+            qq = min(1.0, sqrt(lambda * w * w * S[m + 1] / (m + 1)))
+            qq <= 0.0 && return (0.0, used)
+            if qq < 1.0
+                if rand(rng) >= qq
+                    return (0.0, used)
+                end
+                w /= qq
+            end
+        end
+        esc, x, n = trace(x, d)
+        if esc
+            return b == l ? (w * scene.env, used) : (0.0, used)
+        end
+    end
+    return (0.0, used)
+end
