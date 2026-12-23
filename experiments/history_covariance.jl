@@ -375,7 +375,7 @@ end
     K = [vis[t] * (mutrue + randn(rng)) for t in 1:nfr]
     targets = vis .* mutrue
 
-    function run_policy(beta_fixed, adaptive)
+    function run_policy(beta_fixed, adaptive, reset = false)
         e = zeros(nfr)
         e[1] = K[1]
         for t in 2:nfr
@@ -391,6 +391,9 @@ end
                 den = vK + vY - 2c + b^2
                 beta = den > 1e-12 ? clamp((vK - c) / den, 0.0, 1.0) : 0.5
             end
+            if reset && abs(K[t] - e[t - 1]) > 2 * sqrt(max(var(@view K[max(1, t - 30):(t - 1)]), 1e-12))
+                beta = 0.0
+            end
             e[t] = (1 - beta) * K[t] + beta * e[t - 1]
         end
         err = (e .- targets) .^ 2
@@ -398,9 +401,11 @@ end
     end
 
     @printf("\n%12s %12s %12s\n", "ポリシー", "MSE", "最大誤差")
-    for (name, bf, ad) in (("固定 0.5", 0.5, false), ("固定 0.9", 0.9, false),
-                          ("適応 β*", 0.0, true))
-        r = run_policy(bf, ad)
+    for (name, bf, ad, rst) in (("固定 0.5", 0.5, false, false),
+                               ("固定 0.9", 0.9, false, false),
+                               ("適応 β*", 0.0, true, false),
+                               ("適応+リセット", 0.0, true, true))
+        r = run_policy(bf, ad, rst)
         @printf("%12s %12.4f %12.4f\n", name, r.mse, r.ghost)
         @test r.mse >= 0
     end
