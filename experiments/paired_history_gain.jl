@@ -292,3 +292,30 @@ end
                 string(center), string(sigma), mse_bulk, mse_p1, mse_pd)
     end
 end
+
+# 事前値のベイズ的重み付け: pr = (n0·1 + n_obs·平均観測) / (n0 + n_obs)
+@testset "事前値のベイズ的重み付け" begin
+    sigma = 1//2
+    for center in (1//1, 2//1)
+        gains = (center - sigma, center, center + sigma)
+        @printf("\ncenter=%s:\n%8s %14s\n", center, "n0", "MSE(成分別)")
+        for n0 in (0//1, 1//1, 2//1, 4//1, 100//1)
+            mse = 0//1
+            for nc in Iterators.product(0:2, 0:2, 0:2),
+                mc in Iterators.product(0:2, 0:2, 0:2)
+
+                sum(nc) == 2 || continue
+                sum(mc) == 2 || continue
+                p = (2 // (prod(factorial, nc) * 9)) * (2 // (prod(factorial, mc) * 9))
+                obs = [k for k in 1:3 if mc[k] > 0]
+                nobs = sum(mc)
+                mobs = isempty(obs) ? 1//1 : sum(gains[k] for k in obs) / length(obs)
+                pr = (n0 * 1 + nobs * mobs) / (n0 + nobs)
+                ahat = [mc[k] > 0 ? gains[k] : pr for k in 1:3]
+                exact = sum(nc[k] * gains[k] for k in 1:3)
+                mse += p * (sum(nc[k] * ahat[k] for k in 1:3) - exact)^2
+            end
+            @printf("%8s %14s\n", string(n0), mse)
+        end
+    end
+end
