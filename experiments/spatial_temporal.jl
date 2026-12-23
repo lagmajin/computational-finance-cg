@@ -134,7 +134,9 @@ function sweep3(x0; n = 20_000, seed = 11)
     mu = mean(K)
     lo = 101
     cs = cumsum(K)
-    @printf("\n予算 10 サンプルの配分 (x0=%.1f):\n%8s %14s\n", x0, "時間 n_T", "BLUE MSE")
+    ms = Float64[]
+    @printf("\n予算 10 サンプルの配分 (x0=%.1f, seed=%d):\n%8s %14s\n", x0, seed, "時間 n_T",
+            "BLUE MSE")
     for nt in (0, 2, 5, 8, 10)
         cols = Any[K[lo:end]]
         if nt > 0
@@ -149,8 +151,15 @@ function sweep3(x0; n = 20_000, seed = 11)
         iS = pinv(cov(X))
         w = iS * ones(nc) / (transpose(ones(nc)) * iS * ones(nc))
         mse = mean(((X * w) .- mu) .^ 2)
+        push!(ms, mse)
         @printf("%8d %14.4e\n", nt, mse)
     end
+    return ms
 end
 
-sweep3(0.4)
+ms_all = [sweep3(0.4; seed = s) for s in 1:3]
+@printf("\n3 シード平均 (n_T = 0, 2, 5, 8, 10):\n")
+for (j, nt) in enumerate((0, 2, 5, 8, 10))
+    vals = [ms_all[k][j] for k in 1:3]
+    @printf("  n_T=%2d: %.4e ± %.4e\n", nt, mean(vals), std(vals) / sqrt(3))
+end
