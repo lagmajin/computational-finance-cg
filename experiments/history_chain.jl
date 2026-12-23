@@ -84,6 +84,8 @@ function compare_beta(H, K, target)
         mdeb = 0.0
         mneff = 0.0
         mjs = 0.0
+        mc0 = 0.0
+        corr_acc = 0.0
         cnt = 0
         for r in (T + 1):n
             Hw = @view H[(r - T):(r - 1)]
@@ -135,11 +137,17 @@ function compare_beta(H, K, target)
                 bjs = abs(d0) > 1e-12 ? 0.5 + d0 * max(0.0, 1 - (seb / d0)^2) : 0.5
             end
             mjs += ((1 - bjs) * K[r] + bjs * H[r] - target)^2
+
+            # C = 0 とみなす場合との比較
+            den0 = vK + vH + b^2
+            bc0 = den0 > 1e-12 ? clamp(vK / den0, 0.0, 1.0) : 0.5
+            mc0 += ((1 - bc0) * K[r] + bc0 * H[r] - target)^2
+            corr_acc += (vK > 0 && vH > 0) ? c / sqrt(vK * vH) : 0.0
             cnt += 1
         end
-        @printf("  T=%d: 通常 %.2e, MoM %.2e, Hill %.2e, バイアス補正 %.2e, 有効試行数 %.2e, 最適値へ縮小 %.2e\n",
+        @printf("  T=%d: 通常 %.2e, MoM %.2e, Hill %.2e, バイアス補正 %.2e, 有効試行数 %.2e, 最適値へ縮小 %.2e, C=0 %.2e (平均相関 %.3f)\n",
                 T, m / cnt, mmom / cnt, mhill / cnt, mdeb / cnt, mneff / cnt,
-                mjs / cnt)
+                mjs / cnt, mc0 / cnt, corr_acc / cnt)
     end
     shrinkage_b0(H, K, target)
 end
