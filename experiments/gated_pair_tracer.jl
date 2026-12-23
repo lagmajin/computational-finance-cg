@@ -40,8 +40,24 @@ function main()
     Vy = var(ys)
     Vs = var(ss)
     rho_g = 2 * Vy / Vs - 1
-    @printf("ゲート付き (実): ρ_g = %.3f, 効率 = %.3f, 1/(1+ρ_g) = %.3f\n", rho_g,
-            Vs / Vy, 1 / (1 + rho_g))
+    @printf("ゲート別々 (実): ρ_g = %.3f, 効率 = %.3f, 2/(1+ρ_g) = %.3f\n", rho_g,
+            Vs / Vy, 2 / (1 + rho_g))
+
+    # ペア内でゲートを共有: y = a (f(x) + f(1-x)) / 2
+    ysh = Float64[]
+    for _ in 1:n
+        x = x0 + delta * (2 * rand(rng) - 1)
+        sd = rand(rng, UInt64)
+        a = rand(rng) < 0.5 ? 0.0 : 2.0
+        a == 0.0 && (push!(ysh, 0.0); continue)
+        v1 = fval(base, x, sd)
+        v2 = fval(base, 2 * x0 - x, sd)
+        push!(ysh, a * (v1 + v2) / 2)
+    end
+    Vsh = var(ysh)
+    rho_sh = 2 * Vsh / Vs - 1
+    @printf("ゲート共有 (実): ρ_g = %.3f, 効率 = %.3f, 2/(1+ρ_g) = %.3f\n", rho_sh,
+            Vs / Vsh, 2 / (1 + rho_sh))
 end
 
 main()
