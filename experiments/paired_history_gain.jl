@@ -189,3 +189,28 @@ end
         @test mse_bulk != mse_comp || mse_bulk == 0
     end
 end
+
+# 現在サンプル数を増やすと一括/成分別の優劣がどう変わるか
+@testset "推定ゲイン: サンプル数による境界" begin
+    gains = (1//2, 1, 3//2)
+    for mcur in (2, 4, 8, 16)
+        mse_bulk = 0//1
+        mse_comp = 0//1
+        for nc in Iterators.product(0:2, 0:2, 0:2),
+            mc in Iterators.product(0:mcur, 0:mcur, 0:mcur)
+
+            sum(nc) == 2 || continue
+            sum(mc) == mcur || continue
+            p = (2 / (prod(factorial, nc) * 9.0)) *
+                (factorial(mcur) / (prod(factorial, mc) * 3.0^mcur))
+            ahat = [mc[k] > 0 ? gains[k] : 1//1 for k in 1:3]
+            bulk = 2 * sum(ahat) / 3
+            comp = sum(nc[k] * ahat[k] for k in 1:3)
+            exact = sum(nc[k] * gains[k] for k in 1:3)
+            mse_bulk += p * (bulk - exact)^2
+            mse_comp += p * (comp - exact)^2
+        end
+        println("現在サンプル数 = ", mcur, ": 一括 = ", mse_bulk, ", 成分別 = ", mse_comp,
+                " → ", mse_comp < mse_bulk ? "成分別" : "一括", "が勝ち")
+    end
+end
