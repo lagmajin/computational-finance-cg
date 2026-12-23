@@ -68,6 +68,11 @@ end
     ref = s / n
     se = sqrt(max(s2 / n - ref^2, 0.0) / n)
     @test abs(res.estimate - ref) < 4 * sqrt(res.rmse^2 + se^2)
+
+    # 共有サンプラーの (l1,l2) 値は単一インデックスの窓付き差分と同じ期待値
+    m1, v1 = level_stats(() -> mimc_delta_window(scene, rng, 2, 1)[1], 20_000)
+    m2, v2 = level_stats(() -> mimc_path_values(scene, rng, 2, 1)[3, 2], 20_000)
+    @test abs(m1 - m2) < 4 * sqrt(v1 / 20_000 + v2 / 20_000)
 end
 
 @testset "適応 MIMC" begin
