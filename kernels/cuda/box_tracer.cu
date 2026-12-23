@@ -220,6 +220,11 @@ int main() {
     for (int l = 0; l <= 10; ++l)
         std::printf("%3d %12.4e %8.0f %14.0f\n", l, V[l], C[l], M[l]);
 
+    // V_l を書き出す (Julia 側で割当の照合に使う)
+    FILE *vf = std::fopen("box_V.txt", "w");
+    for (int l = 0; l <= L; ++l) std::fprintf(vf, "%.9g\n", V[l]);
+    std::fclose(vf);
+
     double est = 0.0;
     double var_est = 0.0;
     for (int l = 0; l <= L; ++l) {
