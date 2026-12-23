@@ -395,7 +395,6 @@ end
 
 """
     mom_variance(v; K=nothing)
-
 重い裾に強い分散推定 (median of means)。
 値を約 √n 個 (または指定した K 個) のバッチに分け、バッチごとの E[v²] 推定の
 中央値を取る。戻り値は (分散, 中央値の近似標準誤差)。
@@ -460,4 +459,42 @@ function subsampling_ci(v::AbstractVector{Float64}; s::Int = 300,
     z = sqrt(n) .* (blocks .- theta)
     q = quantile(z, ((1 - level) / 2, 1 - (1 - level) / 2))
     return (theta - q[2] / sqrt(n), theta - q[1] / sqrt(n))
+end
+
+"""
+    delta_sample_gated(scene, rng, l)
+
+最初のバウンスをゲート付き対偶ペアで行う Δ_l。
+方向 u を共有し、ゲート a,b ∈ {0,2} (共有乱数で逆確率補正) で
+2 方向の寄与を平均する。戻り値は (値, セグメント数)。
+"""
+function delta_sample_gated(scene::BoxScene, rng::AbstractRNG, l::Int)
+    ok, x, n = trace(scene.camera, scene.dir)
+    ok && return (l == 0 ? scene.env : 0.0, 0)
+    u = normalize3((randn(rng), randn(rng), randn(rng)))
+    a = rand(rng) < 0.5 ? 0.0 : 2.0
+    b = rand(rng) < 0.5 ? 0.0 : 2.0
+
+    total = 0.0
+    segs = 0
+    for (gate, dir) in ((a, (n[1] + u[1], n[2] + u[2], n[3] + u[3])),
+                        (b, (n[1] - u[1], n[2] - u[2], n[3] - u[3])))
+        gate == 0.0 && continue
+        d = normalize3(dir)
+        xx = x
+        nn = n
+        w = 1.0
+        for bb in 0:l
+            segs += 1
+            w *= scene.albedo
+            esc, xx, nn = trace(xx, d)
+            if esc
+                bb == l && (total += gate * w * scene.env / 2)
+                break
+            end
+            bb == l && break
+            d = cosine_hemisphere(rng, nn)
+        end
+    end
+    return (total, segs)
 end

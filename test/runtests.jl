@@ -243,6 +243,11 @@ end
     # 最適 RR: q = 1 になるなら素朴と完全一致する
     @test delta_sample_rr_opt(scene, Xoshiro(2), 3, fill(1e12, 4); lambda = 1.0)[1] ==
           delta_sample(scene, Xoshiro(2), 3)
+
+    # ゲート付きサンプラーは有限値を返す
+    v, used = delta_sample_gated(scene, rng, 2)
+    @test isfinite(v)
+    @test used >= 0
     @test delta_sample_rr_cond(scene, Xoshiro(2), 3, fill(1e12, 4, 4), 4;
                                lambda = 1.0)[1] == delta_sample(scene, Xoshiro(2), 3)
 end

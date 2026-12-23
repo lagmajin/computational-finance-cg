@@ -12,7 +12,7 @@ using Statistics
 export EXACT_I, f_toy, level_value, mlmc_estimate, mlmc_optimal_samples
 export BoxScene, delta_sample, plain_sample, level_stats, mlmc_run
 export delta_from_us, delta_sample_antithetic, delta_sample_rr
-export path_values, delta_sample_rr_opt
+export path_values, delta_sample_rr_opt, delta_sample_gated
 export path_trace, zbin, conditional_second_moments, delta_sample_rr_cond
 export mom_variance, hill_moment, subsampling_ci
 export env_radiance, nee_env, mimc_delta, plain_nee_sample, mimc_run, mimc_adaptive
