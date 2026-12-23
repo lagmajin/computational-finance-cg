@@ -13,16 +13,16 @@ using Printf
 function main()
     scene = GlassScene()
     L1 = 40
-    L2 = 8
+    L2 = 4
     n = 100_000
     s = 5_000
     eps = 2e-2
     rng = Xoshiro(4)
-    boundaries = ((40, 5), (40, 6), (40, 7), (40, 8))
+    boundaries = ((40, 0), (40, 1), (40, 2), (40, 3), (40, 4))
     tails = zeros(n, length(boundaries))
     t0 = time()
     for k in 1:n
-        mv = glass_mimc_path_values(scene, rng, L1, L2; lo = 0.10, hi = 0.50)
+        mv = glass_mimc_path_values(scene, rng, L1, L2; lo = 0.10, hi = 0.50, nee_hole = true)
         pf = sum(mv)
         for (bi, (b1, b2)) in enumerate(boundaries)
             tails[k, bi] = pf - sum(mv[1:b1 + 1, 1:b2 + 1])
