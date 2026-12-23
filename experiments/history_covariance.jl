@@ -339,3 +339,26 @@ end
     @test mean(e3) < mean(e1)
     @test mean(e3) < mean(e2)
 end
+
+# SVGF 型のランニングモーメント (m1, m2) から β* に必要な分散を取り出す検算
+@testset "ランニングモーメントの検算" begin
+    rng = Xoshiro(9)
+    n = 10_000
+    x = randn(rng, n)
+    # 等重み窓: m1 = mean(x), m2 = mean(x²) → 不偏分散 = n/(n-1) (m2 - m1²)
+    m1 = mean(x)
+    m2 = mean(x .^ 2)
+    @test isapprox(m2 - m1^2, var(x) * (n - 1) / n; atol = 1e-12)
+    # 指数的忘却 (SVGF): m1 ← (1-a) m1 + a x, m2 ← (1-a) m2 + a x²
+    a = 0.1
+    e1 = 0.0
+    e2 = 0.0
+    for v in x
+        e1 = (1 - a) * e1 + a * v
+        e2 = (1 - a) * e2 + a * v * v
+    end
+    # 定常状態では e2 - e1² は E[x²] - E[x]² の推定 (平滑化された分散)
+    @printf("\n指数忘却: m1 = %.4f, m2 = %.4f, m2 - m1² = %.4f (真値 1.0)\n", e1,
+            e2, e2 - e1^2)
+    @test abs((e2 - e1^2) - 1.0) < 0.5
+end
