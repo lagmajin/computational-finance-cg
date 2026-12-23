@@ -382,3 +382,80 @@ function glass_delta(scene::GlassScene, rng::AbstractRNG, aim, alpha::Float64,
     end
     return 0.0
 end
+
+"""
+    glass_path_values(scene, rng, aim, alpha, L)
+
+1 本のパスを L バウンスまで追跡し、全レベルの差分 Δ_0..Δ_L を返す
+(同一パス共有なので、各レベルの分散推定が 1 回の追跡で得られる)。
+"""
+function glass_path_values(scene::GlassScene, rng::AbstractRNG, aim,
+                           alpha::Float64, L::Int)
+    out = zeros(L + 1)
+    ok, hs, x, n = trace_glass(scene, scene.camera, scene.dir)
+    if ok
+        out[1] = scene.env
+        return out
+    end
+    hs && return out
+
+    w = 1.0
+    for b in 0:L
+        local d
+        if b == 0
+            d, wpdf = sample_bounce(scene, aim, rng, x, n, alpha)
+            w = scene.albedo * wpdf
+            w == 0.0 && return out
+        else
+            d = cosine_hemisphere(rng, n)
+            w *= scene.albedo
+        end
+        esc, x, n = trace_segment(scene, x, d)
+        if esc
+            out[b + 1] = w * scene.env
+            return out
+        end
+    end
+    return out
+end
+
+"""
+    mlmc_run_coupled(scene, aim, alpha, L; eps, pilot=20_000, rng)
+
+パイロットの分散推定を同一パス共有で行う MLMC。
+1 本のパスから全レベルの Δ_l が得られるので、パイロット n 本のコスト n(L+1) で
+各レベル n サンプル分の V_l が得られる (レベルごとに独立に走らせるより効率的で、
+レアイベントのレベルでも V_l が安定する)。割当と本番推定はレベルごとに行う。
+"""
+function mlmc_run_coupled(scene::GlassScene, aim, alpha::Float64, L::Int;
+                          eps::Float64, pilot::Int = 20_000,
+                          rng::AbstractRNG = Xoshiro(1))
+    S1 = zeros(L + 1)
+    S2 = zeros(L + 1)
+    for _ in 1:pilot
+        ds = glass_path_values(scene, rng, aim, alpha, L)
+        for l in 0:L
+            S1[l + 1] += ds[l + 1]
+            S2[l + 1] += ds[l + 1]^2
+        end
+    end
+    V = zeros(L + 1)
+    for l in 0:L
+        m = S1[l + 1] / pilot
+        V[l + 1] = max((S2[l + 1] / pilot - m * m) * pilot / (pilot - 1), 0.0)
+    end
+
+    C = Float64.(1:(L + 1))
+    Sb = sum(sqrt.(V .* C))
+    M = max.(1, ceil.(Int, 2 / eps^2 .* sqrt.(V ./ C) .* Sb))
+
+    est = 0.0
+    var = 0.0
+    for l in 0:L
+        m, _ = level_stats(() -> glass_delta(scene, rng, aim, alpha, l), M[l + 1])
+        est += m
+        var += V[l + 1] / M[l + 1]
+    end
+    return (estimate = est, rmse = sqrt(var), V = V, M = M,
+            cost = sum(M .* (1:(L + 1))))
+end

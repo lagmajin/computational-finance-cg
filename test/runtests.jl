@@ -161,4 +161,8 @@ end
     m1, v1 = level_stats(() -> glass_delta(scene, rng, :hole, 0.0, 2), 20_000)
     m2, v2 = level_stats(() -> glass_delta(scene, rng, :hole, 0.5, 2), 20_000)
     @test abs(m1 - m2) < 4 * sqrt(v1 / 20_000 + v2 / 20_000)
+
+    # 共有パスの各レベル値は単一レベルの差分と同じ期待値
+    m3, v3 = level_stats(() -> glass_path_values(scene, rng, :hole, 0.5, 6)[3], 20_000)
+    @test abs(m2 - m3) < 4 * sqrt(v2 / 20_000 + v3 / 20_000)
 end
