@@ -16,6 +16,7 @@ function main()
     L = 20
     eps = 1e-3
 
+    highs20 = [1.0 * 0.9^b for b in 0:L]
     runs = [
         ("素朴", () -> mlmc_run_coupled(scene, :hole, 0.0, L; eps = eps,
                                        pilot = 20_000, rng = Xoshiro(3))),
@@ -27,6 +28,9 @@ function main()
         ("窓(混合)", () -> mlmc_run_coupled(scene, mixed, 0.5, L; eps = eps,
                                            pilot = 20_000, rng = Xoshiro(3),
                                            window = (0.10, 1.0))),
+        ("窓(混,hiS)", () -> mlmc_run_coupled(scene, mixed, 0.5, L; eps = eps,
+                                             pilot = 20_000, rng = Xoshiro(3),
+                                             window = (0.10, highs20))),
     ]
     @printf("%-6s %10s %10s %12s %8s\n", "手法", "推定値", "RMSE", "コスト", "比")
     base = NaN

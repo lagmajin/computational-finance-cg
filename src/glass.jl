@@ -486,8 +486,9 @@ end
 バウンスごとのセグメント数を返す: (Δ::Vector, segments_by_bounce::Vector{Int})。
 """
 function glass_path_values_window(scene::GlassScene, rng::AbstractRNG, aim,
-                                  alpha::Float64, L::Int; lo::Float64 = 0.25,
-                                  hi::Float64 = 1.0)
+                                  alpha::Float64, L::Int;
+                                  lo::Union{Float64, AbstractVector} = 0.25,
+                                  hi::Union{Float64, AbstractVector} = 1.0)
     out = zeros(L + 1)
     seg = zeros(Int, L + 1)
     ok, hs, x, n = trace_glass(scene, scene.camera, scene.dir)
@@ -512,13 +513,15 @@ function glass_path_values_window(scene::GlassScene, rng::AbstractRNG, aim,
         end
         b == L && continue
 
+        lob = _wparam(lo, b)
+        hib = _wparam(hi, b)
         wnext = wray * scene.albedo
-        if wnext < lo
-            rand(rng) * lo > wnext && continue
-            wnext = lo
+        if wnext < lob
+            rand(rng) * lob > wnext && continue
+            wnext = lob
         end
-        if wnext > hi
-            k = max(2, ceil(Int, wnext / hi))
+        if wnext > hib
+            k = max(2, ceil(Int, wnext / hib))
             wnext /= k
             for _ in 1:k
                 push!(stack, (x2, n2, wnext, b + 1))
@@ -542,7 +545,7 @@ end
 function mlmc_run_coupled(scene::GlassScene, aim, alpha::Float64, L::Int;
                           eps::Float64, pilot::Int = 20_000,
                           rng::AbstractRNG = Xoshiro(1), deep::Bool = false,
-                          window::Union{Nothing, Tuple{Float64, Float64}} = nothing)
+                          window::Union{Nothing, Tuple} = nothing)
     S1 = zeros(L + 1)
     S2 = zeros(L + 1)
     Seg = zeros(L + 1)
