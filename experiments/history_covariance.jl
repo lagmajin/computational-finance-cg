@@ -413,8 +413,9 @@ end
                 if t > 1 && ((K[t] != 0) != (K[t - 1] != 0))
                     beta = 0.0
                 end
-            elseif mode == "half"
-                beta = (t > 1 && ((K[t] != 0) != (K[t - 1] != 0))) ? 0.45 : 0.9
+            elseif mode == "gentle"
+                beta = (t > 1 && ((K[t] != 0) != (K[t - 1] != 0))) ? 0.9 * beta_fixed :
+                       0.9
             elseif mode == "replace"
                 beta = 0.9
                 if t > 1 && ((K[t] != 0) != (K[t - 1] != 0))
@@ -435,7 +436,9 @@ end
                                 ("適応+閾値", 0.0, true, "threshold"),
                                 ("適応+CUSUM", 0.0, true, "cusum"),
                                 ("vis 検出", 0.9, false, "vis"),
-                                ("vis→β半減", 0.9, false, "half"),
+                                ("vis→β×0.3", 0.3, false, "gentle"),
+                                ("vis→β×0.5", 0.5, false, "gentle"),
+                                ("vis→β×0.7", 0.7, false, "gentle"),
                                 ("vis→履歴置換", 0.9, false, "replace"))
         r = run_policy(bf, ad, mode)
         @printf("%12s %12.4f %12.4f\n", name, r.mse, r.ghost)
