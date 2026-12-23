@@ -79,6 +79,38 @@ function nee_env_hole(x::Vec3, n::Vec3, l2::Int, φ::Float64, albedo::Float64,
 end
 
 """
+    nee_env_glass(x, n, l2, φ, albedo, hole_radius)
+
+半球層化サンプリングのまま、可視判定を開口 (円盤) に揃えた NEE。
+`nee_env_hole` と同じ積分を推定するので、同一ターゲットの比較に使える。
+"""
+function nee_env_glass(x::Vec3, n::Vec3, l2::Int, φ::Float64, albedo::Float64,
+                       hole_radius::Float64)
+    n2 = 1 << l2
+    b1, b2 = onb(n)
+    cφ = cos(φ)
+    sφ = sin(φ)
+    acc = 0.0
+    for j in 0:(n2 - 1)
+        z = (j + 0.5) / n2
+        r = sqrt(max(1.0 - z * z, 0.0))
+        w = (r * (cφ * b1[1] + sφ * b2[1]) + z * n[1],
+             r * (cφ * b1[2] + sφ * b2[2]) + z * n[2],
+             r * (cφ * b1[3] + sφ * b2[3]) + z * n[3])
+        w[3] <= 0.0 && continue
+        # 上面 z=1 に壁より先に着き、かつ開口内か
+        tt = (1.0 - x[3]) / w[3]
+        tw, _ = trace_wall(x, w)
+        tt > tw && continue
+        px = x[1] + tt * w[1]
+        py = x[2] + tt * w[2]
+        (px * px + py * py > hole_radius^2) && continue
+        acc += env_radiance(w) * z
+    end
+    return 2.0 * albedo * acc / n2
+end
+
+"""
     mimc_delta(scene, rng, l1, l2)
 
 混合差分 Δ_{l1,l2} を 1 サンプル計算する。
