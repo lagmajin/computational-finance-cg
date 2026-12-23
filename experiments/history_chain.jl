@@ -24,13 +24,21 @@ function main(seed)
     scenes = [GlassScene(; hole_radius = r) for r in holes]
 
     mu = zeros(nh)
+    mu_l = zeros(nh, L + 1)
     for (i, sc) in enumerate(scenes)
         s = 0.0
         for _ in 1:npilot
-            s += sum(glass_path_values(sc, rng, :hole, 0.0, L))
+            vals = glass_path_values(sc, rng, :hole, 0.0, L)
+            s += sum(vals)
+            mu_l[i, :] .+= vals
         end
         mu[i] = s / npilot
     end
+    mu_l ./= npilot
+    # レベル別ゲイン比のばらつき (容量-精度の判断材料)
+    gb = [mu_l[4, bb + 1] / mu_l[3, bb + 1] for bb in 0:10]
+    @printf("  レベル別ゲイン g_b (段 3): %s\n  変動係数 = %.3f\n",
+            string(round.(gb; digits = 3)), std(gb) / mean(gb))
 
     est = zeros(n)
     @printf("%4s %8s %10s %12s %11s %11s %10s\n", "段", "ḡ", "理論 β*",
