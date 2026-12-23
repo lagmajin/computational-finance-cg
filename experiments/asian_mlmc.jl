@@ -51,7 +51,7 @@ function reference(n = 50_000, l = 10)
     return (m = m, se = sqrt(max(s2 / n - m^2, 0.0) / n), v = max(s2 / n - m^2, 0.0))
 end
 
-function mlmc(eps; L = 8, pilot = 1000, seed = 1)
+function mlmc(eps; L = 12, pilot = 1000, seed = 1)
     rng = Xoshiro(seed)
     V = zeros(L + 1)
     means = zeros(L + 1)
