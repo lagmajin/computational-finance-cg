@@ -20,7 +20,8 @@
     } while (0)
 
 __global__ void moment_kernel(const float *K, const float *H, int T, int npix,
-                              float *vK, float *vH, float *c, float *b) {
+                              float *vK, float *vH, float *c, float *b,
+                              float *beta) {
     int p = blockIdx.x * blockDim.x + threadIdx.x;
     if (p >= npix) return;
     const float *kp = K + (long long)p * T;
@@ -37,10 +38,16 @@ __global__ void moment_kernel(const float *K, const float *H, int T, int npix,
     }
     double mK = sK / T;
     double mH = sH / T;
-    vK[p] = (float)((sK2 - T * mK * mK) / (T - 1));
-    vH[p] = (float)((sH2 - T * mH * mH) / (T - 1));
-    c[p] = (float)((sKH - T * mK * mH) / (T - 1));
-    b[p] = (float)(mH - mK);
+    double rvK = (sK2 - T * mK * mK) / (T - 1);
+    double rvH = (sH2 - T * mH * mH) / (T - 1);
+    double rc = (sKH - T * mK * mH) / (T - 1);
+    double rb = mH - mK;
+    vK[p] = (float)rvK;
+    vH[p] = (float)rvH;
+    c[p] = (float)rc;
+    b[p] = (float)rb;
+    double den = rvK + rvH - 2 * rc + rb * rb;
+    beta[p] = (float)(den > 1e-12 ? fmin(fmax((rvK - rc) / den, 0.0), 1.0) : 0.5);
 }
 
 // 決定的な LCG (ホスト)
@@ -62,25 +69,27 @@ int main() {
     }
 
     float *dK = nullptr, *dH = nullptr, *dvK = nullptr, *dvH = nullptr, *dc = nullptr,
-          *db = nullptr;
+          *db = nullptr, *dbeta = nullptr;
     CUDA_CHECK(cudaMalloc(&dK, sizeof(float) * npix * T));
     CUDA_CHECK(cudaMalloc(&dH, sizeof(float) * npix * T));
     CUDA_CHECK(cudaMalloc(&dvK, sizeof(float) * npix));
     CUDA_CHECK(cudaMalloc(&dvH, sizeof(float) * npix));
     CUDA_CHECK(cudaMalloc(&dc, sizeof(float) * npix));
     CUDA_CHECK(cudaMalloc(&db, sizeof(float) * npix));
+    CUDA_CHECK(cudaMalloc(&dbeta, sizeof(float) * npix));
     CUDA_CHECK(cudaMemcpy(dK, K.data(), sizeof(float) * npix * T, cudaMemcpyHostToDevice));
     CUDA_CHECK(cudaMemcpy(dH, H.data(), sizeof(float) * npix * T, cudaMemcpyHostToDevice));
 
-    moment_kernel<<<(npix + 255) / 256, 256>>>(dK, dH, T, npix, dvK, dvH, dc, db);
+    moment_kernel<<<(npix + 255) / 256, 256>>>(dK, dH, T, npix, dvK, dvH, dc, db, dbeta);
     CUDA_CHECK(cudaGetLastError());
     CUDA_CHECK(cudaDeviceSynchronize());
 
-    std::vector<float> vK(npix), vH(npix), c(npix), b(npix);
+    std::vector<float> vK(npix), vH(npix), c(npix), b(npix), beta(npix);
     CUDA_CHECK(cudaMemcpy(vK.data(), dvK, sizeof(float) * npix, cudaMemcpyDeviceToHost));
     CUDA_CHECK(cudaMemcpy(vH.data(), dvH, sizeof(float) * npix, cudaMemcpyDeviceToHost));
     CUDA_CHECK(cudaMemcpy(c.data(), dc, sizeof(float) * npix, cudaMemcpyDeviceToHost));
     CUDA_CHECK(cudaMemcpy(b.data(), db, sizeof(float) * npix, cudaMemcpyDeviceToHost));
+    CUDA_CHECK(cudaMemcpy(beta.data(), dbeta, sizeof(float) * npix, cudaMemcpyDeviceToHost));
 
     // ホスト参照
     double maxerr = 0.0;
@@ -104,8 +113,12 @@ int main() {
         maxerr = std::fmax(maxerr, std::fabs(vH[p] - rvH));
         maxerr = std::fmax(maxerr, std::fabs(c[p] - rc));
         maxerr = std::fmax(maxerr, std::fabs(b[p] - rb));
+        double rden = rvK + rvH - 2 * rc + rb * rb;
+        double rbeta = rden > 1e-12 ? std::fmin(std::fmax((rvK - rc) / rden, 0.0), 1.0)
+                                    : 0.5;
+        maxerr = std::fmax(maxerr, std::fabs(beta[p] - rbeta));
     }
-    std::printf("画素数 %d, 窓 %d, 最大絶対誤差 = %.3e\n", npix, T, maxerr);
+    std::printf("画素数 %d, 窓 %d, 最大絶対誤差 (β 含む) = %.3e\n", npix, T, maxerr);
 
     CUDA_CHECK(cudaFree(dK));
     CUDA_CHECK(cudaFree(dH));
@@ -113,5 +126,6 @@ int main() {
     CUDA_CHECK(cudaFree(dvH));
     CUDA_CHECK(cudaFree(dc));
     CUDA_CHECK(cudaFree(db));
+    CUDA_CHECK(cudaFree(dbeta));
     return maxerr < 1e-4 ? 0 : 1;
 }

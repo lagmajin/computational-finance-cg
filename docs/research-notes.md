@@ -1805,9 +1805,10 @@ pr = (n0·1 + n_obs·平均観測)/(n0 + n_obs)、σ=1/2:
 
 ### モーメント更新の CUDA 実装と相互検証
 
-- `kernels/cuda/moment_tracker.cu`: 1 スレッド = 1 画素の窓で (vK, vH, c, b) を計算。
-- 1,024 画素 × 窓 256 の相互検証で最大絶対誤差 7.4e-9 (float 精度)。
-- Julia の MomentTracker と同じ定義で、分散推定を GPU で並列化できる土台。
+- `kernels/cuda/moment_tracker.cu`: 1 スレッド = 1 画素の窓で (vK, vH, c, b) と
+  β = clamp((vK-c)/(vK+vH-2c+b²), 0, 1) を計算。
+- 1,024 画素 × 窓 256 の相互検証で最大絶対誤差 7.4e-9 (float 精度、β 含む)。
+- Julia の MomentTracker と同じ定義で、β 推定を GPU で並列化できる土台。
 
 ## 未解決の問い
 
