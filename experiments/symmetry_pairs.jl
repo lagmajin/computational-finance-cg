@@ -114,3 +114,38 @@ end
         @test isapprox(eff, 1 / (1 + rho); atol = 1e-10)
     end
 end
+
+# ゲート付き対偶 × 2 スライス時間平均: 希釈則の確認
+@testset "ゲート付き ρ̄ 希釈則 (2 スライス)" begin
+    u = [(k - 0.5) / 8 for k in 1:8]
+    fs = ((x -> x < 0.5), (x -> abs(x - 0.5) < 0.25))
+    Vt = Float64[]
+    Rt = Float64[]
+    for f in fs
+        su = f.(u)
+        V = mean((su .- mean(su)) .^ 2)
+        y = [(a * f(x) + b * f(1 - x)) / 2
+             for x in u, a in (0.0, 2.0), b in (0.0, 2.0)]
+        m = mean(y)
+        Vy = mean((y .- m) .^ 2)
+        push!(Vt, V)
+        push!(Rt, (2 * Vy / V) - 1)
+    end
+    rho_bar = (Vt[1] * Rt[1] + Vt[2] * Rt[2]) / (Vt[1] + Vt[2])
+
+    sT = [(fs[1](x1) + fs[2](x2)) / 2 for x1 in u, x2 in u]
+    Vst = mean((sT .- mean(sT)) .^ 2)
+    Y = Float64[]
+    for x1 in u, x2 in u, a1 in (0.0, 2.0), b1 in (0.0, 2.0),
+        a2 in (0.0, 2.0), b2 in (0.0, 2.0)
+
+        y1 = (a1 * fs[1](x1) + b1 * fs[1](1 - x1)) / 2
+        y2 = (a2 * fs[2](x2) + b2 * fs[2](1 - x2)) / 2
+        push!(Y, (y1 + y2) / 2)
+    end
+    VY = mean((Y .- mean(Y)) .^ 2)
+    eff = Vst / VY
+    @printf("ゲート付き 2 スライス: ρ̄ = %.3f, 効率 = %.3f, 2/(1+ρ̄) = %.3f\n",
+            rho_bar, eff, 2 / (1 + rho_bar))
+    @test isapprox(eff, 2 / (1 + rho_bar); atol = 1e-10)
+end
