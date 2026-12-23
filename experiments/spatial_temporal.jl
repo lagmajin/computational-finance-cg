@@ -157,7 +157,7 @@ function sweep3(x0; n = 20_000, seed = 11)
     return ms
 end
 
-ms_all = [sweep3(0.4; seed = s) for s in 1:3]
+ms_all = [sweep3(0.4; n = 100_000, seed = s) for s in 1:3]
 @printf("\n3 シード平均 (n_T = 0, 2, 5, 8, 10):\n")
 for (j, nt) in enumerate((0, 2, 5, 8, 10))
     vals = [ms_all[k][j] for k in 1:3]
