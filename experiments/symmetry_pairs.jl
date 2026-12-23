@@ -256,3 +256,28 @@ end
                 gated_var(share_x, share_gate))
     end
 end
+
+# ペア内のゲート構造: 別々 (a·f(x) + b·f(1-x)) vs 共有 (a·(f(x)+f(1-x)))
+@testset "ペア内ゲートの共有" begin
+    u = [(k - 0.5) / 8 for k in 1:8]
+    for (name, f) in (("段差", x -> x < 0.5), ("帯", x -> abs(x - 0.5) < 0.25))
+        for shared in (false, true)
+            y1 = Float64[]
+            y2 = Float64[]
+            for x in u, a in (0.0, 2.0), b in (shared ? (a,) : (0.0, 2.0))
+                if shared
+                    push!(y1, a * (f(x) + f(1 - x)) / 2)
+                    push!(y2, a * (f(1 - x) + f(x)) / 2)
+                else
+                    push!(y1, (a * f(x) + b * f(1 - x)) / 2)
+                    push!(y2, (a * f(1 - x) + b * f(x)) / 2)
+                end
+            end
+            m = mean(y1)
+            v = mean((y1 .- m) .^ 2)
+            cov = mean((y1 .- m) .* (y2 .- m))
+            rho = v > 0 ? cov / v : NaN
+            @printf("%-4s ゲート%s: ρ = %6.3f\n", name, shared ? "共有" : "別々", rho)
+        end
+    end
+end
