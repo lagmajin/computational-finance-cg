@@ -215,6 +215,40 @@ function compare_beta(H, K, target)
     end
     shrinkage_b0(H, K, target)
 
+    # マルチスケール縮小: T=10 の β̂ を T=1000 の推定へ縮小
+    n = length(H)
+    betaL = fill(0.5, n)
+    for r in 1001:n
+        Hw = @view H[(r - 1000):(r - 1)]
+        Kw = @view K[(r - 1000):(r - 1)]
+        vK = var(Kw)
+        vH = var(Hw)
+        c = cov(Kw, Hw)
+        b = mean(Hw) - mean(Kw)
+        den = vK + vH - 2c + b^2
+        betaL[r] = den > 1e-12 ? clamp((vK - c) / den, 0.0, 1.0) : 0.5
+    end
+    n0 = 100
+    m_plain10 = 0.0
+    m_multi = 0.0
+    cnt = 0
+    for r in 1001:n
+        Hw = @view H[(r - 10):(r - 1)]
+        Kw = @view K[(r - 10):(r - 1)]
+        vK = var(Kw)
+        vH = var(Hw)
+        c = cov(Kw, Hw)
+        b = mean(Hw) - mean(Kw)
+        den = vK + vH - 2c + b^2
+        b10 = den > 1e-12 ? clamp((vK - c) / den, 0.0, 1.0) : 0.5
+        bm = (10 * b10 + n0 * betaL[r]) / (10 + n0)
+        m_plain10 += ((1 - b10) * K[r] + b10 * H[r] - target)^2
+        m_multi += ((1 - bm) * K[r] + bm * H[r] - target)^2
+        cnt += 1
+    end
+    @printf("  マルチスケール縮小 (T=10, 事前 T=1000): 素の T=10 = %.3e, 縮小後 = %.3e\n",
+            m_plain10 / cnt, m_multi / cnt)
+
     # 相関した履歴 (現在のサンプルを含む窓) での推定器比較
     for mfrac in (2, 4)
         Hc = (H .* (mfrac - 1) .+ K) ./ mfrac
