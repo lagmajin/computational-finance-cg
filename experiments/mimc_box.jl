@@ -1,0 +1,49 @@
+# 箱型シーンでの MIMC (Multi-Index Monte Carlo) 実験
+#
+# 2 軸: バウンス深度 l1 × 環境光 NEE の角度層別 2^l2
+#
+#   julia --project=. experiments/mimc_box.jl
+
+using ComputationalFinanceCG
+using Random
+using Printf
+
+function run_config(; L1, L2, eps, pilot, seed, albedo = 0.9)
+    scene = BoxScene(albedo = albedo, env = 1.0)
+    rng = Xoshiro(seed)
+
+    t0 = time()
+    res = mimc_run((l1, l2) -> mimc_delta(scene, rng, l1, l2), L1, L2;
+                   eps = eps, pilot = pilot)
+    elapsed = time() - t0
+
+    # 同コストの素朴な MC (最上位レベル固定)
+    cost_per_sample = (L1 + 1) * (1 << L2)
+    n_plain = max(1, floor(Int, res.cost / cost_per_sample))
+    _, pv = level_stats(() -> plain_nee_sample(scene, rng, L1, L2), 2000)
+    plain_rmse = sqrt(pv / n_plain)
+
+    @printf("L1 = %d, L2 = %d, ε = %.0e, pilot = %d (%.1f s)\n", L1, L2, eps,
+            pilot, elapsed)
+    @printf("  MIMC: 推定値 = %.4f, RMSE = %.2e, 総コスト = %.3e\n",
+            res.estimate, res.rmse, res.cost)
+    @printf("  素朴な MC: サンプル数 = %d, 分散 = %.3e → RMSE = %.2e\n",
+            n_plain, pv, plain_rmse)
+    @printf("  V_{l1,0}: ")
+    for l1 in 0:min(L1, 6)
+        @printf("%.2e ", res.V[l1 + 1, 1])
+    end
+    @printf("\n  V_{0,l2}: ")
+    for l2 in 0:L2
+        @printf("%.2e ", res.V[1, l2 + 1])
+    end
+    @printf("\n\n")
+    return res
+end
+
+function main()
+    run_config(; L1 = 40, L2 = 5, eps = 2e-2, pilot = 200, seed = 1)
+    run_config(; L1 = 40, L2 = 8, eps = 2e-2, pilot = 200, seed = 2)
+end
+
+main()

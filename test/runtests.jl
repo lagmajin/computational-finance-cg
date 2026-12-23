@@ -39,3 +39,23 @@ end
     res2 = mlmc_run(l -> delta_sample(scene, rng2, l), 60; eps = 2e-2, pilot = 500)
     @test abs(res2.estimate - ref) < 4 * sqrt(res2.rmse^2 + se^2)
 end
+
+@testset "MIMC (箱型シーン)" begin
+    # 2 軸 (バウンス深度 × 角度層別) の混合差分の和は単一レベルの推定値と一致する
+    scene = BoxScene(albedo = 0.5, env = 1.0)
+    rng = Xoshiro(3)
+    res = mimc_run((l1, l2) -> mimc_delta(scene, rng, l1, l2), 10, 3; eps = 1e-1,
+                   pilot = 100)
+
+    n = 5_000
+    s = 0.0
+    s2 = 0.0
+    for _ in 1:n
+        v = plain_nee_sample(scene, rng, 10, 3)
+        s += v
+        s2 += v * v
+    end
+    ref = s / n
+    se = sqrt(max(s2 / n - ref^2, 0.0) / n)
+    @test abs(res.estimate - ref) < 4 * sqrt(res.rmse^2 + se^2)
+end

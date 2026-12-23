@@ -1,0 +1,123 @@
+# 多指数モンテカルロ (MIMC) - 箱型シーン
+#
+# 2 つのレベル軸:
+#   l1: バウンス数 (打ち切り)          コスト因子 l1 + 1
+#   l2: 環境光 NEE の角度層別数 2^l2   コスト因子 2^l2
+# コストモデル: C_{l1,l2} = (l1 + 1) * 2^{l2}
+#
+# 混合差分: Δ_{l1,l2} = P_{l1,l2} - P_{l1-1,l2} - P_{l1,l2-1} + P_{l1-1,l2-1}
+#                   = w_{l1} * (nee_{l2} - nee_{l2-1})(x_{l1})
+# テレスコーピングにより Σ_{i≤(L1,L2)} Δ_i = P_{L1,L2}。
+
+@inline cross3(a::Vec3, b::Vec3) =
+    (a[2] * b[3] - a[3] * b[2], a[3] * b[1] - a[1] * b[3], a[1] * b[2] - a[2] * b[1])
+
+# n に直交する正規直交基底
+@inline function onb(n::Vec3)
+    t = abs(n[1]) > 0.9 ? (0.0, 1.0, 0.0) : (1.0, 0.0, 0.0)
+    b1 = normalize3(cross3(n, t))
+    return b1, cross3(n, b1)
+end
+
+# 方向性環境光: 天頂キャップ (ω_z > 0.9) が明るい
+@inline env_radiance(w::Vec3) = 1.0 + 9.0 * (w[3] > 0.9)
+
+"""
+    nee_env(x, n, l2, φ, albedo)
+
+頂点 `(x, n)` から環境光への直接照明を NEE で推定する。
+`2^l2` 個の z 層化サンプル (方位角 φ は共有) を使う。
+一様半球サンプリングなので、推定量は (2ρ/n2) Σ E(ω) cosθ 1{可視}。
+"""
+function nee_env(x::Vec3, n::Vec3, l2::Int, φ::Float64, albedo::Float64)
+    n2 = 1 << l2
+    b1, b2 = onb(n)
+    cφ = cos(φ)
+    sφ = sin(φ)
+    acc = 0.0
+    for j in 0:(n2 - 1)
+        z = (j + 0.5) / n2
+        r = sqrt(max(1.0 - z * z, 0.0))
+        w = (r * (cφ * b1[1] + sφ * b2[1]) + z * n[1],
+             r * (cφ * b1[2] + sφ * b2[2]) + z * n[2],
+             r * (cφ * b1[3] + sφ * b2[3]) + z * n[3])
+        esc, _, _ = trace(x, w)
+        if esc
+            acc += env_radiance(w) * z
+        end
+    end
+    return 2.0 * albedo * acc / n2
+end
+
+"""
+    mimc_delta(scene, rng, l1, l2)
+
+混合差分 Δ_{l1,l2} を 1 サンプル計算する。
+"""
+function mimc_delta(scene::BoxScene, rng::AbstractRNG, l1::Int, l2::Int)
+    ok, x, n = trace(scene.camera, scene.dir)
+    ok && return 0.0 # カメラは壁を見る前提
+    w = 1.0
+    for _ in 1:l1
+        d = cosine_hemisphere(rng, n)
+        w *= scene.albedo
+        esc, x, n = trace(x, d)
+        esc && return 0.0
+    end
+    φ = 2π * rand(rng)
+    fine = nee_env(x, n, l2, φ, scene.albedo)
+    coarse = l2 > 0 ? nee_env(x, n, l2 - 1, φ, scene.albedo) : 0.0
+    return w * (fine - coarse)
+end
+
+"""
+    plain_nee_sample(scene, rng, L1, L2)
+
+単一レベルの推定値 P_{L1,L2} を 1 サンプル計算する (MIMC との検証用)。
+"""
+function plain_nee_sample(scene::BoxScene, rng::AbstractRNG, L1::Int, L2::Int)
+    ok, x, n = trace(scene.camera, scene.dir)
+    ok && return 0.0
+    acc = 0.0
+    w = 1.0
+    for _ in 0:L1
+        φ = 2π * rand(rng)
+        acc += w * nee_env(x, n, L2, φ, scene.albedo)
+        d = cosine_hemisphere(rng, n)
+        w *= scene.albedo
+        esc, x, n = trace(x, d)
+        esc && break
+    end
+    return acc
+end
+
+"""
+    mimc_run(f, L1, L2; eps, pilot=200)
+
+2 指数の MIMC。`f(l1, l2)` は混合差分 Δ_{l1,l2} のサンプラー。
+パイロット実行で V と C を推定し、M_l = 2 ε^{-2} √(V_l/C_l) Σ √(V_k C_k) で割り当てる。
+"""
+function mimc_run(f::Function, L1::Int, L2::Int; eps::Float64, pilot::Int = 200)
+    V = zeros(L1 + 1, L2 + 1)
+    C = zeros(L1 + 1, L2 + 1)
+    for l1 in 0:L1, l2 in 0:L2
+        _, v = level_stats(() -> f(l1, l2), pilot)
+        V[l1 + 1, l2 + 1] = v
+        C[l1 + 1, l2 + 1] = (l1 + 1) * (1 << l2)
+    end
+    S = sum(sqrt.(V .* C))
+    M = zeros(Int, L1 + 1, L2 + 1)
+    for l1 in 0:L1, l2 in 0:L2
+        M[l1 + 1, l2 + 1] =
+            max(1, ceil(Int, 2 / eps^2 * sqrt(V[l1 + 1, l2 + 1] / C[l1 + 1, l2 + 1]) * S))
+    end
+    est = 0.0
+    var = 0.0
+    for l1 in 0:L1, l2 in 0:L2
+        m, _ = level_stats(() -> f(l1, l2), M[l1 + 1, l2 + 1])
+        est += m
+        var += V[l1 + 1, l2 + 1] / M[l1 + 1, l2 + 1]
+    end
+    return (estimate = est, rmse = sqrt(var), V = V, M = M, C = C,
+            cost = sum(M .* C))
+end
