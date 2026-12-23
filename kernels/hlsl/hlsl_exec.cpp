@@ -98,12 +98,36 @@ int main() {
             std::vector<char> tb(tsz);
             std::fread(tb.data(), 1, tsz, tf);
             std::fclose(tf);
+            // UAV 1 個のルートシグネチャ
+            D3D12_ROOT_PARAMETER trp = {};
+            trp.ParameterType = D3D12_ROOT_PARAMETER_TYPE_UAV;
+            trp.Descriptor = {0, 0};
+            trp.ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL;
+            D3D12_ROOT_SIGNATURE_DESC trsd = {};
+            trsd.NumParameters = 1;
+            trsd.pParameters = &trp;
+            ID3DBlob *trs = nullptr;
+            ID3DBlob *tre = nullptr;
+            HRESULT hr1 = D3D12SerializeRootSignature(
+                &trsd, D3D_ROOT_SIGNATURE_VERSION_1, &trs, &tre);
+            ID3D12RootSignature *troot = nullptr;
+            if (SUCCEEDED(hr1)) {
+                g_device->CreateRootSignature(0, trs->GetBufferPointer(),
+                                              trs->GetBufferSize(),
+                                              IID_PPV_ARGS(&troot));
+            } else if (tre) {
+                std::printf("自明 RS の直列化エラー: %s\n", (char *)tre->GetBufferPointer());
+            }
             D3D12_COMPUTE_PIPELINE_STATE_DESC td = {};
+            td.pRootSignature = troot;
             td.CS = {tb.data(), (SIZE_T)tsz};
             ID3D12PipelineState *tp = nullptr;
             HRESULT thr = g_device->CreateComputePipelineState(&td, IID_PPV_ARGS(&tp));
-            std::printf("自明シェーダの PSO: %s\n", SUCCEEDED(thr) ? "成功" : "失敗");
+            std::printf("自明シェーダの PSO: %s (hr=0x%08lx)\n",
+                        SUCCEEDED(thr) ? "成功" : "失敗", (unsigned long)thr);
             if (tp) tp->Release();
+            if (troot) troot->Release();
+            if (trs) trs->Release();
         }
     }
 

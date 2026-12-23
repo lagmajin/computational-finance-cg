@@ -1858,12 +1858,13 @@ pr = (n0·1 + n_obs·平均観測)/(n0 + n_obs)、σ=1/2:
 
 - `kernels/hlsl/hlsl_exec.cpp`: D3D12 の最小ホスト (ルートシグネチャ CBV+2 SRV+2 UAV、
   PSO、Dispatch、読み戻し、CPU 参照照合)。cl でビルド成功。
-- しかし CreateComputePipelineState が E_INVALIDARG で失敗する。自明なシェーダ
-  (trivial.hlsl) + ヌルルートシグネチャでも同じなので、シェーダやルートシグネチャ
-  ではなくランタイム側の問題 (max SM 6.0 と dxc 1.9 の DXIL 版の不一致が疑わしい)。
-- アダプタは RTX 4070 Ti (VRAM 12 GB) で WARP ではない。FL 11_0/12_0、
-  validator 1.0 のいずれでも同じ。
-- 次: DXIL 版を下げる、fxc (cs_5_0) で再コンパイル、または D3D12 アジリティ SDK の導入。
+- 切り分けの結果:
+  - アダプタは RTX 4070 Ti (VRAM 12 GB) で WARP ではない。
+  - **自明シェーダ + UAV 1 個のルートシグネチャは PSO 作成に成功** → ランタイムは正常。
+  - メインシェーダ (mlmc_alloc) は dxc (SM 6.0) / fxc (SM 5.0) / double→float の
+    いずれでも E_INVALIDARG で失敗。
+- 原因はメインシェーダとルートシグネチャの組み合わせに絞られたが未特定。
+  次: ルートパラメータを増やしながら二分探索、cbuffer 付きの自明シェーダで再現確認。
 
 ## 未解決の問い
 
