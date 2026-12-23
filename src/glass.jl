@@ -9,7 +9,8 @@
 # 重点サンプリング: バウンス方向を混合分布
 #   q = α q_aim + (1-α) q_cosine
 # からサンプリングし、尤度比 q_cosine / q を重みに掛ける。
-# q_aim は開口 (mode = :hole) または球 (mode = :sphere) を狙う。
+# q_aim は開口 (:hole)、球 (:sphere)、またはレンズを通して開口に届く方向の
+# 集合 (CausticProposal) を狙う。
 #
 # 簡略化: フレネル反射は無視 (屈折のみ、全反射は鏡面反射)。
 
@@ -97,6 +98,30 @@ end
     return (normalize3(t), false)
 end
 
+# x から d へレイを飛ばし、球を屈折で通って開口から抜けるか
+function escapes_after_lens(scene::GlassScene, x::Vec3, d::Vec3)
+    for _ in 1:16
+        ok, hs, x, n = trace_glass(scene, x, d)
+        ok && return true
+        hs || return false
+        entering = dot3(n, d) < 0
+        nf = entering ? n : (-n[1], -n[2], -n[3])
+        eta = entering ? 1.0 / scene.ior : scene.ior
+        d, tir = refract(d, nf, eta)
+    end
+    return false
+end
+
+# 開口 (z=1 の半径 rh の円盤) を一様にサンプルしたときの立体角 pdf
+@inline function hole_pdf(scene::GlassScene, x::Vec3, d::Vec3)
+    d[3] <= 0 && return 0.0
+    t = (1.0 - x[3]) / d[3]
+    px = x[1] + t * d[1]
+    py = x[2] + t * d[2]
+    (px * px + py * py > scene.hole_radius^2) && return 0.0
+    return 1.0 / (π * scene.hole_radius^2) * t * t / d[3]
+end
+
 # 方向 d の球面一様サンプリングの立体角 pdf (球に当たらなければ 0)
 # 注意: 球面上の点は手前側にも奥側にも分布するので、両方の交点の寄与を足す。
 @inline function spaced_pdf(scene::GlassScene, x::Vec3, d::Vec3)
@@ -119,74 +144,196 @@ end
     return total / (4 * π * scene.radius^2)
 end
 
-# 開口 (z=1 の半径 rh の円盤) を一様にサンプルしたときの立体角 pdf
-@inline function hole_pdf(scene::GlassScene, x::Vec3, d::Vec3)
-    d[3] <= 0 && return 0.0
-    t = (1.0 - x[3]) / d[3]
-    px = x[1] + t * d[1]
-    py = x[2] + t * d[2]
-    (px * px + py * py > scene.hole_radius^2) && return 0.0
-    return 1.0 / (π * scene.hole_radius^2) * t * t / d[3]
+# --- レンズを通して開口に届く方向の提案分布 --------------------------------
+
+struct CausticProposal
+    scene::GlassScene
+    x0::Vec3  # 床のヒット点
+    axis::Vec3
+    b1::Vec3
+    b2::Vec3
+    nth::Int
+    nph::Int
+    theta_max::Float64
+    mask::BitMatrix
+    sinw::Matrix{Float64}
+    total::Float64
+end
+
+"""
+    caustic_proposal(scene; nth=24, nph=48)
+
+床点から球を見込む半球を (θ, φ) グリッドに切り、レンズ (球の屈折) を通した先が
+開口に入るセルを列挙して提案分布を作る。
+"""
+function caustic_proposal(scene::GlassScene; nth::Int = 24, nph::Int = 48)
+    ok, hs, x, n = trace_glass(scene, scene.camera, scene.dir)
+    (ok || hs) && error("カメラは壁を見る必要がある")
+    axis = normalize3((x[1] - scene.center[1], x[2] - scene.center[2],
+                       x[3] - scene.center[3]))
+    b1, b2 = onb(axis)
+    # 球が見えるキャップの限界 (これを超えると方向が別の交点に写像される)
+    dist = sqrt(dot3((x[1] - scene.center[1], x[2] - scene.center[2],
+                      x[3] - scene.center[3]),
+                     (x[1] - scene.center[1], x[2] - scene.center[2],
+                      x[3] - scene.center[3])))
+    theta_max = acos(clamp(scene.radius / dist, -1.0, 1.0))
+    mask = falses(nth, nph)
+    sinw = zeros(nth, nph)
+    total = 0.0
+    dθ = theta_max / nth
+    dφ = 2π / nph
+    for i in 1:nth, j in 1:nph
+        θ = (i - 0.5) * dθ
+        φ = (j - 0.5) * dφ
+        st = sin(θ)
+        ct = cos(θ)
+        u = (st * (cos(φ) * b1[1] + sin(φ) * b2[1]) + ct * axis[1],
+             st * (cos(φ) * b1[2] + sin(φ) * b2[2]) + ct * axis[2],
+             st * (cos(φ) * b1[3] + sin(φ) * b2[3]) + ct * axis[3])
+        p = (scene.center[1] + scene.radius * u[1],
+             scene.center[2] + scene.radius * u[2],
+             scene.center[3] + scene.radius * u[3])
+        d = normalize3((p[1] - x[1], p[2] - x[2], p[3] - x[3]))
+        cos_surf = dot3(d, n)
+        if cos_surf > 0.0 && escapes_after_lens(scene, x, d)
+            mask[i, j] = true
+            # 最適提案 q ∝ q_cos に近づけるためコサイン因子も重みに入れる
+            sinw[i, j] = st * cos_surf
+            total += sinw[i, j]
+        end
+    end
+    return CausticProposal(scene, x, axis, b1, b2, nth, nph, theta_max, mask, sinw,
+                           total)
+end
+
+# 提案分布からバウンス方向を 1 つサンプリング
+function sample_caustic(q::CausticProposal, rng::AbstractRNG)
+    r = rand(rng) * q.total
+    acc = 0.0
+    ci = 1
+    cj = 1
+    for i in 1:q.nth, j in 1:q.nph
+        q.mask[i, j] || continue
+        acc += q.sinw[i, j]
+        if acc >= r
+            ci = i
+            cj = j
+            break
+        end
+    end
+    dθ = q.theta_max / q.nth
+    dφ = 2π / q.nph
+    θ = (ci - 1 + rand(rng)) * dθ
+    φ = (cj - 1 + rand(rng)) * dφ
+    st = sin(θ)
+    ct = cos(θ)
+    u = (st * (cos(φ) * q.b1[1] + sin(φ) * q.b2[1]) + ct * q.axis[1],
+         st * (cos(φ) * q.b1[2] + sin(φ) * q.b2[2]) + ct * q.axis[2],
+         st * (cos(φ) * q.b1[3] + sin(φ) * q.b2[3]) + ct * q.axis[3])
+    p = (q.scene.center[1] + q.scene.radius * u[1],
+         q.scene.center[2] + q.scene.radius * u[2],
+         q.scene.center[3] + q.scene.radius * u[3])
+    return normalize3((p[1] - q.x0[1], p[2] - q.x0[2], p[3] - q.x0[3]))
+end
+
+# 方向 d の提案分布の立体角 pdf
+function caustic_pdf(q::CausticProposal, d::Vec3)
+    t, np = sphere_hit(q.x0, d, q.scene.center, q.scene.radius)
+    t == Inf && return 0.0
+    θ = acos(clamp(dot3(np, q.axis), -1.0, 1.0))
+    φ = atan(dot3(np, q.b2), dot3(np, q.b1))
+    φ < 0 && (φ += 2π)
+    dθ = q.theta_max / q.nth
+    dφ = 2π / q.nph
+    i = min(floor(Int, θ / dθ) + 1, q.nth)
+    j = min(floor(Int, φ / dφ) + 1, q.nph)
+    q.mask[i, j] || return 0.0
+    cosl = abs(dot3(np, d))
+    cosl < 1e-12 && return 0.0
+    sinθ = sin(θ)
+    sinθ < 1e-12 && return 0.0
+    return q.sinw[i, j] / q.total / (dθ * dφ) / (q.scene.radius^2 * sinθ) * t * t /
+           cosl
+end
+
+# --- 混合サンプリング ------------------------------------------------------
+
+aim_pdf(aim::Symbol, scene::GlassScene, x::Vec3, d::Vec3) =
+    aim === :hole ? hole_pdf(scene, x, d) : spaced_pdf(scene, x, d)
+aim_pdf(q::CausticProposal, scene::GlassScene, x::Vec3, d::Vec3) = caustic_pdf(q, d)
+
+# 開口 (直接脱出) とコースティクス集合 (レンズ経由) の混合提案
+struct MixedAim
+    prop::CausticProposal
+    hole_weight::Float64
+end
+
+aim_pdf(m::MixedAim, scene::GlassScene, x::Vec3, d::Vec3) =
+    m.hole_weight * hole_pdf(scene, x, d) +
+    (1 - m.hole_weight) * caustic_pdf(m.prop, d)
+
+function sample_aim(aim::Symbol, scene::GlassScene, rng::AbstractRNG, x::Vec3)
+    if aim === :sphere
+        u = normalize3((randn(rng), randn(rng), randn(rng)))
+        p = (scene.center[1] + scene.radius * u[1],
+             scene.center[2] + scene.radius * u[2],
+             scene.center[3] + scene.radius * u[3])
+    else
+        r = scene.hole_radius * sqrt(rand(rng))
+        φ = 2π * rand(rng)
+        p = (r * cos(φ), r * sin(φ), 1.0)
+    end
+    return normalize3((p[1] - x[1], p[2] - x[2], p[3] - x[3]))
+end
+
+sample_aim(q::CausticProposal, scene::GlassScene, rng::AbstractRNG, x::Vec3) =
+    sample_caustic(q, rng)
+
+function sample_aim(m::MixedAim, scene::GlassScene, rng::AbstractRNG, x::Vec3)
+    if rand(rng) < m.hole_weight
+        r = scene.hole_radius * sqrt(rand(rng))
+        φ = 2π * rand(rng)
+        p = (r * cos(φ), r * sin(φ), 1.0)
+        return normalize3((p[1] - x[1], p[2] - x[2], p[3] - x[3]))
+    end
+    return sample_caustic(m.prop, rng)
 end
 
 # 混合分布でバウンス方向をサンプリングし、重み q_cosine / q_mix を返す
-function sample_bounce(scene::GlassScene, rng::AbstractRNG, x::Vec3, n::Vec3,
-                       mode::Symbol, alpha::Float64)
+function sample_bounce(scene::GlassScene, aim, rng::AbstractRNG, x::Vec3, n::Vec3,
+                       alpha::Float64)
     if alpha > 0.0 && rand(rng) < alpha
-        # 狙った分布から
-        if mode === :sphere
-            u = normalize3((randn(rng), randn(rng), randn(rng)))
-            p = (scene.center[1] + scene.radius * u[1],
-                 scene.center[2] + scene.radius * u[2],
-                 scene.center[3] + scene.radius * u[3])
-        else
-            r = scene.hole_radius * sqrt(rand(rng))
-            φ = 2π * rand(rng)
-            p = (r * cos(φ), r * sin(φ), 1.0)
-        end
-        d = normalize3((p[1] - x[1], p[2] - x[2], p[3] - x[3]))
+        d = sample_aim(aim, scene, rng, x)
         cos_surf = dot3(d, n)
         cos_surf <= 0 && return (d, 0.0)
-        qa = mode === :sphere ? spaced_pdf(scene, x, d) : hole_pdf(scene, x, d)
+        qa = aim_pdf(aim, scene, x, d)
         qmix = alpha * qa + (1 - alpha) * cos_surf / π
         return (d, (cos_surf / π) / qmix)
     end
     d = cosine_hemisphere(rng, n)
     cos_surf = dot3(d, n)
-    qa = 0.0
-    if alpha > 0.0
-        qa = mode === :sphere ? spaced_pdf(scene, x, d) : hole_pdf(scene, x, d)
-    end
+    qa = alpha > 0.0 ? aim_pdf(aim, scene, x, d) : 0.0
     qmix = alpha * qa + (1 - alpha) * cos_surf / π
     return (d, (cos_surf / π) / qmix)
 end
 
 """
-    caustic_sample(scene, rng, mode, alpha)
+    caustic_sample(scene, rng, aim, alpha)
 
 コースティクス経路の 1 サンプル。戻り値は (値, 開口から抜けたか)。
-`mode` は狙う対象 (:hole または :sphere)、`alpha` は混合比
-(0 で素朴なコサインサンプリング)。
+`aim` は狙う分布 (:hole, :sphere, または CausticProposal)、
+`alpha` は混合比 (0 で素朴なコサインサンプリング)。
 """
-function caustic_sample(scene::GlassScene, rng::AbstractRNG, mode::Symbol,
-                        alpha::Float64)
+function caustic_sample(scene::GlassScene, rng::AbstractRNG, aim, alpha::Float64)
     ok, hs, x, n = trace_glass(scene, scene.camera, scene.dir)
     ok && return (scene.env, true)
     hs && return (0.0, false) # カメラが直接球を見た (この設定では起きない)
 
-    d, wpdf = sample_bounce(scene, rng, x, n, mode, alpha)
+    d, wpdf = sample_bounce(scene, aim, rng, x, n, alpha)
     w = scene.albedo * wpdf
     (w == 0.0) && return (0.0, false)
 
-    for _ in 1:16
-        ok, hs, x, n = trace_glass(scene, x, d)
-        ok && return (w * scene.env, true)
-        hs || return (0.0, false)
-        entering = dot3(n, d) < 0
-        nf = entering ? n : (-n[1], -n[2], -n[3])
-        eta = entering ? 1.0 / scene.ior : scene.ior
-        d, tir = refract(d, nf, eta)
-        tir && continue
-    end
-    return (0.0, false)
+    esc = escapes_after_lens(scene, x, d)
+    return (esc ? w * scene.env : 0.0, esc)
 end

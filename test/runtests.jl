@@ -141,4 +141,19 @@ end
     m1, v1 = level_stats(() -> caustic_sample(scene, rng, :hole, 0.0)[1], 20_000)
     m2, v2 = level_stats(() -> caustic_sample(scene, rng, :hole, 0.5)[1], 20_000)
     @test abs(m1 - m2) < 4 * sqrt(v1 / 20_000 + v2 / 20_000)
+
+    # 混合提案 (開口 + コースティクス) の重みは平均 1 (pdf の正規化)
+    prop = caustic_proposal(scene; nth = 32, nph = 64)
+    aim = MixedAim(prop, 0.99)
+    ok, hs, x, nrm = ComputationalFinanceCG.trace_glass(scene, scene.camera, scene.dir)
+    s = 0.0
+    s2 = 0.0
+    m = 10_000
+    for _ in 1:m
+        _, w = ComputationalFinanceCG.sample_bounce(scene, aim, rng, x, nrm, 0.5)
+        s += w
+        s2 += w * w
+    end
+    mu = s / m
+    @test abs(mu - 1.0) < 4 * sqrt((s2 / m - mu^2) / m)
 end
