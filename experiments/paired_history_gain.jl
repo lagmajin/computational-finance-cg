@@ -346,3 +346,32 @@ end
                 mse_comp < mse_bulk ? "成分別" : "一括", "が勝ち")
     end
 end
+
+# 現在サンプル数 m_cur による相関ゲイン境界の移動
+@testset "相関ゲイン: m_cur による境界の移動" begin
+    for mcur in (2, 4, 8)
+        for (rho, qq) in ((3//5, 4//5), (1//1, 0//1))
+            mse_bulk = 0.0
+            mse_comp = 0.0
+            for w in (-1//1, 1//1),
+                es in Iterators.product(ntuple(_ -> (-1//1, 1//1), 3)...),
+                nc in Iterators.product(0:2, 0:2, 0:2),
+                mc in Iterators.product(0:mcur, 0:mcur, 0:mcur)
+
+                sum(nc) == 2 || continue
+                sum(mc) == mcur || continue
+                gains = [1 + (rho * w + qq * es[k]) / 4 for k in 1:3]
+                p = 0.5 * 0.125 * (2.0 / (prod(factorial, nc) * 9)) *
+                    (factorial(mcur) / (prod(factorial, mc) * 3.0^mcur))
+                ahat = [mc[k] > 0 ? gains[k] : 1//1 for k in 1:3]
+                bulk = 2 * sum(ahat) / 3
+                comp = sum(nc[k] * ahat[k] for k in 1:3)
+                exact = sum(nc[k] * gains[k] for k in 1:3)
+                mse_bulk += p * (bulk - exact)^2
+                mse_comp += p * (comp - exact)^2
+            end
+            @printf("m_cur=%d ρ=%s: 一括 %.5f, 成分別 %.5f → %s\n", mcur, rho, mse_bulk,
+                    mse_comp, mse_comp < mse_bulk ? "成分別" : "一括")
+        end
+    end
+end
