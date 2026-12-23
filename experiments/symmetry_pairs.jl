@@ -303,3 +303,19 @@ end
         end
     end
 end
+
+# 時間方向の対偶: 隣接フレーム (δ だけ動いた) と鏡映で組にする
+@testset "時間方向の対偶 (動き補償)" begin
+    u = [(k - 0.5) / 8 for k in 1:8]
+    f = x -> x < 0.5
+    s = f.(u)
+    v = mean((s .- mean(s)) .^ 2)
+    @printf("\n%6s %8s %10s\n", "δ", "ρ", "効率")
+    for delta in (0.0, 0.125, 0.25, 0.5)
+        y = [(f(x) + f(1 - x + delta)) / 2 for x in u]
+        vy = mean((y .- mean(y)) .^ 2)
+        rho = vy > 0 ? 2 * vy / v - 1 : -1.0
+        @printf("%6.3f %8.3f %10s\n", delta, rho,
+                vy > 0 ? string(round(v / (2 * vy); digits = 3)) : "Inf")
+    end
+end
