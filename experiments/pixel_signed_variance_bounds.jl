@@ -3,12 +3,12 @@
 using ComputationalFinanceCG, Random, Statistics, Printf
 include("pixel_signed_pilot_shift.jl")
 
-function variance_upper(x)
-    k=length(x); @assert iseven(k) && k>=2 && all(0 .<= x .<= 1)
+function variance_upper(x,alpha=0.05/2)
+    k=length(x); @assert iseven(k) && k>=2 && all(0 .<= x .<= 1) && 0<alpha<1
     m=k÷2
     paired=sum((x[2i-1]-x[2i])^2/2 for i in 1:m)/m
     # Pair difference is in [0,1/2], has expectation Var(X).
-    radius=0.5*sqrt(log(2/0.05)/(2m))
+    radius=0.5*sqrt(log(1/alpha)/(2m))
     min(0.25,paired+radius)
 end
 

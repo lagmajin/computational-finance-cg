@@ -4,14 +4,14 @@
 using ComputationalFinanceCG, Random, Statistics, Printf
 include("pixel_signed_variance_bounds.jl")
 
-function readupper(dir,k)
+function readupper(dir,k,alpha=0.05/2)
     lines=readlines(joinpath(dir,"upper_$k.csv"))
     @assert first(lines)=="k,upper" && length(lines)==k+2
     fields=[split(lines[i+2],',') for i in 0:k]
     @assert all(length(fields[i+1])==2 && parse(Int,fields[i+1][1])==i for i in 0:k)
     u=[parse(Float64,fields[i+1][2]) for i in 0:k]
     @assert all(isfinite,u) && issorted(u) && u[end]==1
-    @assert isapprox(u[1],-expm1(log(0.05/2)/k),rtol=1e-11)
+    @assert isapprox(u[1],-expm1(log(alpha)/k),rtol=1e-11)
     u
 end
 
@@ -60,4 +60,6 @@ function main_endpoint()
         end
     end
 end
-main_endpoint()
+if abspath(PROGRAM_FILE)==@__FILE__
+    main_endpoint()
+end
