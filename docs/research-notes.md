@@ -4611,6 +4611,14 @@ $$E[U]=-e^{-A\mu+\frac12 A^2\sigma^2},\qquad CE=\mu-\frac12 A\sigma^2,\qquad \pi
 - レンダラ/MC への接続: 高 albedo の外れ値 (1 本 0.725、全二乗誤差の 99.4%)・ゼロヒット深層レベル・重い裾の分散推定は、平均 MSE や VaR 的な分位点では稀な大損失として許容され得る。R4 の CP 上限・ゼロヒット尾部フロア・CARA/ES 的な安全側配分は、この VaR 盲点を ES 的に埋める頑健化と解釈できる。ES はサブアディティブ (分散化で増えない) で金融規制 (Basel III) の標準尾部尺度。
 - 注意: 離散分布の ES は $\mathrm{VaR}$ 超過尾部の定義と分位点補間に依存し、$\mathrm{VaR}$ が最大損失に張り付くと尾部が空になる規約上の縮退がある (連続分布・補間で回避)。3 outcome の教材であり、実トレーサの損失分布・ES 配分・Euler 尾部寄与の実測はクラウド Julia ランナーでのみ可能で未実施。Julia `@testset` は $\mathrm{VaR}=1$・尾部期待値 1・$\mathrm{ES}=4$・$\mathrm{ES}\ge\mathrm{VaR}$ の厳密有理数検算 (Julia 実行は未実施、node で同値確認)。
 
+### Fisher z 相関 CI: ガウス基準区間と小標本での 0 包含
+
+`julia --startup-file=no experiments/fisher_z_correlation_ci.jl`。金融の相関/分散化リスクで標準的な相関係数の信頼区間を、repo で繰り返し不安定だった対偶・ゲート・履歴相関 $\rho$ に対して与える。Fisher 変換 $z=\operatorname{atanh}(r)=\tfrac12\log((1+r)/(1-r))$、$\mathrm{SE}=1/\sqrt{n-3}$、CI は $z\pm z_{\alpha/2}\mathrm{SE}$ を $\tanh$ で戻す。
+
+- $\rho=0.25,n=50$: $z=0.2554$、$\mathrm{SE}=1/\sqrt{47}=0.1459$、95% CI はおよそ $[-0.031,0.494]$ で **0 を含む**。ガウス・データの node MC (2 変量正規 $\rho=0.25$、4,000 試行×50) で被覆率 0.949 ≈ 名目 0.95 を確認 (相関生成は $Z_2=\rho Z_1+\sqrt{1-\rho^2}\epsilon$。誤って $\sqrt\rho Z_1$ とした初期 MC は被覆 0.61 で、検証が係数バグを捕捉し修正した)。
+- repo の経験との接続: 対偶/ゲート/共有履歴の $\rho$ は小・中規模サンプルで符号が揺れ ($x_0=0.2$ で -0.29 が n=500k で +0.005 に消えた例)、Fisher CI でも弱い相関・n=50 では 0 と正を区別できない。ガウス前提の Fisher 区間は**基準ベンチマーク**であり、有界スパイク/コースティクスの重い裾では被覆が崩れるため、絶対区間には既存のサブサンプリング CI (`subsampling_ci.jl`、ブロック s を n に比例・点推定包含を確認) が頑健側、相対ランキングには Hill/MoM という使い分けと整合する。
+- 注意: Fisher z は 2 変量正規・独立標本の近似で、従属する履歴/ゲート/対偶ペアでは有効 n が design effect $1+(N-1)\rho$ で減る (`correlated_design_effect.jl`)。実トレーサの $\rho$ CI・被覆の実測はクラウド Julia ランナーでのみ可能で未実施。Julia `@testset` は変換恒等・SE・CI 端点・n での狭まりを Float64 検算 (Julia 実行は未実施、MC は node 参考)。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
