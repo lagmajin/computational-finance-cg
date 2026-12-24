@@ -4713,6 +4713,19 @@ $q_d(x)=\alpha q(x)+(1-\alpha)p(x),\qquad w_d(x)=\frac{p(x)}{q_d(x)}\le \frac{1}
 - repo への接続: コースティクス指向提案 (`ce_mixture_update.jl`, `ce_multiexit_mixture.jl`, `esscher_tilt_is.jl`) が寄与セルを見落とすと系統誤差/重い裾が出る。防御的混合は「必ず $p$ も少し混ぜる」ことで重み爆発を $1/(1-\alpha)$ に抑え、ゼロヒット/CP 下限 (`tail_risk_floor`, `bernoulli_fisher_pilot`) が示す未観測成分のリスクを、IS 重みの意味で上限化する。`weight_window.jl` の重み窓・分裂/RR が実装側の制御であるのに対し、これは提案分布側の最小保証。
 - 注意: 離散 toy。実コースティクス提案は連続方向・可視性で、$p$ (BSDF/一様方向) との混合比 $\alpha$・カーネル選択・コストが効く。最適 $\alpha$ や実トレーサの分散/バイアスはクラウド Julia ランナーでのみ測定可能で未実施。Julia `@testset` は偏り $-3/4$、不偏性、重み上限、分散 $11/16,1639/1936,125/48,181/560$ を Rational 検算 (Julia 実行は未実施、node で同値確認)。
 
+### MIS balance heuristic: 複数提案の重み付けとサポート被覆
+
+`julia --startup-file=no experiments/mis_balance_heuristic.jl`。Veach の Multiple Importance Sampling (MIS) balance heuristic を離散 exact に検算する。$I=\sum_x f(x)$ を密度 $p_t$ の手法で $n_t$ 本ずつサンプルし、重み $w_t(x)=n_t p_t(x)/\sum_s n_s p_s(x)$ で合成する multi-sample 推定量
+
+$\hat I=\sum_{t=1}^{K}\frac{1}{n_t}\sum_{k=1}^{n_t}\frac{w_t(X_{t,k}) f(X_{t,k})}{p_t(X_{t,k})},\qquad w_t(x)=\frac{n_t p_t(x)}{\sum_s n_s p_s(x)}$
+
+は不偏 (各項の期待値が $\sum_x w_t(x)f(x)$、和が $I$)。
+
+- 2 手法・2 セル $f=(1,4), I=5$, $p_1=(4/5,1/5)$ (暗いセル過多), $p_2=(2/5,3/5)$: 単体分散は $225/4$ と $25/6$、one-sample 混合 $q=(p_1+p_2)/2=(3/5,2/5)$ は $50/3$。balance heuristic ($n_1=n_2=1$) は不偏で分散 $125/18$、単純平均 $(\mathrm{Var}_1+\mathrm{Var}_2)/4=725/48$ より小さい。悪い $p_1$ には大勝するが良い $p_2$ 単体には勝てない (MIS は「壊滅的手法を安全化」する性質)。
+- サポート欠落: $f=(2,0,2)$ で $q_1=(3/4,1/4,0)$ は $x_3$ を欠き、$q_2=(0,1/4,3/4)$ は $x_1$ を欠くが、和集合は被覆し balance heuristic は不偏・分散 $8/3$。one-sample 防御的混合 $q=(q_1+q_2)/2$ も不偏だがこの例では分散 $16/3$。`defensive_mixture_is.jl` が「基底 $p$ を混ぜて重み上限を取る」安全弁なのに対し、MIS balance は「複数の専門提案の和集合で被覆し、局所的に良い提案へ重みを寄せる」構造。
+- repo への接続: コースティクス指向提案・開口 direct・BSDF 一様など複数サンプラを併用する実レンダラ設定 (Veach 双方向/next-event estimation の典型) にそのまま対応する。`ce_mixture_update.jl`/`ce_multiexit_mixture.jl` の混合重み最適化は MIS の one-sample 混合版で、balance heuristic は「サンプル数に比例する自動重み」。ただし実コスト・相関・可視性で最適重みはずれる。
+- 注意: 離散・既知密度・独立サンプルの toy。power heuristic ($\beta>1$)・one-sample MIS の分散・連続 BSDF/光源密度・経路空間の実測はクラウド Julia ランナーでのみ可能で未実施。Julia `@testset` は単体/混合分散、不偏性、balance 分散 $125/18$、単純平均優位、サポート欠落被覆 $8/3$ を Rational 検算 (Julia 実行は未実施、node で同値確認)。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
