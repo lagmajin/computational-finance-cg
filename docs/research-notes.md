@@ -4434,6 +4434,16 @@ $$\frac{dI}{dr_h}=\frac{2\rho E r_h h^2}{(h^2+r_h^2)^2}.$$
 - 離散分布 (光源選択・ロシアンルーレット・バウンス打ち切り) には pathwise 微分が使えない。LRM はサンプルを変えず尤度比のスコアを重みにする: Bernoulli $X\sim\mathrm{Bernoulli}(p)$、$f(X)=X$ で $s(x)=x/p-(1-x)/(1-p)$ とすると、$E[X\,s(X)]=1=dE[X]/dp$、$E[s]=0$ を厳密有理数で確認 ($p=3/10$: $s(1)=10/3$, $s(0)=-10/7$)。これは「ゲイン推定 $\hat g$ の不確かさを β* 分母に入れる」既存結果と接続し、光源選択確率・ゲート確率の感度を本番パスから同時推定できる可能性がある。
 - 実トレーサでの pathwise + LRM + 有限差分の混合・分散・追加費用は**クラウド Julia ランナーでのみ測定可能**で、この環境 (Julia/Python なし) では未実施。Julia `@testset` は解析ギリシャの有限差分一致・正値性と Bernoulli LRM の exact 恒等式のみ (Julia 実行は未実施、数値は node 参考)。
 
+### MLQMC × Brownian/Haar 橋の exact core (分散階層と実効次元)
+
+`julia --startup-file=no experiments/mlqmc_bridge_core.jl`。金融の MLQMC (マルチレベル QMC: 隣接レベルで Sobol 点と Brownian 増分を共有し、橋/Haar 順序で粗いスケール優先にする) の理論 core を exact 検算する。ブラウン橋では区間 $[a,c]$ の中点 $b$ の条件付き分散は
+
+$$\operatorname{Var}(B_b\mid B_a,B_c)=\frac{(b-a)(c-b)}{c-a}.$$
+
+- dyadic 分割では区間長 $h$ の中点分散が $h/4$、深さ $j$ で $h=2^{-j}$・個数 $2^j$。$[0,1]$ 中点で 1/4、四分点 2 個が各 1/8、八分点 4 個が各 1/16、十六分点 8 個が各 1/32 (node 有理数確認)。粗い座標ほど分散が大きく、QMC の最初の数次元に置くと分散が集中する (実効次元削減)。16 ステップの終端 $W_1$ (var 1) + 15 橋 innovation の独立座標の分散和は 2。
+- これは既存の `sobol_haar.py` / `sobol_barrier.py` / `curved_*.py` の実測 (Haar/橋順序が時間順の RMSE 比 0.42-0.70、線形汎関数では分散の 95% が 2-3 座標) の構造的理由。MLMC の隣接バウンス/角度レベル間で同じ Sobol 点と橋増分を共有すれば、レベル差分 $\Delta_l$ が低実効次元・滑らかになり QMC 収束が良くなる、という MLQMC 結合の動機になる。
+- **未実施 (クラウド Python/NumPy/SciPy)**: レベル結合 MLQMC の RMSE・総コストを MC・時間順 Sobol・Haar 順 Sobol と同じ経路数で比較する本番測定。この Windows 環境には Python/Julia がなく、既存 Python 実験の実行と新規 MLQMC 結合スクリプトの検証はできない。Julia `@testset` は橋分散式・dyadic 階層・端点の exact 有理数検算のみ (Julia 実行は未実施)。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
