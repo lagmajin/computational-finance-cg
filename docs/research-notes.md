@@ -4747,6 +4747,19 @@ $E[Z]=E[Y],\qquad \beta^*=\frac{\operatorname{Cov}(Y,C)}{\operatorname{Var}(C)},
 - repo への接続: `hedge_ratio_basis_risk.jl` の最小分散ヘッジ比 $h^*=c/b$・基底リスク $a(1-\rho^2)$ と同じ最小二乗代数だが、目的は「ヘッジ後の残差」ではなく「既知平均の補助量で推定分散を落とす」こと。コースティクス/可視性推定で、安い近似レンダラ・低解像度・解析的開口寄与など $E[C]$ が分かる量を $C$ に置けると、相関が高い限り不偏のまま分散を削れる。CRN ペア（差）や対偶（符号反転）とは独立に効く。
 - 注意: $\mu_C$ が既知であること、$\beta$ 推定誤差/サンプル共分散のばらつきはこの toy では無視。実トレーサでの $C$ 選定（可視性 proxy、単一散乱近似など）・相関・コスト差はクラウド Julia ランナーでのみ測定可能で未実施。Julia `@testset` は平均/分散/共分散/最適 $\beta^*$・不偏性・分散式を Rational 検算（Julia 実行は未実施、node で同値確認）。
 
+### Self-normalized IS (SNIS) の有限標本比バイアス
+
+`julia --startup-file=no experiments/snis_ratio_bias.jl`。非正規化ターゲット $\\tilde p$・提案 $q$・重み $w_i=\\tilde p(x_i)/q(x_i)$ で、正規化定数 $Z=\\sum \\tilde p$ が既知なら $(\\frac{1}{n}\\sum w_i f_i)/Z$ は不偏。一方 $Z$ 未知で使う self-normalized IS
+
+$R_n=\\frac{\\sum_{i=1}^{n} w_i f(x_i)}{\\sum_{i=1}^{n} w_i}$
+
+は比推定量で、有限 $n$ では一般に biased（$n\\to\\infty$ で一致）。
+
+- 離散 toy: $\\tilde p=(2,1), q=(1/2,1/2), f=(1,4), \\mu=2, w=(4,2)$。既知 $Z=3$ の正規化 IS は不偏。SNIS は全列挙で $E[R_1]=5/2$ (bias $+1/2$), $E[R_2]=9/4$ ($+1/4$), $E[R_3]=173/80$ ($+13/80$), $E[R_4]=1187/560$ ($+67/560$), $E[R_5]=2815/1344$ ($+127/1344$)。
+- バイアスは縮むが有限 $n$ で 0 にならない（この toy では $O(1/n)$ 的減衰）。原因は分母 $\\sum w_i$ のランダム性（比の非線形性）で、$n=2$ の有理数展開で直接確認。
+- repo への接続: 経路 PDF の正規化定数が扱いにくい提案（混合提案・学習提案・経路再利用）では SNIS/比推定量が現れうる。`defensive_mixture_is.jl` / `weight_clipping_bias_variance.jl` が重みの裾・サポートを扱うのに対し、これは「正規化をサンプルで割る」こと自体が入れる有限標本バイアス。MIS の multi-sample 正規化や resampled importance sampling でも同型の注意が要る。
+- 注意: 2 点・一様提案の toy。連続・高分散重み・自己正規化の MSE/漸近分散・diagnostic（ESS との関係は `is_ess_identity.jl`）は別。実トレーサの SNIS バイアスはクラウド Julia ランナーでのみ測定可能で未実施。Julia `@testset` は known-$Z$ 不偏性と $n=1..5$ の exact mean/bias（有理数）を検算（Julia 実行は未実施、node で同値確認）。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
