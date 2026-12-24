@@ -4410,6 +4410,18 @@ $$M_{\rm floor}=\left\lceil\frac{\log\alpha}{\log(1-p)}\right\rceil\approx\frac{
 - 実トレーサでタイル+履歴の併用が合成ガウスほど効かなかった原因の 1 つは、窓 T=100 でもスパイク状分布が共分散 $\hat c$ を不安定にすること。LW 縮小はこの標本ノイズを直接抑える金融の定番解で、`MomentTracker` の走行和 (O(1)) にも載せられる (2x2 の対角・非対角のみ縮小)。
 - 注意: この node 検証は真の $c=0$ (独立タイル/履歴) とガウス標本。同一時間窓の重なりで $c>0$ の場合は対角ターゲットが構造的に誤りで、LW の定数相関/ファクター・ターゲットか $\delta$ のデータ駆動推定が必要。スパイク/重い裾では LW のガウス的最適性は保証されず、先に MoM/ロバスト共分散で裾を抑える併用が要る。Julia `@testset` は縮小の凸性・$\delta=0/1$ の端点・oracle $9/17,16/51$ との一致など exact/構造的検算のみ (Julia 実行は未実施、MC 数値は node 参考)。
 
+### クロスエントロピー/適応 IS の 2 出口 exact core (ゼロ分散混合)
+
+`julia --startup-file=no experiments/ce_mixture_update.jl`。金融のクロスエントロピー法・適応的重要度サンプリング (AIS/AMIS) を、コースティクス/開口の 2 出口混合提案の toy モデルに対応させる。出口 H/C の事前確率 $p_H,p_C$、寄与 $f_H,f_C$、IS 混合 $q$: H を $\alpha$、C を $1-\alpha$。決定論的 2 出口では IS 推定量は H で $a/\alpha$、C で $b/(1-\alpha)$ ($a=p_Hf_H,b=p_Cf_C$)。
+
+- 平均は全 $\alpha\in(0,1)$ で $a+b$ に不偏。分散は $a^2/\alpha+b^2/(1-\alpha)-(a+b)^2$ で、最小化する最適混合は
+
+$$\alpha^*=\frac{a}{a+b}=\frac{p_Hf_H}{p_Hf_H+p_Cf_C}.$$
+
+- この $\alpha^*$ では両出口の IS 重みがともに $a+b$ にそろい**分散 0** (ゼロ分散 IS)。数値例 $p_H=0.01,f_H=90$ ($a=0.9$)、$p_C=10^{-4},f_C=1000$ ($b=0.1$)、$\mu=1$、$\alpha^*=0.9$: $\alpha=0.5$ で分散 0.64、$\alpha^*$ で 0、$\alpha=0.99$ (C を飢餓) で 0.818。どちらかへの過集中は反対出口の重みを爆発させる。
+- CE/重み付き最尤更新 $\alpha_{\rm new}=\sum_{\rm H}X_i/\sum_i X_i$ は、現在の混合 $\alpha_0$ のバッチで $E[n_H(a/\alpha_0)]=Na$、$E[n_C(b/(1-\alpha_0))]=Nb$ より、期待質量比がちょうど $\alpha^*$。node 200,000 本 MC ($\alpha_0=0.5$) で $\alpha_{\rm new}=0.8997\approx0.9$ を確認。
+- 実際の 8192 セル CausticProposal と hole+caustic 混合 $\alpha=0.5$ への適応は、elite パス (大きい IS 寄与) からセル確率と混合比を CE 更新する形になる。ただし**ガラス球トレーサでの効率比・適応後の $\alpha$ はクラウド Julia ランナーでのみ測定可能**で、この環境 (Julia/Python なし) では未実施・未検証。台集合が全出口を覆い $\alpha\in(0,1)$ であること、尤度比重み、有限バッチ/elite 分位のノイズ、重み窓との併用が実装上の条件。Julia `@testset` は不偏性・分散式・$\alpha^*=9/10$ とゼロ分散・CE 期待値の exact 有理数検算 (Julia 実行は未実施、MC は node 参考)。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
