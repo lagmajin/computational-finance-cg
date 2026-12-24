@@ -4638,6 +4638,16 @@ $$P(T>s+t\mid T>s)=\frac{q^{s+t}}{q^s}=q^t=P(T>t).$$
 - 既存結果との位置づけ: ギャンブラーの破産 (`gamblers_ruin_barrier.jl`) は ±1 RW の有限バリア到達確率 $b/(a+b)$ と吸収時間 $ab$、RR マルチンゲール (`rr_martingale_invariance.jl`) は補償重みの平均保存を扱い、本研究は乗法的生存 $q^d$ の**生存時間分布・一定ハザード**という別の性質。レジーム切替の幾何滞留 (`regime_switching_markov.jl`, $p=0.1$ で平均 10 フレーム) も同じメモリレス幾何。箱/ガラス球トレーサの反射脱出が $s^d$ で減る深いレベルのゼロヒット・パイロット問題 (`mlmc_pilot_zeros.jl` の $p_{40}\approx5.4\times10^{-5}$) は、この低い一定ハザードの極端な稀事象側に対応する。
 - 注意: エネルギー RR の $q=$ albedo は分散/コスト機構であって物理的デフォルト/信用ハザードではなく、ハザード解釈は構造的アナロジー。実トレーサの脱出は反射・屈折・開口幾何に依存し、深さで厳密に一定の $q$ とは限らない。実測はクラウド Julia ランナーでのみ可能で未実施。Julia `@testset` は $q=1/2$ の厳密有理数 ($q^5/q^2=q^3=1/8$、ハザード 1/2、平均 2) と $q=0.9$ の Float 検算 (Julia 実行は未実施、MC/数値は node 参考)。
 
+### パイロット MLE の Fisher 情報・Cramér–Rao 下限 (希少 p の必要標本数)
+
+`julia --startup-file=no experiments/bernoulli_fisher_pilot.jl`。深い MLMC レベルの低い脱出確率を、金融の信用デフォルト確率推定と同じベルヌーイ MLE で扱い、正則領域の漸近基準を exact 検算する。$X\sim\mathrm{Bernoulli}(p)$、$k$ 成功、$\hat p=k/n$ のとき
+
+$$\operatorname{Var}(\hat p)=\frac{p(1-p)}{n}=\frac{1}{I_n},\quad I_n=\frac{n}{p(1-p)},\quad \frac{\mathrm{SE}(\hat p)}{p}=\sqrt{\frac{1-p}{np}}.$$
+
+- 厳密有理数 $p=3/10,n=50$: $\operatorname{Var}=21/5000=0.0042$、標本 Fisher 情報 $100/21$、Cramér–Rao 等号 (node 20,000 試行 MC 0.00417 ≈ 0.00420)。$p=1/2$ で情報最小・分散最大、$p\to0,1$ で情報は発散するが相対 SE は $\sqrt{1/(np)}$ で希少側が悪化する。
+- 深いレベル $p_{40}\approx5.4\times10^{-5}$・パイロット 2000 本: $E$ ヒット $np=0.108$、ゼロヒット確率 $\sim e^{-np}=0.898$ (既存実測 892/1000 と整合)。相対誤差 10% に必要な $n\approx(1-p)/(p\cdot0.1^2)\approx1.85\times10^6$ 本で、パイロットの約 900 倍。正則な Fisher/正規近似は $np\ll1$ では信頼できず、正確な Clopper–Pearson 上限・ゼロ時配分 (`tail_risk_floor`, `mlmc_zero_policy_sweep`, 高 albedo 外れ値 0.725 と RMSE 0.051→0.0035) が必要、という既存の結論を漸近基準の側から補強する。有界スパイクモデルの有効試行数 $n\cdot p$ とも同じ構造。
+- 注意: ベルヌーイ・独立・正則 ($np,n(1-p)$ が十分大) な Cramér–Rao/MLE の式。実トレーサの寄与は二値ではなく可変重み・屈折・開口幾何に依存し、$np\ll1$ の非正則領域では CP/二項 enumeration と頑健 CI が要る。実トレーサのパイロット必要数・被覆はクラウド Julia ランナーでのみ測定可能で未実施。Julia `@testset` は $21/5000$・$100/21$・$7/150$ と希少 $p$ の Float 検算 (Julia 実行は未実施、MC は node 参考)。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
