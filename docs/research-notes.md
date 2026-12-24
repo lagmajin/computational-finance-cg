@@ -4658,6 +4658,18 @@ $$\rho_S=\frac{6}{\pi}\arcsin\!\left(\frac{\rho}{2}\right).$$
 - repo の依存尺度との接続: 有限標本の Spearman 式 $1-6\sum d^2/[n(n^2-1)]$ が分位/逆 CDF 対偶の順位依存 (`quantile_pairing`, `symmetry_pairs`) を測り、Pearson $\rho$ が対偶効率 $1/(1+\rho)$・ゲート希釈・共有履歴共分散 (`correlated_design_effect`, `fisher_z_correlation_ci`) に使われる。ガウス・コピュラの arcsin 対応は、線形相関と単調依存がガウス依存構造のもとでは同じ情報をほぼ持つことを示すが、`quantile_pairing` の経験どおり $r(x)$ 平坦・パイロット順位ノイズでは完全 countermonotonic な分位対応は達成されない。
 - 注意: この arcsin 関係はガウス・コピュラ (2 変量正規・単調依存) の母集団定理。金融のガウス・コピュラは CDO 依存相関の誤指定でも知られ、repo の有界スパイク/コースティクス・ゲート・離散ゲインの非ガウス依存には適用外で、順位/コピュラは頑健だが変換は依存構造に依存する。実トレーサのランク/コピュラ依存・分位対偶効率はクラウド Julia ランナーでのみ測定可能で未実施。Julia `@testset` は端点・$\rho_S$ 数値・単調性を Float64 検算 (Julia 実行は未実施、node でも同値確認)。
 
+### Ornstein–Uhlenbeck/Vasicek 平均回帰の exact AR(1) 離散化と時間スケール
+
+`julia --startup-file=no experiments/ou_mean_reversion.jl`。金融の金利/ボラティリティ平均回帰モデル (Vasicek/OU) を、ゲイン・β 追跡と EWMA/Kalman/レジーム時間スケールの連続 SDE 版として exact 検算する。$dX=\kappa(\theta-X)dt+\sigma dW$ の離散化は
+
+$$X_{t+\Delta}=\theta+\phi(X_t-\theta)+\eta,\quad \phi=e^{-\kappa\Delta},\quad \eta\sim\mathcal N\!\left(0,\frac{\sigma^2(1-\phi^2)}{2\kappa}\right),$$
+
+定常平均 $\theta$、定常分散 $\sigma^2/(2\kappa)$、偏差の半減期 $\ln2/\kappa$。
+
+- $\kappa=0.5,\sigma^2=1,\Delta=1$: $\phi=e^{-0.5}=0.6065$、条件分散 $q=1-\phi^2=0.6321$、定常分散 $1$、半減期 $1.386$ (node AR(1) MC 300k: 平均 0.0023・分散 1.003)。$\kappa$ が大きいほど $\phi$・半減期は小さく、平均回帰が速い。
+- EWMA $e=\beta e_{\rm prev}+(1-\beta)K$ を連続減衰に対応させると $\kappa=-\ln\beta/\Delta$。$\beta=0.9$ で $\kappa\approx0.1054$、OU 半減期 $\approx6.58$ step。Kalman 定常ゲイン/EWMA 恒等式 (`kalman_ewma_identity.jl`) と HMM レジーム滞留 (`regime_switching_markov.jl`, 幾何 $1/p=10$) は離散フィルタ/マルコフの量で、OU 半減期は連続過程の中央回復時間。EWMA メモリ $1/(1-\beta)=10$ と OU 半減期 $6.58$ は別規約で一致はしないが、いずれも $\beta\to1$・$p$ 小・$\kappa$ 小で履歴が長く効く持続性の対応関係を与える。急変時の β 低減/HMM 跳躍追従は、平均回帰速度が状態で変わる (レジーム切替) 構造と解釈できる。
+- 注意: ガウス OU は単一の平均回帰速度・ガウス観測を仮定し、実際のゲイン/可視性は $K=0$ の点質量・非対称・レジーム依存で `hmm_switching_filter` の 2 状態/粒子的構造がより適合する。実トレーサでの κ・半減期・追従の実測はクラウド Julia ランナーでのみ可能で未実施。Julia `@testset` は $\phi,q$・定常分散・半減期・EWMA 対応を Float64 検算 (Julia 実行は未実施、MC は node 参考)。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
