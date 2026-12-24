@@ -46,4 +46,6 @@ function main_shift()
         end
     end
 end
-main_shift()
+if abspath(PROGRAM_FILE)==@__FILE__
+    main_shift()
+end
