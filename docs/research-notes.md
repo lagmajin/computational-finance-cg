@@ -4648,6 +4648,16 @@ $$\operatorname{Var}(\hat p)=\frac{p(1-p)}{n}=\frac{1}{I_n},\quad I_n=\frac{n}{p
 - 深いレベル $p_{40}\approx5.4\times10^{-5}$・パイロット 2000 本: $E$ ヒット $np=0.108$、ゼロヒット確率 $\sim e^{-np}=0.898$ (既存実測 892/1000 と整合)。相対誤差 10% に必要な $n\approx(1-p)/(p\cdot0.1^2)\approx1.85\times10^6$ 本で、パイロットの約 900 倍。正則な Fisher/正規近似は $np\ll1$ では信頼できず、正確な Clopper–Pearson 上限・ゼロ時配分 (`tail_risk_floor`, `mlmc_zero_policy_sweep`, 高 albedo 外れ値 0.725 と RMSE 0.051→0.0035) が必要、という既存の結論を漸近基準の側から補強する。有界スパイクモデルの有効試行数 $n\cdot p$ とも同じ構造。
 - 注意: ベルヌーイ・独立・正則 ($np,n(1-p)$ が十分大) な Cramér–Rao/MLE の式。実トレーサの寄与は二値ではなく可変重み・屈折・開口幾何に依存し、$np\ll1$ の非正則領域では CP/二項 enumeration と頑健 CI が要る。実トレーサのパイロット必要数・被覆はクラウド Julia ランナーでのみ測定可能で未実施。Julia `@testset` は $21/5000$・$100/21$・$7/150$ と希少 $p$ の Float 検算 (Julia 実行は未実施、MC は node 参考)。
 
+### ガウス・コピュラの Pearson–Spearman 変換 (線形/順位依存の対応)
+
+`julia --startup-file=no experiments/gaussian_copula_spearman.jl`。金融の信用リスク・コピュラ依存の標準的関係を、有限順列の Spearman 研究 (`spearman_rank_copula.jl`) の母集団版として exact 検算する。2 変量正規の Pearson 相関 $\rho$ に対し、母集団 Spearman 順位相関は
+
+$$\rho_S=\frac{6}{\pi}\arcsin\!\left(\frac{\rho}{2}\right).$$
+
+- node 数値: 端点 $\rho=\pm1,0$ で $\rho_S=\pm1,0$ (完全単調/反対単調/無相関)。$\rho=0.25\to\rho_S=0.2394$、$\rho=0.5\to0.4826$、$\rho=-0.5\to-0.4826$。ガウス・コピュラでは順位相関は線形相関よりわずかに小さく、$|\rho|$ が大きいほど差が広がる。
+- repo の依存尺度との接続: 有限標本の Spearman 式 $1-6\sum d^2/[n(n^2-1)]$ が分位/逆 CDF 対偶の順位依存 (`quantile_pairing`, `symmetry_pairs`) を測り、Pearson $\rho$ が対偶効率 $1/(1+\rho)$・ゲート希釈・共有履歴共分散 (`correlated_design_effect`, `fisher_z_correlation_ci`) に使われる。ガウス・コピュラの arcsin 対応は、線形相関と単調依存がガウス依存構造のもとでは同じ情報をほぼ持つことを示すが、`quantile_pairing` の経験どおり $r(x)$ 平坦・パイロット順位ノイズでは完全 countermonotonic な分位対応は達成されない。
+- 注意: この arcsin 関係はガウス・コピュラ (2 変量正規・単調依存) の母集団定理。金融のガウス・コピュラは CDO 依存相関の誤指定でも知られ、repo の有界スパイク/コースティクス・ゲート・離散ゲインの非ガウス依存には適用外で、順位/コピュラは頑健だが変換は依存構造に依存する。実トレーサのランク/コピュラ依存・分位対偶効率はクラウド Julia ランナーでのみ測定可能で未実施。Julia `@testset` は端点・$\rho_S$ 数値・単調性を Float64 検算 (Julia 実行は未実施、node でも同値確認)。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
