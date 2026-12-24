@@ -22,6 +22,7 @@ def main():
     parser.add_argument('reference')
     parser.add_argument('cost_reference')
     parser.add_argument('--reps', type=int, default=30000)
+    parser.add_argument('--overhead', type=float, default=0.0)
     args=parser.parse_args()
     ref=np.genfromtxt(args.reference, delimiter=',', names=True)
     assert len(ref)==41 and np.array_equal(ref['level'],np.arange(41))
@@ -34,7 +35,8 @@ def main():
     assert np.all((0<=cp)&(cp<1)) and cp.sum()<=1
     depth=np.arange(1,42,dtype=float); w=0.99**depth; true_v=w*w*p*(1-p)
     # BoxScene starts at a surface and traces each bounce until escaping or reaching l.
-    c=np.cumsum(np.r_[1,1-np.cumsum(cp[:-1])])
+    assert np.isfinite(args.overhead) and args.overhead >= 0
+    c=args.overhead+np.cumsum(np.r_[1,1-np.cumsum(cp[:-1])])
     assert np.all(c>0) and np.all(np.diff(c)>=0)
     sizes={name:pilot_counts(weights,82000) for name,weights in
            (('uniform',np.ones(41)),('depth_sqrt',np.sqrt(depth)),('depth_linear',depth),
@@ -51,7 +53,7 @@ def main():
             for name, shape in sizes.items():
                 if shape[l]==n: counts[name][:,l]=running
     eps=0.005; results={}
-    print('reference_n',int(ref['total'][0]),'cost_reference_n',int(cost_ref['total'][0]),'reps',args.reps,'pilot_budget',82000,'cost_0_20_40',*(f'{c[i]:.9g}' for i in (0,20,40)))
+    print('reference_n',int(ref['total'][0]),'cost_reference_n',int(cost_ref['total'][0]),'reps',args.reps,'pilot_budget',82000,'overhead',args.overhead,'cost_0_20_40',*(f'{c[i]:.9g}' for i in (0,20,40)))
     print('policy n_0 n_40 conditional_rmse mean_cost pilot_cost bound_miss risk_exceed')
     for name,n in sizes.items():
         u=np.column_stack([tables[n[l]][counts[name][:,l]] for l in range(41)])
