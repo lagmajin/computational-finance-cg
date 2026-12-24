@@ -43,4 +43,6 @@ function main_pilot()
         end
     end
 end
-main_pilot()
+if abspath(PROGRAM_FILE)==@__FILE__
+    main_pilot()
+end
