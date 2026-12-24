@@ -4516,6 +4516,15 @@ $$\operatorname{Var}_Q\!\left(\frac{dP}{dQ}\right)=E_Q\!\left[\left(\frac{dP}{dQ
 - 統一的解釈: Esscher/指数傾斜 (`esscher_tilt_is.jl`) は指数族の RN 微分でリスク中立測度へ移す変換、CE/最適混合 $q^*\propto p_kf_k$ は $f$ 重み付き測度への変換で RN 微分を定数化 (ゼロ分散)、RR の $1/q$ 補償は打ち切り抽選を含む拡張測度でマルチンゲール (`rr_martingale_invariance.jl`)。ESS/Kish と χ² はどちらも RN 微分の二次モーメントによる重み集中指標。金融のデリバティブ価格付けが測度変化と RN 微分で成り立つのと同じ数学が、レンダリングの分散低減の基礎になる。
 - 注意: 離散・有限 outcome の exact 検算。連続・多モードなガラス球/コースティクスでは RN 微分 (IS 重み) の裾が重くなり、Esscher の単一傾斜や離散混合では完全な定数化はできず、重み窓・ESS floor・複数混合が要る。実トレーサ効率はクラウド Julia でのみ測定可能で未実施。Julia `@testset` は RN 平均 1・IS 平均 7/4・$9/8-1=1/8=\chi^2$ の厳密有理数検算 (Julia 実行は未実施、node でも同値を確認)。
 
+### 逆数プラグインの Jensen/凸性バイアス (金融 convexity adjustment の輸入)
+
+`julia --startup-file=no experiments/jensen_inverse_convexity.jl`。金融工学の convexity adjustment (先物-先渡し・CMS・ユーロドルの凸性補正) と同じ構造のバイアスを、レンダラ/履歴推定で頻出する「推定値の逆数」プラグインに対して exact 検算する。$X>0$、$f(x)=1/x$ は凸 ($f''=2/x^3>0$) なので Jensen の不等式 $E[1/X]\ge 1/E[X]$ が常に成り立ち、逆数を取るだけで上側バイアスが乗る。
+
+- 対称 2 点 $X=1\pm\epsilon$ (等確率) で $E[X]=1$、$E[1/X]=\frac12(1/(1-\epsilon)+1/(1+\epsilon))=1/(1-\epsilon^2)$、Jensen gap $=\epsilon^2/(1-\epsilon^2)$。$\epsilon=1/2$ ($X\in\{1/2,3/2\}$) で $E[1/X]=4/3$、$1/E[X]=1$、gap $1/3$ (node 400k MC 1.3332 ≈ 4/3)。$\epsilon=0.1$ で gap $1/99\approx0.01010$、$\epsilon=0.01$ で $1/9999\approx10^{-4}$。
+- 小ノイズでは Taylor $E[f(X)]\approx f(\mu)+\tfrac12 f''(\mu)\sigma^2$ の 2 次近似 $\epsilon^2/\mu^3\cdot\mathrm{Var}$ が主項で、厳密 gap $\epsilon^2/(1-\epsilon^2)\ge\epsilon^2$ (近似はやや下側)。
+- レンダラへの接続: ゲイン $\hat g$ の逆数・ESS 割合 $1/f$・生存確率 $1/\hat q$・CP 上限 $p_U$ など、確率/分散の推定値を逆数や非線形変換して使う箇所は上側に偏りやすい。既存の「最適値への縮小」「neff/(neff+10) 縮小」「データ駆動でなく CP 上限で安全側」は、この凸性バイアスと推定ノイズを同時に抑える頑健化として理論的に整合する。$\hat g$ が不確かなほど β* 分母が増えて安全側に振れる既存結果も同じ方向。
+- 注意: バイアスの符号は $f''$ と定義域に依存し、$1/x$ は $x>0$ で上側。実際のゲイン・ESS・パイロット分布は非対称で裾が重く、2 点対称モデルは大ノイズの厳密例と小ノイズ近似の境界を示すにとどめる。実トレーサでの逆数プラグイン実測はクラウド Julia ランナーでのみ可能で未実施。Julia `@testset` は $4/3$・$1/3$・$1/(1-\epsilon^2)$・Jensen 不等式の厳密有理数検算 (Julia 実行は未実施、MC/数値は node 参考)。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
