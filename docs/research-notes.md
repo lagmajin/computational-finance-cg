@@ -4670,6 +4670,16 @@ $$X_{t+\Delta}=\theta+\phi(X_t-\theta)+\eta,\quad \phi=e^{-\kappa\Delta},\quad \
 - EWMA $e=\beta e_{\rm prev}+(1-\beta)K$ を連続減衰に対応させると $\kappa=-\ln\beta/\Delta$。$\beta=0.9$ で $\kappa\approx0.1054$、OU 半減期 $\approx6.58$ step。Kalman 定常ゲイン/EWMA 恒等式 (`kalman_ewma_identity.jl`) と HMM レジーム滞留 (`regime_switching_markov.jl`, 幾何 $1/p=10$) は離散フィルタ/マルコフの量で、OU 半減期は連続過程の中央回復時間。EWMA メモリ $1/(1-\beta)=10$ と OU 半減期 $6.58$ は別規約で一致はしないが、いずれも $\beta\to1$・$p$ 小・$\kappa$ 小で履歴が長く効く持続性の対応関係を与える。急変時の β 低減/HMM 跳躍追従は、平均回帰速度が状態で変わる (レジーム切替) 構造と解釈できる。
 - 注意: ガウス OU は単一の平均回帰速度・ガウス観測を仮定し、実際のゲイン/可視性は $K=0$ の点質量・非対称・レジーム依存で `hmm_switching_filter` の 2 状態/粒子的構造がより適合する。実トレーサでの κ・半減期・追従の実測はクラウド Julia ランナーでのみ可能で未実施。Julia `@testset` は $\phi,q$・定常分散・半減期・EWMA 対応を Float64 検算 (Julia 実行は未実施、MC は node 参考)。
 
+### MLMC/Neyman 最適配分の exact core とゼロヒット下限
+
+`julia --startup-file=no experiments/neyman_mlmc_allocation.jl`。MLMC/MIMC の中心にある予算制約付き分散最小化を exact 検算する。レベル分散 $V_l$・1 標本コスト $C_l$・総予算 $B$ で $\sum_l V_l/n_l$ を $\sum_l C_l n_l=B$ のもと最小化すると、
+
+$$n_l^*\propto\sqrt{V_l/C_l},\qquad \min\operatorname{Var}=\frac{\bigl(\sum_l\sqrt{V_lC_l}\bigr)^2}{B}.$$
+
+- 厳密有理数 2 レベル $V=(1,1),C=(1,4),B=60$: $\sqrt{VC}=(1,2)$、$S=3$、$n^*=(20,10)$ (比 $2:1$)、コスト $20+40=60$、最小分散 $9/60=3/20=0.15$。同じ予算線 $n_1+4n_2=60$ 上の実行可能な代替はすべて分散が大きい: 等コスト分割 $(30,7.5)$ と $(12,12)$ が $1/6\approx0.1667$、L1 寄り $(40,5)$ が $9/40=0.225$ (node 再計算で予算非実行可能な比較案 $(30,30),(10,20)$ を除外し、同コスト比較に修正して確認)。
+- ゼロヒット・パイロット $V_2=0$ では連続 Neyman 解は $n_2=0$ を返す (予算は L1 のみ 60 本で実行可能)。真の $V_2>0$ の深いレベルには不適切で、$n_l\ge1$ の整数下限・Clopper–Pearson 片側上限による分散代理・ゼロ時配分方策 (`tail_risk_floor.jl`, `bernoulli_fisher_pilot.jl`, `mlmc_zero_policy_sweep`, 高 albedo 外れ値 0.725 と RMSE 0.051→0.0035) が必要、という一連のパイロット/尾部研究を配分定理の側から統一する。
+- 注意: 連続・既知 $V_l,C_l$ の Neyman 緩和解。整数丸め・$n_l\ge1$ 下限・パイロット推定誤差・重い裾は別で、実トレーサの MLMC 割当/効率はクラウド Julia ランナーでのみ測定可能で未実施。Julia `@testset` は $(20,10)$・$3/20$・実行可能代替の不等式・ゼロヒット $n_2=0$ を厳密有理数検算 (Julia 実行は未実施、node で同値確認)。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
