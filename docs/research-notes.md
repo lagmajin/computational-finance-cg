@@ -4525,6 +4525,18 @@ $$\operatorname{Var}_Q\!\left(\frac{dP}{dQ}\right)=E_Q\!\left[\left(\frac{dP}{dQ
 - レンダラへの接続: ゲイン $\hat g$ の逆数・ESS 割合 $1/f$・生存確率 $1/\hat q$・CP 上限 $p_U$ など、確率/分散の推定値を逆数や非線形変換して使う箇所は上側に偏りやすい。既存の「最適値への縮小」「neff/(neff+10) 縮小」「データ駆動でなく CP 上限で安全側」は、この凸性バイアスと推定ノイズを同時に抑える頑健化として理論的に整合する。$\hat g$ が不確かなほど β* 分母が増えて安全側に振れる既存結果も同じ方向。
 - 注意: バイアスの符号は $f''$ と定義域に依存し、$1/x$ は $x>0$ で上側。実際のゲイン・ESS・パイロット分布は非対称で裾が重く、2 点対称モデルは大ノイズの厳密例と小ノイズ近似の境界を示すにとどめる。実トレーサでの逆数プラグイン実測はクラウド Julia ランナーでのみ可能で未実施。Julia `@testset` は $4/3$・$1/3$・$1/(1-\epsilon^2)$・Jensen 不等式の厳密有理数検算 (Julia 実行は未実施、MC/数値は node 参考)。
 
+### Rao–Blackwell 分散削減の一般形 (law of total variance)
+
+`julia --startup-file=no experiments/rao_blackwell_total_variance.jl`。条件付き MC・Rao–Blackwell 化がなぜ分散を下げるかを、金融/統計の law of total variance で exact 検算する。
+
+$$\operatorname{Var}(X)=\operatorname{Var}(E[X\mid Y])+E[\operatorname{Var}(X\mid Y)].$$
+
+条件付き期待 $E[X\mid Y]$ (RB/条件付き MC 推定量) の分散は $\operatorname{Var}(E[X\mid Y])=\operatorname{Var}(X)-E[\operatorname{Var}(X\mid Y)]\le\operatorname{Var}(X)$ で、平均化した条件付き分散の分だけ分散を除去する。
+
+- 厳密有理数例: 独立な $Y=\pm1$、$Z=\pm1/2$、$X=Y+Z$ (平均 0)。4  outcome 等確率で $E[X^2]=5/4=\operatorname{Var}Y+\operatorname{Var}Z=1+1/4$。$E[X\mid Y]=Y$ なので RB 分散は $1$、除去分 $E[\operatorname{Var}(X\mid Y)]=\operatorname{Var}Z=1/4$、全体の $1/5$ を削減 (node 400k MC 1.249 ≈ 1.25)。
+- レンダラの既存結果との接続: 開口 NEE/CMC が脱出方向を解析積分してレベル 0 分散を 0 にするのは、積分可能な確率変数を条件付き期待で消す同じ分解。相関光源の共通ショック $w$ を観測ゲインから事後平均する RB (`paired_history_rb.jl`) も、$E[\text{error}\mid\text{data}]$ を使うことで $E[\operatorname{Var}(\text{error}\mid\text{data})]$ を除去する個別例で、全 ρ で RB ≤ 成分別/一括だった enumeration の一般的証明になる。
+- 注意: 条件付き期待が解析的に計算できる場合に限り分散が減り、条件化に追加費用 (事後分布の積分/粒子フィルタ) があれば費用込み効率は別評価。条件化する変数がない/事後が多モードだと RB の利得は小さい。Julia `@testset` は 4 outcome の $5/4=1+1/4$ と除去率 $1/5$ の厳密有理数検算 (Julia 実行は未実施、MC は node 参考)。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
