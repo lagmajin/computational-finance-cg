@@ -4680,6 +4680,18 @@ $$n_l^*\propto\sqrt{V_l/C_l},\qquad \min\operatorname{Var}=\frac{\bigl(\sum_l\sq
 - ゼロヒット・パイロット $V_2=0$ では連続 Neyman 解は $n_2=0$ を返す (予算は L1 のみ 60 本で実行可能)。真の $V_2>0$ の深いレベルには不適切で、$n_l\ge1$ の整数下限・Clopper–Pearson 片側上限による分散代理・ゼロ時配分方策 (`tail_risk_floor.jl`, `bernoulli_fisher_pilot.jl`, `mlmc_zero_policy_sweep`, 高 albedo 外れ値 0.725 と RMSE 0.051→0.0035) が必要、という一連のパイロット/尾部研究を配分定理の側から統一する。
 - 注意: 連続・既知 $V_l,C_l$ の Neyman 緩和解。整数丸め・$n_l\ge1$ 下限・パイロット推定誤差・重い裾は別で、実トレーサの MLMC 割当/効率はクラウド Julia ランナーでのみ測定可能で未実施。Julia `@testset` は $(20,10)$・$3/20$・実行可能代替の不等式・ゼロヒット $n_2=0$ を厳密有理数検算 (Julia 実行は未実施、node で同値確認)。
 
+### Fréchet–Hoeffding コピュラ境界: 対偶・共有ショック依存の関数レベル上限
+
+`julia --startup-file=no experiments/frechet_copula_bounds.jl`。金融の信用/カウンターパーティリスク・CDO コピュラの依存境界を、repo の対偶/ゲート/共有履歴の依存構造に対応させる。任意の 2 変量コピュラ $C(u,v)$ は
+
+$$W(u,v)=\max(u+v-1,0)\ \le\ C(u,v)\ \le\ M(u,v)=\min(u,v),$$
+
+で、$M$ は comonotonic (完全正依存)、$W$ は countermonotonic (完全負依存)、独立は $\Pi(u,v)=uv$。
+
+- 厳密有理数 node 検証 (6 点・境界含む): $(1/2,1/2)$ で $W=0\le\Pi=1/4\le M=1/2$、$(7/10,4/5)$ で $W=1/2\le\Pi=14/25=0.56\le M=7/10$、$u=1$ または $0$ の境界で $W=\Pi=M$ または全て 0。$M(u,u)=u$、$W(u,1-u)=0$ を全 $u$ で確認。
+- repo の依存結果との接続: 完全反対単調 $W$ は分位/鏡映対偶が目指す負依存で、Spearman $-1$・対偶効率 $1/(1+\rho)=\infty$ (ゼロ分散) の関数・コピュラ版 (`spearman_rank_copula.jl`, `symmetry_pairs.jl`)。共有ゲート・共通ショック $w$・正の光源ゲイン相関は $M$ 側の正依存で、ゲート共有がスライス平均の分散を $+34\%$ 増やしゲート別々が良かった結果や、一括補正が高相関で勝つが推定ゲインでは成分別/事前値が要る境界と同じ方向。ガウス・コピュラの Pearson–Spearman arcsin 対応 (`gaussian_copula_spearman.jl`) は $M/\Pi$ 構造のガウス依存での特殊化。
+- 注意: 2 変量・静的な依存境界。多次元・動的・条件付き依存や実トレーサのゲート/光源/履歴の同時分布はこの単純な境界に収まらない。金融のガウス・コピュラは CDO 相関の誤指定でも知られ、$M/W/\Pi$ は依存の範囲と極端な場合を与える教材的 core。実トレーサの依存・対偶効率はクラウド Julia ランナーでのみ測定可能で未実施。Julia `@testset` は 6 点の $W\le\Pi\le M$・厳密値・$M(u,u)/W(u,1-u)$ を Rational 検算 (Julia 実行は未実施、node で同値確認)。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
