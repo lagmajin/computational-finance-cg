@@ -4805,6 +4805,17 @@ $\\operatorname{Var}(X)=\\underbrace{\\mathbb E[\\operatorname{Var}(X\\mid H)]}_
 - repo への接続: range 既知の有界寄与（開口ヒット indicator、RR 補償済み重みの上限がある場合）では Hoeffding が分布不明でも安全。希少イベントでは分散/CP（`tail_risk_floor.jl`）の方が情報効率が良いが、分散自体が未知で pilot 誤配分（`pilot_misallocation_cost.jl`）のリスクがある。`subsampling_ci.jl` の経験的 CI と「保証付きだが保守的」な concentration の役割分担になる。
 - 注意: iid・有界・固定 $n$ の古典 bound。重い裾/無界寄与（ガラスの稀なコースティクス）にはそのまま使えず、クリップ+バイアス（`weight_clipping_bias_variance.jl`）や median-of-means 等が要る。実トレーサ誤差保証はクラウド Julia ランナーでのみ検証可能で未実施。Julia `@testset` は exact 二項尾・Hoeffding/Cantelli/Chebyshev の大小・標本複雑度を検算（Julia 実行は未実施、node で同値確認）。
 
+### CVaR/ES のコヒーレンスと Rockafellar–Uryasev 表現（VaR 非劣加法の exact 反例）
+
+`julia --startup-file=no experiments/cvar_coherent_subadditivity.jl`。`expected_shortfall_var.jl`（離散 ES が VaR の tail を拾う）を、(1) cdf が $\\alpha$ を飛ぶ離散分布の Acerbi–Tasche 形、(2) VaR 非劣加法 / ES 劣加法、(3) Rockafellar–Uryasev 最小化で補強する（FRTB が VaR から ES へ移行した理由の最小 core）。
+
+$\\mathrm{ES}_\\alpha(L)=\\min_{t}\\left\\{t+\\frac{1}{1-\\alpha}\\mathbb E[(L-t)_+]\\right\\},\\qquad \\mathrm{VaR}_\\alpha(L)\\in\\arg\\min_t(\\cdot).$
+
+- 既存例の RU 確認: $L\\in\\{0,1,4\\},P=(1/2,1/4,1/4),\\alpha=3/4$ で $\\mathrm{VaR}=1,\\mathrm{ES}=4$、$\\phi(t)=t+E[(L-t)_+]/(1-\\alpha)$ は $t=-1,0,1/2,1,2,4,5$ で $8,5,9/2,4,4,4,5$（最小 4 = ES、最小化点は VaR を含む）。
+- VaR 非劣加法: 独立 2 bond、各 $L=100$ w.p. $1/25$ else $0$、$\\alpha=19/20$。単体 $\\mathrm{VaR}=0,\\mathrm{ES}=80$（cdf $24/25>\\alpha$ を飛ぶので tail 調整）。合算 $L_{A+B}\\in\\{0,100,200\\},P=(576,48,1)/625$ で $\\mathrm{VaR}=100>0+0$（非劣加法）だが $\\mathrm{ES}=516/5=103.2\\le 160$（劣加法/coherent）。RU も $\\phi_A(0)=80$, $\\phi_{A+B}(100)=516/5$ で一致。
+- repo への接続: tail-risk を制御したいレンダリング予算配分（`tail_risk_floor.jl`）や重みクリップ（`weight_clipping_bias_variance.jl`）では、「分位点だけ見る」VaR 型指標は分散/外れ値を隠す。ES/CVaR は尾の平均なので最悪ケースのコスト（firefly/深いパス）を素直に表す。最適化には RU の凸な期待損失形が使える（ここでは exact 列挙のみ）。
+- 注意: 離散・独立 toy。連続分布・推定誤差・時系列依存・経路寄与の ES 最適化は未実施。Julia `@testset` は RU 値・VaR 非劣加法・ES 劣加法・cdf-jump ケースを Rational 検算（Julia 実行は未実施、node で同値確認）。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
