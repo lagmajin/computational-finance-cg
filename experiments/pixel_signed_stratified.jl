@@ -58,4 +58,6 @@ function main_stratified()
         @printf("difference_%s %.9g se %.9g\n",j==1 ? "mirror" : "signed_strata",mean(diffs[j]),std(diffs[j])/sqrt(blocks))
     end
 end
-main_stratified()
+if abspath(PROGRAM_FILE)==@__FILE__
+    main_stratified()
+end
