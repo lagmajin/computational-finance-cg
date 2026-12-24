@@ -33,6 +33,8 @@ function guard_trial(x,seed; n=100_000,nref=1_000_000)
         @printf("x=%.1f seed=%d gain=%.1f method=%s nt=%d ref=%.9g bias=%.9g mse=%.9g\n",x,seed,gain,method,m.nt,mu,mean(y)-mu,mean(abs2,y .- mu))
     end
 end
-for x in (0.4,0.6,0.8), seed in 10101:100:11001
-    guard_trial(x,seed)
+if abspath(PROGRAM_FILE) == @__FILE__
+    for x in (0.4,0.6,0.8), seed in 10101:100:11001
+        guard_trial(x,seed)
+    end
 end
