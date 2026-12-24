@@ -4760,6 +4760,20 @@ $R_n=\\frac{\\sum_{i=1}^{n} w_i f(x_i)}{\\sum_{i=1}^{n} w_i}$
 - repo への接続: 経路 PDF の正規化定数が扱いにくい提案（混合提案・学習提案・経路再利用）では SNIS/比推定量が現れうる。`defensive_mixture_is.jl` / `weight_clipping_bias_variance.jl` が重みの裾・サポートを扱うのに対し、これは「正規化をサンプルで割る」こと自体が入れる有限標本バイアス。MIS の multi-sample 正規化や resampled importance sampling でも同型の注意が要る。
 - 注意: 2 点・一様提案の toy。連続・高分散重み・自己正規化の MSE/漸近分散・diagnostic（ESS との関係は `is_ess_identity.jl`）は別。実トレーサの SNIS バイアスはクラウド Julia ランナーでのみ測定可能で未実施。Julia `@testset` は known-$Z$ 不偏性と $n=1..5$ の exact mean/bias（有理数）を検算（Julia 実行は未実施、node で同値確認）。
 
+### アメリカン option の martingale dual 上界 (Rogers/Haugh–Kogan) exact core
+
+`julia --startup-file=no experiments/american_martingale_dual.jl`。`optimal_stopping_american.jl` の primal DP (Snell 包絡、下からの最適停止値) に対して、双対側の上界を exact に検算する。任意のマルチンゲール $M$ ($M_0=0$) について
+
+$V_0 \\le \\inf_{M:\,martingale} \\mathbb E\\!\\left[\\max_{t=0,..,T}\\left(\\beta^t g(S_t)-M_t\\right)\\right],$
+
+Snell 包絡の Doob マルチンゲールを選ぶとギャップ 0 でタイト。
+
+- 同じモデル: $S_0=0, K=2$ put, $\\pm1$, $p=0.5, \\beta=0.9, T=2$。primal $V_0=2$（down ノードで継続、up で行使）。
+- Doob マルチンゲール（$M_{t}-M_{t-1}=\\beta^t V_t-\\mathbb E[\\beta^t V_t\\mid\\mathcal F_{t-1}]$）は $M_1(u)=-9/10, M_1(d)=9/10, M_2=(-171/100,-9/100,9/100,171/100)$。各パスの pathwise max がちょうど $2$ になり、上界 $=2=V_0$（ギャップ 0）。
+- ゼロ・マルチンゲールは上界 $497/200=2.485>V_0$（pathwise max payoff の期待）。別のマルチンゲールでも $211/100=2.11>V_0$ と上に緩むが、いずれも $V_0$ 以上（双対の安全側）。
+- repo への接続: early-exit/RR を「いつ止めるか」の制御として見ると、primal は停止則の下界/実行値、dual は「将来情報のペナルティ（マルチンゲール）」で上界を与える。`rr_martingale_invariance.jl` が RR 補償の不偏性（マルチンゲール性）を与えたのに対し、ここは停止判断の最適性ギャップを両側から挟む金融の道具。パストレの adaptive RR/early termination の品質証明には、primal 実行値と dual 上界の両方が要る。
+- 注意: 2 ステップ離散 toy・完全情報。連続時間/高次元（LSMC の dual）ではマルチンゲール近似誤差が支配的。実トレーサ停止則への適用はクラウド Julia ランナーでのみ測定可能で未実施。Julia `@testset` はマルチンゲール条件・Doob 増分・4 パス pathwise max・3 つの上界（tight/loose）を Rational 検算（Julia 実行は未実施、node で同値確認）。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
