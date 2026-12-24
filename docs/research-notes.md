@@ -4774,6 +4774,17 @@ Snell 包絡の Doob マルチンゲールを選ぶとギャップ 0 でタイ�
 - repo への接続: early-exit/RR を「いつ止めるか」の制御として見ると、primal は停止則の下界/実行値、dual は「将来情報のペナルティ（マルチンゲール）」で上界を与える。`rr_martingale_invariance.jl` が RR 補償の不偏性（マルチンゲール性）を与えたのに対し、ここは停止判断の最適性ギャップを両側から挟む金融の道具。パストレの adaptive RR/early termination の品質証明には、primal 実行値と dual 上界の両方が要る。
 - 注意: 2 ステップ離散 toy・完全情報。連続時間/高次元（LSMC の dual）ではマルチンゲール近似誤差が支配的。実トレーサ停止則への適用はクラウド Julia ランナーでのみ測定可能で未実施。Julia `@testset` はマルチンゲール条件・Doob 増分・4 パス pathwise max・3 つの上界（tight/loose）を Rational 検算（Julia 実行は未実施、node で同値確認）。
 
+### 層化サンプリングの分散分解と Neyman 配分 (within/between)
+
+`julia --startup-file=no experiments/stratified_variance_decomposition.jl`。`pixel_signed_stratified.jl` / `pixel_signed_*allocation*.jl` / `neyman_mlmc_allocation.jl` が個別に扱ってきた「層化で何が減り、配分で何が減るか」を、law of total variance で 1 つの exact core にまとめる。
+
+$\\operatorname{Var}(X)=\\underbrace{\\mathbb E[\\operatorname{Var}(X\\mid H)]}_{\\text{within}}+\\underbrace{\\operatorname{Var}(\\mathbb E[X\\mid H])}_{\\text{between}},\\qquad \\hat\\mu=\\sum_h w_h \\bar X_h.$ 
+
+- 2 層 toy: $H=1\\to\\{0,2\\}$ (mean 1, var 1), $H=2\\to\\{8,14\\}$ (mean 11, var 9), $w=(1/2,1/2)$。$\\mu=6, E[X^2]=66$, total $30$ = within $5$ + between $25$。
+- $n=100$ の分散: SRS $30/100=0.3$。比例配分 $n_h=n w_h$ は between を除去して $5/100=0.05$（除去量 $between/n$）。Neyman $n_h\\propto w_h\\sigma_h$ は $(25,75)$ となり $0.04=(\\sum w_h\\sigma_h)^2/n$（within も最小化）。高分散層を undersample する $(90,10)$ は $41/180>0.05$。
+- repo への接続: 正負層別（符号付き画素フィルタ）は「between（符号/領域差）」を構造的に消す設計で、`pixel_signed_*` の配分実験は Neyman 側の within 最適化。MLMC はレベルを層と見れば同型（`neyman_mlmc_allocation.jl`）。ただし実レンダラでは層内分散/コストが未知でパイロット誤差・ゼロヒット（`tail_risk_floor.jl`）が支配する。
+- 注意: 離散・既知 $w_h,\\sigma_h$ の toy。層境界の選び方・層数・コスト込み・多次元層化（Latin hypercube 等）は未検証。実トレーサでの層化利得はクラウド Julia ランナーでのみ測定可能で未実施。Julia `@testset` は分解恒等式・SRS/比例/Neyman/悪い配分を Rational 検算（Julia 実行は未実施、node で同値確認）。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
