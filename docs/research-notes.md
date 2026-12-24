@@ -4422,6 +4422,18 @@ $$\alpha^*=\frac{a}{a+b}=\frac{p_Hf_H}{p_Hf_H+p_Cf_C}.$$
 - CE/重み付き最尤更新 $\alpha_{\rm new}=\sum_{\rm H}X_i/\sum_i X_i$ は、現在の混合 $\alpha_0$ のバッチで $E[n_H(a/\alpha_0)]=Na$、$E[n_C(b/(1-\alpha_0))]=Nb$ より、期待質量比がちょうど $\alpha^*$。node 200,000 本 MC ($\alpha_0=0.5$) で $\alpha_{\rm new}=0.8997\approx0.9$ を確認。
 - 実際の 8192 セル CausticProposal と hole+caustic 混合 $\alpha=0.5$ への適応は、elite パス (大きい IS 寄与) からセル確率と混合比を CE 更新する形になる。ただし**ガラス球トレーサでの効率比・適応後の $\alpha$ はクラウド Julia ランナーでのみ測定可能**で、この環境 (Julia/Python なし) では未実施・未検証。台集合が全出口を覆い $\alpha\in(0,1)$ であること、尤度比重み、有限バッチ/elite 分位のノイズ、重み窓との併用が実装上の条件。Julia `@testset` は不偏性・分散式・$\alpha^*=9/10$ とゼロ分散・CE 期待値の exact 有理数検算 (Julia 実行は未実施、MC は node 参考)。
 
+### ギリシャ感度の exact core: pathwise 微分と LRM スコア恒等式
+
+`julia --startup-file=no experiments/greeks_pathwise_lrm.jl`。金融のギリシャ感度推定 (pathwise derivative と likelihood-ratio/スコア関数法) を、開口 NEE の解析値と離散サンプリングの両側で検証する。
+
+- 床点の開口狙い値 $I=\rho E r_h^2/(h^2+r_h^2)$ (研究ノートで検証済み) の開口半径に関する pathwise 微分は
+
+$$\frac{dI}{dr_h}=\frac{2\rho E r_h h^2}{(h^2+r_h^2)^2}.$$
+
+  $\rho=0.8,E=1,h=0.9$、$r_h=0.06,0.12,0.24$ で中心有限差分との相対誤差は $10^{-12}$ 台 (node 検証)。$r_h\to0$ で感度 0、大きな $r_h$ で飽和する幾何と整合。IOR・光源位置・ゲインへの感度も同じ pathwise/有限差分の併用で取れる。
+- 離散分布 (光源選択・ロシアンルーレット・バウンス打ち切り) には pathwise 微分が使えない。LRM はサンプルを変えず尤度比のスコアを重みにする: Bernoulli $X\sim\mathrm{Bernoulli}(p)$、$f(X)=X$ で $s(x)=x/p-(1-x)/(1-p)$ とすると、$E[X\,s(X)]=1=dE[X]/dp$、$E[s]=0$ を厳密有理数で確認 ($p=3/10$: $s(1)=10/3$, $s(0)=-10/7$)。これは「ゲイン推定 $\hat g$ の不確かさを β* 分母に入れる」既存結果と接続し、光源選択確率・ゲート確率の感度を本番パスから同時推定できる可能性がある。
+- 実トレーサでの pathwise + LRM + 有限差分の混合・分散・追加費用は**クラウド Julia ランナーでのみ測定可能**で、この環境 (Julia/Python なし) では未実施。Julia `@testset` は解析ギリシャの有限差分一致・正値性と Bernoulli LRM の exact 恒等式のみ (Julia 実行は未実施、数値は node 参考)。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
