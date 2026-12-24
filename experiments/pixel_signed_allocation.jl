@@ -53,4 +53,6 @@ function main_allocation()
         @printf("%s %d %d %.9g %.9g %.9g %.9g\n",nplus==0 ? "abs_independent" : "signed_strata",nplus,nplus==0 ? 0 : ray_budget-nplus,mean(vals),var(vals),std(bvars)/sqrt(blocks),pred)
     end
 end
-main_allocation()
+if abspath(PROGRAM_FILE)==@__FILE__
+    main_allocation()
+end
