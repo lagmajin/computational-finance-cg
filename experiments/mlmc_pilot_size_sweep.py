@@ -12,6 +12,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('reference')
     parser.add_argument('--reps', type=int, default=10000)
+    parser.add_argument('--eps', type=float, default=0.005)
     args = parser.parse_args()
     ref = np.genfromtxt(args.reference, delimiter=',', names=True)
     assert len(ref) == 41 and np.array_equal(ref['level'], np.arange(41))
@@ -22,12 +23,13 @@ def main():
     c = np.arange(1, 42, dtype=float)
     w = 0.99 ** c
     true_v = w**2 * p * (1-p)
-    eps = 0.005
+    eps = args.eps
+    assert np.isfinite(eps) and eps > 0
     rng = np.random.default_rng(29000000)
     k = np.zeros((args.reps, len(p)), dtype=np.int64)
     prev = 0
     costs = {}
-    print('reference_n', int(ref['total'][0]), 'pilots', args.reps)
+    print('reference_n', int(ref['total'][0]), 'pilots', args.reps, 'epsilon', eps)
     print('n conditional_rmse mean_cost pilot_cost bound_miss risk_exceed')
     for n in sizes:
         k += rng.binomial(n - prev, p, size=k.shape)
