@@ -19,6 +19,11 @@ function optimal_split(M)
     return best
 end
 
+function nearest_split(M)
+    r = P * sqrt(Vp) / (N * sqrt(Vm))
+    return clamp(round(Int, M * r / (1 + r)), 1, M - 1)
+end
+
 @testset "Fixed-budget positive/negative split" begin
     @test isapprox(P - N, 1.0; atol=1e-12)
     ratio = P * sqrt(Vp) / (N * sqrt(Vm))
@@ -31,6 +36,20 @@ end
     @test optimal_split(256) == 218
     @test variance(218, 256) < variance(217, 256)
     @test variance(218, 256) < variance(219, 256)
+    # 整数最適は連続最適の floor か ceil のどちらか (M = 2..1024)。
+    for M in 2:1024
+        cont = M * ratio / (1 + ratio)
+        lo = clamp(floor(Int, cont), 1, M - 1)
+        hi = clamp(ceil(Int, cont), 1, M - 1)
+        best = optimal_split(M)
+        @test best == lo || best == hi
+        @test variance(best, M) <= variance(lo, M) + 1e-15
+        @test variance(best, M) <= variance(hi, M) + 1e-15
+    end
+    # 単純な四捨五入は M = 10 などで ceil 側を選び、最適を取り逃がす。
+    @test nearest_split(10) == 9
+    @test optimal_split(10) == 8
+    @test variance(8, 10) < variance(9, 10)
     @printf("M=16: optimal %d/%d, variance %.10g\n",
             optimal_split(16), 16 - optimal_split(16),
             variance(optimal_split(16), 16))
