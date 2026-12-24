@@ -4785,6 +4785,16 @@ $\\operatorname{Var}(X)=\\underbrace{\\mathbb E[\\operatorname{Var}(X\\mid H)]}_
 - repo への接続: 正負層別（符号付き画素フィルタ）は「between（符号/領域差）」を構造的に消す設計で、`pixel_signed_*` の配分実験は Neyman 側の within 最適化。MLMC はレベルを層と見れば同型（`neyman_mlmc_allocation.jl`）。ただし実レンダラでは層内分散/コストが未知でパイロット誤差・ゼロヒット（`tail_risk_floor.jl`）が支配する。
 - 注意: 離散・既知 $w_h,\\sigma_h$ の toy。層境界の選び方・層数・コスト込み・多次元層化（Latin hypercube 等）は未検証。実トレーサでの層化利得はクラウド Julia ランナーでのみ測定可能で未実施。Julia `@testset` は分解恒等式・SRS/比例/Neyman/悪い配分を Rational 検算（Julia 実行は未実施、node で同値確認）。
 
+### 二段パイロット Neyman 配分の誤配分コスト（零分散見落とし）
+
+`julia --startup-file=no experiments/pilot_misallocation_cost.jl`。`neyman_mlmc_allocation.jl` / `stratified_variance_decomposition.jl` の「既知 $\\sigma_h$ なら Neyman が最適」に対し、small-$n$ pilot から $\\hat\\sigma_h$ を plug-in したときの配分損失を exact に測る（推定精度ではなく意思決定損失）。
+
+- toy: 2 層 $w=(1/2,1/2)$、真の分散 $1,4$（$\\sigma=1,2$）、残り $R=16$ 本。oracle Neyman $(5,11)$ で分散 $31/220=0.141$、比例 $(8,8)$ で $5/32=0.156$。
+- $k=2$ pilot（ddof=1）で層分散推定が $\\{0,2\\},\\{0,8\\}$ を各 $1/2$ で取る 4 ケース（等確率）: 配分 $(8,8),(1,15),(15,1),(5,11)$、リスク $5/32,19/60,61/60,31/220$。plugin Neyman の期待分散は $8609/21120=0.408$（oracle の約 $2.89$ 倍）で、比例より悪い。原因は「零分散に見えた層を餓死させる」誤配分（真の高分散層 $B$ を 1 本にするケースが $61/60$）。
+- 縮退への防御として $\\hat\\sigma\\leftarrow (1-\\lambda)\\hat\\sigma+\\lambda\\cdot pooled$ を入れると、$\\lambda=1$ で比例 $5/32$、$\\lambda=0.5$ で $0.180$（plugin より改善するがこの toy では比例未満にはならない）。
+- repo への接続: `pixel_signed_pilot_allocation.jl` の「小 pilot は極端配分」・`mlmc_pilot_zeros` のゼロヒット見落とし・`tail_risk_floor.jl` の floor/CP 上限と同じ失敗モードを、配分目的関数の期待損失として閉じる。パイロットは分散推定そのものより「誤配分の裾」を支配する。
+- 注意: 2 点・離散・既知真分散の toy。連続分布・コスト不確実・逐次配分（探索/活用）・実トレーサの pilot 比率最適化はクラウド Julia ランナーでのみ測定可能で未実施。Julia `@testset` は oracle/比例/plugin 4 ケース・期待損失 $8609/21120$・shrink 効果を Rational 検算（Julia 実行は未実施、node で同値確認）。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
