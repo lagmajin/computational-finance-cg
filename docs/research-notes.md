@@ -4504,6 +4504,18 @@ $$(1-q)\cdot 0+q\cdot\frac{w}{q}=w.$$
 - 金融オプションの早期行使 (アメリカン) では行使/停止の決定が任意停止定理の対象。RR は「打ち切ってよいか」を $q$ の抽選と補償でマルチンゲールのまま行う対応物で、R2 の最適停止/LSMC 的な継続価値による $q^*$ 選択と、不偏性の保存は別レイヤーの話として整理できる。
 - 注意: これは不偏性 (平均保存) の証明であって効率改善ではない。補償付き RR は R2 の exact 結果どおり Var×Cost を改善せず ($q=1$ が積を最小化)、物理吸収モデルのエネルギー RR と分裂窓は別機構。分裂は粒子数を増やすため系統ごとのマルチンゲール保存として別途扱う。Julia `@testset` は 1 ステップ条件付き平均・$q^d(w_0/q^d)=w_0$・可変 $\prod q_i\prod(1/q_i)=w_0$ の厳密有理数検算 (Julia 実行は未実施、MC は node 参考)。
 
+### 測度変化と Radon–Nikodym 微分: IS/Esscher/RR の統一的基礎
+
+`julia --startup-file=no experiments/rn_derivative_is.jl`。金融工学の核心であるリスク中立測度・測度変化 (Radon–Nikodym 微分) が、これまでの IS・Esscher 傾斜・RR 補償を単一の恒等式で繋ぐことを exact 検算する。離散 outcome $k$ で実測度 $p$、サンプリング測度 $q>0$ のとき、IS 重み $p_k/q_k$ は RN 微分 $dP/dQ$ そのもの。
+
+- $E_Q[dP/dQ]=\sum q_k(p_k/q_k)=\sum p_k=1$、IS 不偏性 $E_Q[(dP/dQ)f]=E_P[f]$ を確認。二次モーメントは
+
+$$\operatorname{Var}_Q\!\left(\frac{dP}{dQ}\right)=E_Q\!\left[\left(\frac{dP}{dQ}\right)^2\right]-1=\chi^2(P\|Q)=\sum_k\frac{(p_k-q_k)^2}{q_k}.$$
+
+- 有理数例 $p=(1/2,1/4,1/4)$、$q=(1/3,1/3,1/3)$、$f=(1,2,3)$: RN 微分 $(3/2,3/4,3/4)$、$E_Q[W]=1$、$E_Q[W^2]=9/8$、$\chi^2=1/8$、IS 平均 $\sum qWf=\sum pf=7/4$ を厳密確認。$q=p$ なら微分は全 outcome で 1、$\chi^2=0$。
+- 統一的解釈: Esscher/指数傾斜 (`esscher_tilt_is.jl`) は指数族の RN 微分でリスク中立測度へ移す変換、CE/最適混合 $q^*\propto p_kf_k$ は $f$ 重み付き測度への変換で RN 微分を定数化 (ゼロ分散)、RR の $1/q$ 補償は打ち切り抽選を含む拡張測度でマルチンゲール (`rr_martingale_invariance.jl`)。ESS/Kish と χ² はどちらも RN 微分の二次モーメントによる重み集中指標。金融のデリバティブ価格付けが測度変化と RN 微分で成り立つのと同じ数学が、レンダリングの分散低減の基礎になる。
+- 注意: 離散・有限 outcome の exact 検算。連続・多モードなガラス球/コースティクスでは RN 微分 (IS 重み) の裾が重くなり、Esscher の単一傾斜や離散混合では完全な定数化はできず、重み窓・ESS floor・複数混合が要る。実トレーサ効率はクラウド Julia でのみ測定可能で未実施。Julia `@testset` は RN 平均 1・IS 平均 7/4・$9/8-1=1/8=\chi^2$ の厳密有理数検算 (Julia 実行は未実施、node でも同値を確認)。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
