@@ -4444,6 +4444,17 @@ $$\operatorname{Var}(B_b\mid B_a,B_c)=\frac{(b-a)(c-b)}{c-a}.$$
 - これは既存の `sobol_haar.py` / `sobol_barrier.py` / `curved_*.py` の実測 (Haar/橋順序が時間順の RMSE 比 0.42-0.70、線形汎関数では分散の 95% が 2-3 座標) の構造的理由。MLMC の隣接バウンス/角度レベル間で同じ Sobol 点と橋増分を共有すれば、レベル差分 $\Delta_l$ が低実効次元・滑らかになり QMC 収束が良くなる、という MLQMC 結合の動機になる。
 - **未実施 (クラウド Python/NumPy/SciPy)**: レベル結合 MLQMC の RMSE・総コストを MC・時間順 Sobol・Haar 順 Sobol と同じ経路数で比較する本番測定。この Windows 環境には Python/Julia がなく、既存 Python 実験の実行と新規 MLQMC 結合スクリプトの検証はできない。Julia `@testset` は橋分散式・dyadic 階層・端点の exact 有理数検算のみ (Julia 実行は未実施)。
 
+### 多出口・多セル適応 IS: K 出口への一般化とゼロ分散混合
+
+`julia --startup-file=no experiments/ce_multiexit_mixture.jl`。2 出口 core (`ce_mixture_update.jl`) を、実際の CausticProposal (8192 セル) に対応する $K$ 出口混合へ一般化する。出口 $k$ の事前確率 $p_k$、寄与 $f_k$、$a_k=p_kf_k$、$\mu=\sum_k a_k$、混合 $q_k>0,\sum q_k=1$。決定論的出口 $k$ の IS 推定量は $a_k/q_k$。
+
+- 平均は全 $q$ で $\mu$ に不偏。分散 $\sum_k a_k^2/q_k-\mu^2$ をラグランジュ最小化すると $q_k^*\propto a_k$、すなわち
+
+$$q_k^*=\frac{a_k}{\sum_j a_j}.$$
+
+- この混合では全出口の IS 重み $a_k/q_k^*=\mu$ にそろい**分散 0**。3 出口 $a=(0.9,0.05,0.05),\mu=1$ の node 検証: 一様混合の分散 1.445 (=289/200)、$q^*=(0.9,0.05,0.05)$ で 0、全重み 1.000。$\alpha=0.98$ の過集中混合は小出口を飢餓させ重みが爆発し分散 0.327 (ゼロではない)。CE 質量更新 $q_{{\rm new},k}=\sum_{i\in k}X_i/\sum_iX_i$ の 400,000 本 MC 平均は $(0.9004,0.0498,0.0498)$ で $q^*$ に一致。
+- 実装への接続: 8192 セル提案では $a_k$ を elite パスの IS 寄与質量でオンライン推定し、$q_k$ を CE 更新する。全セルを $q_k>0$ に保つ (台集合被覆) ための floor と、重み窓・ロシアンルーレットとの併用が必要。ガラス球トレーサでの効率比・適応後セル分布はクラウド Julia ランナーでのみ測定可能で未実施。Julia `@testset` は不偏性・一様分散 289/200・$q^*$ ゼロ分散・CE 期待質量の exact 有理数検算 (Julia 実行は未実施、MC は node 参考)。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
