@@ -39,6 +39,29 @@ function fit(x, target)
     [1-sum(tail); tail]
 end
 
+# Spend exactly five extra samples. Choose the split on training data only.
+function fixed_budget(train, test, mu, gain)
+    target = mean(view(train, :, 1))
+    candidates = map(0:5) do nt
+        a = columns(train, nt, gain)
+        w = fit(a, target)
+        @assert size(a, 2) == 1 + (5 - nt) + (nt > 0)
+        @assert isapprox(sum(w), 1)
+        (risk=mean(abs2, a * w .- target), weights=w)
+    end
+    idx = argmin([c.risk for c in candidates])
+    losses = map(0:5) do nt
+        y = columns(test, nt, gain) * candidates[nt + 1].weights
+        mean(abs2, y .- mu)
+    end
+    @assert all(isfinite, losses)
+    @printf("budget=5 gain=%.2f selected=%d MSE[0:5]", gain, idx - 1)
+    for loss in losses
+        @printf(" %.8g", loss)
+    end
+    println()
+end
+
 function experiment(n, seed; x=0.6)
     base = GlassScene(; center=(0.2, 0.3, 0.2))
     train = paths(base, x, n, seed)
@@ -87,8 +110,10 @@ function experiment(n, seed; x=0.6)
                 bstars[gain], nt, ecs[(gain, nt)],
                 min(ecs[(gain, 0)], ecs[(gain, 5)]))
     end
-    @printf("連続 β* ブレンド:\n")
+    # Both endpoints together consume ten extra samples.
+    @printf("連続 β* ブレンド (追加10本):\n")
     for gain in sort(collect(keys(bstars)))
+        fixed_budget(train, test, mu, gain)
         bl = (1 - bstars[gain]) .* ec_vecs[(gain, 0)] .+
              bstars[gain] .* ec_vecs[(gain, 5)]
         @printf("  gain=%.2f β*=%.3f: ブレンド %.6g (nt=0 %.6g, nt=5 %.6g)\n", gain,
@@ -96,7 +121,9 @@ function experiment(n, seed; x=0.6)
     end
 end
 
-println("history_gain nt cov_MSE risk_MSE cov_bias risk_bias normalized_cov_MSE")
-for seed in (201, 301, 401)
-    experiment(isempty(ARGS) ? 100_000 : parse(Int, only(ARGS)), seed)
+if abspath(PROGRAM_FILE) == @__FILE__
+    println("history_gain nt cov_MSE risk_MSE cov_bias risk_bias normalized_cov_MSE")
+    for seed in (length(ARGS) > 1 ? parse.(Int, ARGS[2:end]) : [201, 301, 401])
+        experiment(isempty(ARGS) ? 100_000 : parse(Int, ARGS[1]), seed)
+    end
 end
