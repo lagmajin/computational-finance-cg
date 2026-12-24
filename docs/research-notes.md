@@ -4619,6 +4619,15 @@ $$E[U]=-e^{-A\mu+\frac12 A^2\sigma^2},\qquad CE=\mu-\frac12 A\sigma^2,\qquad \pi
 - repo の経験との接続: 対偶/ゲート/共有履歴の $\rho$ は小・中規模サンプルで符号が揺れ ($x_0=0.2$ で -0.29 が n=500k で +0.005 に消えた例)、Fisher CI でも弱い相関・n=50 では 0 と正を区別できない。ガウス前提の Fisher 区間は**基準ベンチマーク**であり、有界スパイク/コースティクスの重い裾では被覆が崩れるため、絶対区間には既存のサブサンプリング CI (`subsampling_ci.jl`、ブロック s を n に比例・点推定包含を確認) が頑健側、相対ランキングには Hill/MoM という使い分けと整合する。
 - 注意: Fisher z は 2 変量正規・独立標本の近似で、従属する履歴/ゲート/対偶ペアでは有効 n が design effect $1+(N-1)\rho$ で減る (`correlated_design_effect.jl`)。実トレーサの $\rho$ CI・被覆の実測はクラウド Julia ランナーでのみ可能で未実施。Julia `@testset` は変換恒等・SE・CI 端点・n での狭まりを Float64 検算 (Julia 実行は未実施、MC は node 参考)。
 
+### Spearman 順位相関とコピュラ依存: 分位対偶の依存尺度
+
+`julia --startup-file=no experiments/spearman_rank_copula.jl`。金融のコピュラ/ランク依存リスクの基本である Spearman 順位相関を、repo の分位/逆 CDF 対偶 (`quantile_pairing.jl`, `symmetry_pairs.jl`) に対応させる。同順位なしで $\rho_S=1-6\sum d_i^2/[n(n^2-1)]$、$d_i=i-Y_i$。
+
+- $n=3$ の全 6 順列を node enumeration: comonotonic (同順位) で $\rho_S=1$、countermonotonic (逆順位) で $-1$、全順列平均は 0 ($n=4$, 24 順列でも ±1・平均 ~0)。中間順列 $Y=(2,3,1)$ は $d=(-1,-1,2)$、$\sum d^2=6$、$\rho_S=-1/2$ を厳密確認。
+- 対偶/ランクペアの効率 $1/(1+\rho)$ は、完全反対単調 $\rho_S=-1$ でゼロ分散・無限大、完全単調 $\rho_S=1$ で $1/2$ (2 倍損)。分位 (輝度順位) で両端を組む逆 CDF 対偶は、理想的には countermonotonic 依存を作り、金融コピュラの comonotonic/countermonotonic 依存と同じ構造になる。
+- repo の経験的限界との接続: `quantile_pairing` 実験では $r(x)$ が画素内で平坦だとパイロット順位ノイズがペアを近傍に写像し (恒等ペア化)、分位対偶が鏡映を下回った。$\rho_S=-1$ の厳密な上限は真の単調・強い信号と完全な countermonotonic 対応がある場合だけで、弱い輝度コントラスト・推定順位では達成されない。これは Pearson $\rho$ の小標本不安定 (`fisher_z_correlation_ci.jl`) とは別に、順位ベースでも信号強度とパイロット費用が必要なことを示す。
+- 注意: 同順位なし・完全順位の厳密 core。実データの同順位・結合・多次元コピュラ、実トレーサの分位対偶効率はクラウド Julia ランナーでのみ測定可能で未実施。Julia `@testset` は $1,-1,-1/2$ と効率端点の厳密有理数/Float 検算 (Julia 実行は未実施、全順列平均は node 確認)。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
