@@ -4795,6 +4795,16 @@ $\\operatorname{Var}(X)=\\underbrace{\\mathbb E[\\operatorname{Var}(X\\mid H)]}_
 - repo への接続: `pixel_signed_pilot_allocation.jl` の「小 pilot は極端配分」・`mlmc_pilot_zeros` のゼロヒット見落とし・`tail_risk_floor.jl` の floor/CP 上限と同じ失敗モードを、配分目的関数の期待損失として閉じる。パイロットは分散推定そのものより「誤配分の裾」を支配する。
 - 注意: 2 点・離散・既知真分散の toy。連続分布・コスト不確実・逐次配分（探索/活用）・実トレーサの pilot 比率最適化はクラウド Julia ランナーでのみ測定可能で未実施。Julia `@testset` は oracle/比例/plugin 4 ケース・期待損失 $8609/21120$・shrink 効果を Rational 検算（Julia 実行は未実施、node で同値確認）。
 
+### 有界 MC の標本複雑度: Hoeffding vs 分散認識 bound（希少ヒット）
+
+`julia --startup-file=no experiments/hoeffding_sample_complexity.jl`。`tail_risk_floor.jl`（miss 確率）や `mlmc_pilot_zeros`（零ヒット判定）を「何本で誤差 $\\le\\epsilon$ を保証できるか」の非漸近 concentration に置く。範囲 $[0,1]$ の平均に対し Hoeffding（片側）$\\Pr(\\bar X-\\mu\\ge\\epsilon)\\le e^{-2n\\epsilon^2}$、分散既知なら Cantelli $\\Pr\\le \\sigma_{\\bar X}^2/(\\sigma_{\\bar X}^2+\\epsilon^2)$・Chebyshev $\\Pr\\le \\sigma_{\\bar X}^2/\\epsilon^2$。
+
+- balanced: $p=0.5,n=10,\\epsilon=0.3$ で exact tail $P(\\bar X\\ge0.8)=7/128=0.05469$。Hoeffding one-sided $0.16530$、Cantelli $5/23=0.21739$、Chebyshev $5/18=0.27778$（全て妥当な上界、ここでは Hoeffding が最もタイト）。
+- rare-hit（pilot/ゼロヒット領域）: $p=0.01,n=200,\\epsilon=0.04$ で exact $4.01\\times10^{-5}$。分散 $p(1-p)/n$ が小さいため Cantelli $99/3299=0.03001$、Chebyshev $99/3200=0.03094$ に対し Hoeffding は $0.52729$ と桁で緩い（range のみで分散を使わない）。
+- 標本複雑度: $\\epsilon=0.1,\\delta=0.05$ で Hoeffding one-sided $n\\ge150$、two-sided $n\\ge185$（$\\log(1/\\delta)/(2\\epsilon^2)$, $\\log(2/\\delta)/(2\\epsilon^2)$）。
+- repo への接続: range 既知の有界寄与（開口ヒット indicator、RR 補償済み重みの上限がある場合）では Hoeffding が分布不明でも安全。希少イベントでは分散/CP（`tail_risk_floor.jl`）の方が情報効率が良いが、分散自体が未知で pilot 誤配分（`pilot_misallocation_cost.jl`）のリスクがある。`subsampling_ci.jl` の経験的 CI と「保証付きだが保守的」な concentration の役割分担になる。
+- 注意: iid・有界・固定 $n$ の古典 bound。重い裾/無界寄与（ガラスの稀なコースティクス）にはそのまま使えず、クリップ+バイアス（`weight_clipping_bias_variance.jl`）や median-of-means 等が要る。実トレーサ誤差保証はクラウド Julia ランナーでのみ検証可能で未実施。Julia `@testset` は exact 二項尾・Hoeffding/Cantelli/Chebyshev の大小・標本複雑度を検算（Julia 実行は未実施、node で同値確認）。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
