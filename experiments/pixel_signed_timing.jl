@@ -51,4 +51,6 @@ function main_timing()
         @printf("paired_%d time_diff_us=%.9g time_se=%.9g mean_diff=%.9g mean_se=%.9g\n",j,mean(dt),std(dt)/sqrt(blocks),mean(dm),std(dm)/sqrt(blocks))
     end
 end
-main_timing()
+if abspath(PROGRAM_FILE)==@__FILE__
+    main_timing()
+end
