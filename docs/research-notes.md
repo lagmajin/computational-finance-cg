@@ -4736,6 +4736,17 @@ $\hat I=\sum_{t=1}^{K}\frac{1}{n_t}\sum_{k=1}^{n_t}\frac{w_t(X_{t,k}) f(X_{t,k})
 - repo への接続: `weight_window.jl` の重み窓・RR/分裂は実装側の分散制御で、ここでのクリップは「上限で切る」だけの単純版。防御的混合 (`defensive_mixture_is.jl`) が提案側で重み上限 $1/(1-\alpha)$ を保証して不偏を保つのに対し、クリップは推定量側で上限を強制して不偏を捨てる。どちらも tail-risk を抑えるが、保証する量 (不偏性 vs 有界重み) が違う。
 - 注意: 離散・固定 $c$ の toy。実トレーサの寄与は非負連続で、最適クリップは未知分布依存 (推定が必要)。self-normalized clipping・経路単位の重み窓・実画素 MSE はクラウド Julia ランナーでのみ測定可能で未実施。Julia `@testset` は重み・不偏/偏り・分散・MSE・最適 $c=1$ を Rational 検算 (Julia 実行は未実施、node で同値確認)。
 
+### 線形コントロール variate: 既知平均による不偏分散低減
+
+`julia --startup-file=no experiments/control_variate_linear.jl`。金融の MC 価格推定で定番の control variate を、既知平均の補助変数として exact に検算する。$Z=Y-\beta(C-\mu_C)$, $\mu_C=E[C]$ 既知。
+
+$E[Z]=E[Y],\qquad \beta^*=\frac{\operatorname{Cov}(Y,C)}{\operatorname{Var}(C)},\qquad \operatorname{Var}(Z^*)=\operatorname{Var}(Y)(1-\rho^2).$
+
+- 離散 population 例: $Y=(1,2,3,4), C=(1,1,3,3), \mu_C=2, \mu_Y=5/2$。$\operatorname{Var}(Y)=5/4, \operatorname{Var}(C)=1, \operatorname{Cov}=1, \rho^2=4/5, \beta^*=1$。
+- 不偏性: $\beta=0,1/2,1,2,-1$ の全てで平均 $5/2$。分散は $\beta=0$ で $5/4$、最適 $\beta^*=1$ で $1/4$ (80% 減)、過補正 $\beta=2$ で $5/4$ に戻り、符号反転 $\beta=-1$ で $17/4$ に悪化。二次式 $\operatorname{Var}(Y)-2\beta\operatorname{Cov}+\beta^2\operatorname{Var}(C)$ と一致。
+- repo への接続: `hedge_ratio_basis_risk.jl` の最小分散ヘッジ比 $h^*=c/b$・基底リスク $a(1-\rho^2)$ と同じ最小二乗代数だが、目的は「ヘッジ後の残差」ではなく「既知平均の補助量で推定分散を落とす」こと。コースティクス/可視性推定で、安い近似レンダラ・低解像度・解析的開口寄与など $E[C]$ が分かる量を $C$ に置けると、相関が高い限り不偏のまま分散を削れる。CRN ペア（差）や対偶（符号反転）とは独立に効く。
+- 注意: $\mu_C$ が既知であること、$\beta$ 推定誤差/サンプル共分散のばらつきはこの toy では無視。実トレーサでの $C$ 選定（可視性 proxy、単一散乱近似など）・相関・コスト差はクラウド Julia ランナーでのみ測定可能で未実施。Julia `@testset` は平均/分散/共分散/最適 $\beta^*$・不偏性・分散式を Rational 検算（Julia 実行は未実施、node で同値確認）。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
