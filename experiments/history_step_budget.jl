@@ -121,7 +121,9 @@ function experiment(n, seed; x=0.6)
     end
 end
 
-println("history_gain nt cov_MSE risk_MSE cov_bias risk_bias normalized_cov_MSE")
-for seed in (length(ARGS) > 1 ? parse.(Int, ARGS[2:end]) : [201, 301, 401])
-    experiment(isempty(ARGS) ? 100_000 : parse(Int, ARGS[1]), seed)
+if abspath(PROGRAM_FILE) == @__FILE__
+    println("history_gain nt cov_MSE risk_MSE cov_bias risk_bias normalized_cov_MSE")
+    for seed in (length(ARGS) > 1 ? parse.(Int, ARGS[2:end]) : [201, 301, 401])
+        experiment(isempty(ARGS) ? 100_000 : parse(Int, ARGS[1]), seed)
+    end
 end
