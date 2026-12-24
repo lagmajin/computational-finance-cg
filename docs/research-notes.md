@@ -4726,6 +4726,16 @@ $\hat I=\sum_{t=1}^{K}\frac{1}{n_t}\sum_{k=1}^{n_t}\frac{w_t(X_{t,k}) f(X_{t,k})
 - repo への接続: コースティクス指向提案・開口 direct・BSDF 一様など複数サンプラを併用する実レンダラ設定 (Veach 双方向/next-event estimation の典型) にそのまま対応する。`ce_mixture_update.jl`/`ce_multiexit_mixture.jl` の混合重み最適化は MIS の one-sample 混合版で、balance heuristic は「サンプル数に比例する自動重み」。ただし実コスト・相関・可視性で最適重みはずれる。
 - 注意: 離散・既知密度・独立サンプルの toy。power heuristic ($\beta>1$)・one-sample MIS の分散・連続 BSDF/光源密度・経路空間の実測はクラウド Julia ランナーでのみ可能で未実施。Julia `@testset` は単体/混合分散、不偏性、balance 分散 $125/18$、単純平均優位、サポート欠落被覆 $8/3$ を Rational 検算 (Julia 実行は未実施、node で同値確認)。
 
+### IS 重みクリッピングのバイアス-分散-MSE トレードオフ
+
+`julia --startup-file=no experiments/weight_clipping_bias_variance.jl`。金融の重み制限・損失クリップと同型の、IS 重み $w=p/q$ の hard clipping $Z_c=\min(w,c)f$ を離散 exact に検算する。$c\downarrow$ で分散は下がるが $\mathbb E_q[Z_c]\neq \mu$ となり系統誤差が入る。実レンダラの weight window / firefly clamp が「分散は減るがバイアスが入る」理由の最小モデル。
+
+- 例: $p$ 一様 4 点, $f\equiv1, \mu=1$, 悪い提案 $q=(1/10,1/10,1/10,7/10)$。重み $W=(5/2,5/2,5/2,5/14)$。非クリップは不偏だが $\operatorname{Var}=27/28\approx0.964$ (重い裾)。
+- $c=1$ (3 つの重い重みを切る): 平均 $11/20$、偏り $-9/20$、分散 $243/2800\approx0.0868$、MSE $81/280\approx0.289$ = 非クリップ MSE の $3/10$。分散は $1/11$ 未満に落ちるが不偏性は壊れる。
+- $c=5/14$ (最小重みまで): 定数推定量となり分散 $0$、偏り $-9/14$、MSE $81/196$ (=bias$^2$)。この区間の連続緩和では MSE は $0.3c^2-0.6c+33/56$ で $c=1$ が最小。
+- repo への接続: `weight_window.jl` の重み窓・RR/分裂は実装側の分散制御で、ここでのクリップは「上限で切る」だけの単純版。防御的混合 (`defensive_mixture_is.jl`) が提案側で重み上限 $1/(1-\alpha)$ を保証して不偏を保つのに対し、クリップは推定量側で上限を強制して不偏を捨てる。どちらも tail-risk を抑えるが、保証する量 (不偏性 vs 有界重み) が違う。
+- 注意: 離散・固定 $c$ の toy。実トレーサの寄与は非負連続で、最適クリップは未知分布依存 (推定が必要)。self-normalized clipping・経路単位の重み窓・実画素 MSE はクラウド Julia ランナーでのみ測定可能で未実施。Julia `@testset` は重み・不偏/偏り・分散・MSE・最適 $c=1$ を Rational 検算 (Julia 実行は未実施、node で同値確認)。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
