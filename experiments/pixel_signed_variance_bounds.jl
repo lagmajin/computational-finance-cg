@@ -51,4 +51,6 @@ function main_bounds()
         end
     end
 end
-main_bounds()
+if abspath(PROGRAM_FILE)==@__FILE__
+    main_bounds()
+end
