@@ -4692,6 +4692,16 @@ $$W(u,v)=\max(u+v-1,0)\ \le\ C(u,v)\ \le\ M(u,v)=\min(u,v),$$
 - repo の依存結果との接続: 完全反対単調 $W$ は分位/鏡映対偶が目指す負依存で、Spearman $-1$・対偶効率 $1/(1+\rho)=\infty$ (ゼロ分散) の関数・コピュラ版 (`spearman_rank_copula.jl`, `symmetry_pairs.jl`)。共有ゲート・共通ショック $w$・正の光源ゲイン相関は $M$ 側の正依存で、ゲート共有がスライス平均の分散を $+34\%$ 増やしゲート別々が良かった結果や、一括補正が高相関で勝つが推定ゲインでは成分別/事前値が要る境界と同じ方向。ガウス・コピュラの Pearson–Spearman arcsin 対応 (`gaussian_copula_spearman.jl`) は $M/\Pi$ 構造のガウス依存での特殊化。
 - 注意: 2 変量・静的な依存境界。多次元・動的・条件付き依存や実トレーサのゲート/光源/履歴の同時分布はこの単純な境界に収まらない。金融のガウス・コピュラは CDO 相関の誤指定でも知られ、$M/W/\Pi$ は依存の範囲と極端な場合を与える教材的 core。実トレーサの依存・対偶効率はクラウド Julia ランナーでのみ測定可能で未実施。Julia `@testset` は 6 点の $W\le\Pi\le M$・厳密値・$M(u,u)/W(u,1-u)$ を Rational 検算 (Julia 実行は未実施、node で同値確認)。
 
+### CRN ペア比較の差分散: 対偶「平均」と符号が反転する依存
+
+`julia --startup-file=no experiments/crn_paired_difference.jl`。repo で頻出する共通乱数 (CRN) ペア比較 (`paired_history_gain.jl` など、同じ乱数で 2 手法 A/B を走らせ差を測る) の分散恒等式を、対偶平均と並べて exact に整理する。$\operatorname{Var}(A)=\operatorname{Var}(B)=v$, $\operatorname{Cov}(A,B)=\rho v$ とすると
+
+$$\operatorname{Var}\!\left(\frac{1}{n}\sum_{i=1}^{n}(A_i-B_i)\right)=\frac{2v}{n}(1-\rho),\qquad \operatorname{Var}\!\left(\frac{A+B}{2}\right)=\frac{v}{2}(1+\rho).$$
+
+- 厳密有理数/ node 検証: $\rho=1/2,n=10,v=1$ で共有 CRN 差分散 $1/10$、独立 $1/5$、比 $1-\rho=1/2$ (2 倍効率)。$\rho=0$ で利得なし、$\rho<0$ では共有が差分散を悪化させる、$\rho=+1$ で差は決定的 (分散 0)。対偶平均は逆で $\rho=-1$ でゼロ分散、$\rho=+1$ で $v$ (最悪)。
+- repo への接続: 推定目標で「有用な相関の符号」が反転する。手法差の比較 (CRN ペア) は正相関 $\rho\to+1$ が効くが、1 点推定の平均 (対偶/ミラー) は負相関 $\rho\to-1$ が効く。ゲート共有がスライス平均の分散を $+34\%$ 増やした結果は正相関が平均側を悪化させる同じ式の現れで、対偶効率 $1/(1+\rho)$ (`antithetic`, `symmetry_pairs`, `spearman_rank_copula`) と CRN 効率 $1/(1-\rho)$ が鏡像関係になる。
+- 注意: 等分散・線形差・同一コストの toy 恒等式。実際のパストレーサでは分散・コストが非対称で、同一シードでも分岐により $\rho$ が崩れる。CRN の実効 $\rho$ と差分散改善はクラウド Julia ランナーでのみ測定可能で未実施。Julia `@testset` は $\rho=1/2,0,-1/2,1$ と平均側の逆転を Rational 検算 (Julia 実行は未実施、node で同値確認)。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
