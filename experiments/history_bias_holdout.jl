@@ -32,6 +32,8 @@ function trial(x, seed; n=100_000, nref=1_000_000)
         @printf("x=%.1f seed=%d gain=%.1f method=%s nt=%d reference=%.9g bias=%.9g mse=%.9g\n", x, seed, gain, method, m.nt, mu, mean(y)-mu, mean(abs2,y .- mu))
     end
 end
-for x in (0.4,0.6,0.8), seed in 9101:100:10001
-    trial(x,seed)
+if abspath(PROGRAM_FILE) == @__FILE__
+    for x in (0.4,0.6,0.8), seed in 9101:100:10001
+        trial(x,seed)
+    end
 end
