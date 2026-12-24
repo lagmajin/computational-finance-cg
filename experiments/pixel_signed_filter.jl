@@ -51,4 +51,6 @@ function main()
     end
     @printf("mean_difference_mirror_minus_independent=%.9g block_se=%.9g\n",mean(diffs),std(diffs)/sqrt(blocks))
 end
-main()
+if abspath(PROGRAM_FILE)==@__FILE__
+    main()
+end
