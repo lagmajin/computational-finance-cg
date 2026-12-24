@@ -4547,6 +4547,16 @@ $$P(\text{+a が先})=\frac{b}{a+b},\qquad E[\text{吸収までのステップ�
 - レンダラへの接続: ロシアンルーレット/打ち切りは「どの深さで生存/停止するか」の有限境界問題で、RR 補償がフェアゲーム (マルチンゲール、`rr_martingale_invariance.jl`) を保つ一方、ギャンブラーの破産は**到達確率と期待停止時間**という別の量 (クレジットのデフォルト/バリア到達と同じ) を与える。連続版はブラウン橋の条件付き非越境確率 $1-e^{-2(h-a)(h-b)/\Delta t}$ と反射原理 (`linear_boundary.py` の $\Phi(a+b)-e^{-2ab}\Phi(b-a)$) で、離散 ±1 の厳密結果はその低次元・検算用の基礎になる。
 - 注意: 箱型/ガラス球トレーサの脱出は幾何級数的な反射生存 $s^d$ であり ±1 ランダムウォークではない。これは定理と離散テンプレートの提供で、実トレーサの RR 深さ・バリア効率の実測はクラウド Julia/Python ランナーでのみ可能で未実施。Julia `@testset` は $3/5$・$6$・$1/4$・$3$・対称 $1/2,N^2$ の厳密有理数検算 (Julia 実行は未実施、MC は node 参考)。
 
+### 相関サンプル平均の design effect と有効試行数 (対偶・共有履歴の統一)
+
+`julia --startup-file=no experiments/correlated_design_effect.jl`。金融のバスケット/クラスタ相関で標準的な design effect を、repo の対偶・ゲート希釈・共有履歴・Kish neff の結果に統一する。$N$ 個の交換可能な標本 $X_i$、周辺分散 $v$、共通ペア相関 $\rho$ ($\operatorname{Cov}=c=\rho v$) のとき、
+
+$$\operatorname{Var}(\bar X)=\frac{v}{N}\bigl[1+(N-1)\rho\bigr],\qquad n_{\rm eff}=\frac{N}{1+(N-1)\rho}.$$
+
+- node 200k MC (共通因子 $X_i=\sqrt\rho Z+\sqrt{1-\rho}\epsilon_i$): $N=8,\rho=1/4$ で平均分散 0.34345 (式 $11/32=0.34375$)、$n_{\rm eff}=32/11\approx2.91$。$\rho=0$ で $v/N$・neff=N、$\rho=1$ で $v$・neff=1。$N=2,\rho=-1$ で $1+(N-1)\rho=0$、平均分散 0 (完全反対称の対偶、効率 $1/(1+\rho)=\infty$)。
+- repo の個別結果との接続: 対偶/ゲート付き対偶の効率 $1/(1+\rho)$・$2/(1+\bar\rho)$、独立スライスの希釈則 $\bar\rho=\sum V_t\rho_t/\sum V_t$、共有ブロック/重なり窓の共分散 (`difference_overlap.jl` の $qcov$)、Kish $\mathrm{neff}=(\sum K)^2/\sum K^2$ は、いずれも「相関・重みの集中が平均分散を $1+(N-1)\rho$ 型で増減する」同じ構造の個別形。負相関 (対偶・反対称特徴) だけが neff を N より大きくし、正の共有履歴・ゲート・共通ショックは neff を下げる。
+- 注意: 交換可能・一定ペア相関の閉形式。実際の履歴/空間/ゲート相関は非定常で $V_t,\rho_t$ がスライスごとに異なり、希釈則の重み付けが必要。$\rho<-1/(N-1)$ は相関行列が非 PSD で許容されない (対偶の完全反対称 $N=2,\rho=-1$ は境界で許される)。実トレーサの neff・効率比はクラウド Julia ランナーでのみ測定可能で未実施。Julia `@testset` は $11/32$・$32/11$・端点・単調性の厳密有理数/Float 検算 (Julia 実行は未実施、MC は node 参考)。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
