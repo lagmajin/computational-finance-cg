@@ -4890,6 +4890,19 @@ EVPI = min_a E[L(a,Θ)] - E[min_a L(a,Θ)] >= 0。EVSI(signal S) = min_a E[L(a,�
 - repo への接続: ゼロヒット深レベルの pilot を「固定 n 本打ってゼロなら切る」より、SPRT で「ゼロが続けば早期に inactive 採択、1 ヒットでも強く active 採択」とできる。MLMC の level gate（`mlmc_level_gate.jl`）/apriori pruning の動的版で、外れ値 0.725 のような rare-active を見逃しにくくしつつ inactive レベルの無駄打ちを減らす。ρ/信頼水準の選択は EVSI/DRO 側と対応。
 - 注意: Bernoulli・既知 p0/p1・iid の exact/Wald 近似 toy。実際のヒット確率はレベル/シーン依存で未知（composite 仮説）なので、GLR/SPRT 混合や事前重み付き逐次 Bayes 因子が必要。多レベル同時監視は FWER/FDR（`selection_bias_fdr.jl`）との併用が要る。ASN は Wald 近似（overshoot 無視）。Julia 1.13.5（`julia --startup-file=no experiments/sprt_sequential_pilot.jl`）の @testset 27/27 パスを実行確認済み。
 
+### エントロピー的リスク / Esscher tilt / KL 罰則 DRO（指数効用の確実性等価）の exact core
+
+`julia --startup-file=no experiments/entropic_risk_esscher_dro.jl`。金融の指数効用確実性等価・Esscher 価格変換・Hansen–Sargent 乗数ロバスト制御と同じ構造で、「平均 + テール罰則」を滑らかに与える。`dro_chi_square_ambiguity.jl` が χ² 球で `mean + sqrt(ρ Var)` の L2 的罰則を与えたのに対し、KL/entropic は指数効用/KL 幾何で別の divergence による名目過信の罰則になる。`cvar_coherent_subadditivity.jl` の ES/CVaR（尾の条件付き平均）とも比較できる。
+
+ER_θ(L) = (1/θ) log E_p[exp(θ L)]（θ>0）。Esscher tilt q*_i ∝ p_i exp(θ L_i)。KL 双対: ER_θ(L) = sup_q {E_q[L] - (1/θ) KL(q||p)} = E_{q*}[L] - (1/θ) KL(q*||p)。
+
+- firefly/outlier toy（p=(0.97,0.02,0.01), L=(0,1,10), mean=0.12, Var=1.0056）: ER(0.0001)=0.12005（→mean）, ER(0.5)=1.8222, ER(2.0)=7.6974, ER(10)=9.5395 < 10。θ 単調増加で max-loss に近づくが有限 θ では超えない。
+- 小 θ 展開 `ER_θ = μ + (θ/2)Var + O(θ²)` は θ=1e-4 で精密に成立するが、この裾が重い分布では θ=0.5 で高次キュムラントが支配し近似が大きく外れる（= tail risk が分散だけでは表せない）。
+- Esscher tilt（θ=0.5）は q*=(0.3900,0.0133,0.5967) と tail 状態 p3=0.01 を 0.5967 へ持ち上げる。双対値 `E_{q*}[L] - (1/θ)KL(q*||p)=1.822240` が ER と一致し、40x40 格子上の全 feasible q で dual <= ER を確認（上界性 882 checks）。
+- 分散ゼロなら全 θ で平均に一致（不確かさが無ければ罰則ゼロ。DRO/credibility の極限と整合）。
+- repo への接続: MLMC の firefly/高 albedo 外れ値（0.725）やゼロヒット深レベルは「平均は小さいが裾が重い」ので、平均最小化は過信する。entropic risk は θ で tail 感度を連続制御でき、χ²-DRO の ρ（曖昧さ半径）・EVSI の情報価値と同じく「保守度ノブ」になる。Esscher tilt は IS の指数傾斜としても読め、rare-loss 状態への重点サンプリングと接続する。
+- 注意: 離散・既知分布・固定 θ の exact toy。θ のデータ駆動選択（Sanov/乗数較正）、連続分布・経路依存損失、サンプルからの entropic risk 推定誤差、実レンダラ配分への適用は未検証。大 θ は max-loss に近づき過保守。Julia 1.13.5（`julia --startup-file=no experiments/entropic_risk_esscher_dro.jl`）の @testset 882/882 パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
