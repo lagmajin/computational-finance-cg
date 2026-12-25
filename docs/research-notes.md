@@ -4878,6 +4878,18 @@ EVPI = min_a E[L(a,Θ)] - E[min_a L(a,Θ)] >= 0。EVSI(signal S) = min_a E[L(a,�
 - repo への接続: 「ゼロヒット深レベルに追加パイロットを打つべきか」は EVSI vs 追加サンプルコストの比較として定式化できる。tail floor / Hoeffding が必要本数の下限を与えるのに対し、EVSI はその本数が意思決定改善に値するか（どの状態で行動が反転するか）を与える。外れ値 0.725 のような rare-active 状態の prior が小さくても損失が非対称に大きいと EVPI が残る（保険としての pilot）。
 - 注意: 2状態2行動1信号の離散 exact toy。連続状態・多レベル同時配分・逐次サンプリング（VOI の逐次版）・実コストモデル・相関信号は未検証。EVSI はモデル（尤度）を正しく置けるときの価値で、モデル誤指定下では DRO 側の頑健化が必要。Julia 1.13.5（`julia --startup-file=no experiments/evpi_evsi_pilot_value.jl`）の @testset 36/36 パスを実行確認済み。
 
+### Wald SPRT による逐次パイロット早期停止（固定本数 tail floor の逐次版）
+
+`julia --startup-file=no experiments/sprt_sequential_pilot.jl`。金融の逐次検定/品質管理・信用監視（Wald 1945）と同じ構造で、深いレベルが「本当に active（ヒットがある, p1）か inactive（ほぼゼロ, p0）か」をパイロットで見分ける停止則を輸入する。`tail_risk_floor.jl`/`hoeffding_sample_complexity.jl` が固定本数の下限を与えるのに対し、SPRT は証拠が強いとき早期停止してサンプルを節約し、弱いときは継続する。`evpi_evsi_pilot_value.jl` が情報の価値、これがその情報を逐次に消費する停止則。
+
+対数尤度比 Λ_n = k log(p1/p0) + (n-k) log((1-p1)/(1-p0))。閾値 A=(1-β)/α, B=β/(1-α)。Λ_n >= log A で H1(active) 採択、Λ_n <= log B で H0(inactive) 採択、それ以外は継続。
+
+- 深いレベル例 p0=0.0005, p1=0.01, α=β=0.05: A=19, B=1/19。最初の 1 本が hit なら LLR=log(20)=2.996 > log(19)=2.944 で即 H1 採択（active）。1 本ゼロヒットは LLR≈-0.00955 で境界内継続。
+- ゼロヒット継続は n=309 本で log B を跨いで H0 採択（`n* = ceil(log B / log((1-p1)/(1-p0)))`）。固定 tail floor（p1, miss<=5%）の 299 本と同オーダーだが、active なら 1 ヒットで即停止できるのが逐次の利点。
+- Wald 近似 ASN: H0 真で ~329、H1 真で ~129（固定 299 より大幅に少ない）、中間 p=0.002 では drift が小さく ~749 まで長引く（境界付近の曖昧さ）。
+- repo への接続: ゼロヒット深レベルの pilot を「固定 n 本打ってゼロなら切る」より、SPRT で「ゼロが続けば早期に inactive 採択、1 ヒットでも強く active 採択」とできる。MLMC の level gate（`mlmc_level_gate.jl`）/apriori pruning の動的版で、外れ値 0.725 のような rare-active を見逃しにくくしつつ inactive レベルの無駄打ちを減らす。ρ/信頼水準の選択は EVSI/DRO 側と対応。
+- 注意: Bernoulli・既知 p0/p1・iid の exact/Wald 近似 toy。実際のヒット確率はレベル/シーン依存で未知（composite 仮説）なので、GLR/SPRT 混合や事前重み付き逐次 Bayes 因子が必要。多レベル同時監視は FWER/FDR（`selection_bias_fdr.jl`）との併用が要る。ASN は Wald 近似（overshoot 無視）。Julia 1.13.5（`julia --startup-file=no experiments/sprt_sequential_pilot.jl`）の @testset 27/27 パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
