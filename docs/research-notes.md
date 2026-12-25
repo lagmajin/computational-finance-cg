@@ -4816,6 +4816,18 @@ $\\mathrm{ES}_\\alpha(L)=\\min_{t}\\left\\{t+\\frac{1}{1-\\alpha}\\mathbb E[(L-t
 - repo への接続: tail-risk を制御したいレンダリング予算配分（`tail_risk_floor.jl`）や重みクリップ（`weight_clipping_bias_variance.jl`）では、「分位点だけ見る」VaR 型指標は分散/外れ値を隠す。ES/CVaR は尾の平均なので最悪ケースのコスト（firefly/深いパス）を素直に表す。最適化には RU の凸な期待損失形が使える（ここでは exact 列挙のみ）。
 - 注意: 離散・独立 toy。連続分布・推定誤差・時系列依存・経路寄与の ES 最適化は未実施。Julia `@testset` は RU 値・VaR 非劣加法・ES 劣加法・cdf-jump ケースを Rational 検算（Julia 実行は未実施、node で同値確認）。
 
+### Bühlmann 信用理論による履歴の最適縮小（credibility / 経験的ベイズ、z=na/(na+v) で全体事前へ）
+
+`julia --startup-file=no experiments/credibility_shrinkage.jl`。保険・金融の経験料率 (experience rating) の古典 (Bühlmann 1967) を、光源・タイル・画素履歴のような「潜在クラス Θ の真の平均 m_Θ を短い個別観測から推定する」問題へ輸入する。within 分散 v = E[Var(X|Θ)] と between 分散 a = Var(E[X|Θ]) の分散成分から、個別平均 X̄ と全体平均 μ の最適線形凸結合が決まる。`cov_shrinkage_blue.jl` の共分散/BLUE 縮小が重みの共分散行列側なのに対し、こちらは平均推定の階層的・経験的ベイズ縮小の exact core。
+
+m̂ = z X̄ + (1-z) μ,   z = a/(a+v/n) = n a/(n a+v) = n/(n+k),   k = v/a,   MSE = a v/(n a+v) = a(1-z).
+
+- 離散 2 クラス等確率 toy: Θ=1,2 が各 1/2、m=(1,3)、各クラスで X=m±1 が各 1/2（4 点 (m,X)=(1,0),(1,2),(3,2),(3,4)、各 1/4）。μ=2、a=Var(m_Θ)=1、v=E[Var(X|Θ)]=1、k=v/a=1。全列挙で Cov(m_Θ,X)=a=1、Var(X)=a+v=2、E[X]=E[m_Θ]=μ を確認。
+- 信用度と MSE: z_n = n/(n+1)（n=1,2,3,10 で 1/2, 2/3, 3/4, 10/11）。最小 MSE は 1/(n+1)（n=1,2,3 で 1/2, 1/3, 1/4）。両極端（全体平均のみ z=0 の MSE=a=1、個別平均のみ z=1 の MSE=v/n=1/n）を n≥1 で下回る（1/(n+1) ≤ 1/n かつ ≤1）。n=1 の任意 affine β の MSE は β²v+(1-β)²a = β²+(1-β)² で、全 4 点列挙と閉形式が一致し、β=1/2 が最小（β=0,1/4,1/2,3/4,1 で 1, 5/8, 1/2, 5/8, 1）。
+- 擬似カウントと経験的ベイズ: k=v/a は「全体事前が個別サンプル何個分の強さか」を表す prior 強度（擬似カウント）。repo で経験的に当たってきたマルチスケール縮小（擬似カウント n0=100）、最適値 0.5 への James-Stein 風縮小、階層事前の minimax 擬似カウント n0≈1、短い履歴 β の逆分散混合は、Bühlmann の分散成分 v/a という理論的な prior 強度・最適縮小重みの族に接続する。
+- repo への接続: 短い画素/タイル/光源履歴・pilot 分散・ゲイン推定を全体（他画素・全光源・長い履歴）へ縮小するときの MSE 最適重みと必要窓長の目安を与える。履歴混合 β* = V_K/(V_K+g²V_H)（C=b=0）や制御変量・hedge ratio の逆分散最適 β（`control_variate_linear.jl`, `hedge_ratio_basis_risk.jl`）は、2 推定値が同じ量を狙う場合の最適線形結合で、credibility は「個別平均を母集団事前へ縮小する」階層版と擬似カウント k・標本数 n への依存を明示する。
+- 注意: 離散・既知モーメントの exact toy。経験的ベイズで μ,a,v を有限 G 個のグループから推定する誤差、非定常（遮蔽切替・ゲイン変化）、重い裾、実トレーサでの MSE と窓長は未検証。Julia 1.13.5（`julia --startup-file=no experiments/credibility_shrinkage.jl`）の @testset は 46/46 パス、Rational 全列挙・信用度・MSE・両極端との比較を実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
