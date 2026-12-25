@@ -4840,6 +4840,19 @@ m̂ = z X̄ + (1-z) μ,   z = a/(a+v/n) = n a/(n a+v) = n/(n+k),   k = v/a,   MS
 - repo への接続: ゼロヒットで本番1本・標本分散0が外れ値 0.725 を生んだ高 albedo 深レベル（`mlmc_high_albedo.jl`, `mlmc_pilot_zeros.jl`）に対し、Beta-Binomial は「0 ヒット」を MLE=0 に潰さず事前強度 a+b で縮小した正の平均/分散と信用区間を与える。credibility の擬似カウント k=v/a と並び、pilot 縮小・階層事前 n0 のベイズ的解釈と、ゼロ時の正則化上限の選択肢を提供する。
 - 注意: 整数 a,b の共役 Beta・固定 n・二項ヒットの exact toy。信用区間はレベルごとの事後確率であり、41レベル同時の頻度論的 95% 被覆（CP/Hoeffding の和集合 0.05/41、`mlmc_all_level_bounds.py`）とは別の保証概念で、多レベル同時保証にはならない。事前中心が高いと希少 p を過剰正則化し得る（ゼロヒットでは強い対称事前ほど平均が事前 1/2 側へ引かれる）。事後平均/分位点の MLMC 割当への実装、可変重み・非二項寄与、実トレーサでの RMSE は未検証。Julia 1.13.5（`julia --startup-file=no experiments/beta_binomial_credible.jl`）の @testset 39/39 パスを実行確認済み。
 
+### 選択バイアスの deflation と多重検定（winner's curse・Bonferroni・BH/FDR、Deflated Sharpe の輸入）
+
+`julia --startup-file=no experiments/selection_bias_fdr.jl`。金融では Bailey–López de Prado の Deflated Sharpe Ratio / Backtest Overfitting 確率として、「N 個の戦略・設定を訓練データで一番良く見えたものだけ採る」と最大性能が試行数だけ膨らむ問題を扱う。CG の適応パイロット・変種/窓/ペア写像/シード選択、MLMC の 41 レベル同時上限と同じ選択構造に、多重検定 (FWER/Bonferroni/FDR-BH) と順序統計量の exact core を輸入する。`same_sample_bias.jl`, `pilot_misallocation_cost.jl`, `pixel_pilot_crossfit.jl`, `history_holdout_selection.jl` の経験的な選択バイアス・crossfit/holdout の理論的背景になる。
+
+FWER = 1-(1-α)^N; Bonferroni は各検定 α/N で和集合上界 N(α/N)=α、独立時の実 FWER 1-(1-α/N)^N < α。Winner's curse (p 値空間): E[min p] = 1/(N+1)。BH step-up は r* = max{r : p_(r) ≤ r q/m} を満たす最大 r まで棄却し FDR=E[V/max(R,1)] を制御する。
+
+- 全局帰無・独立一様 p: α=1/20, N=2 で FWER=1-(19/20)^2=39/400=0.0975 (>0.05)。N=41 では 1-(0.95)^41≈0.878 で、41 レベル/多数変種・シードを無調整で検定すると null でもどれかが 5% を切る確率が ~88%。
+- Winner's curse: 帰無でも最良 p の期待値は 1/(N+1)。N=6 で 1/7、N=41 で 1/42≈0.0238 (<0.05)。「41 試行で p<0.05 のレベル/変種を発見」は効果ゼロでも期待される選択ノイズ。連続 z スコアの同種の膨張規模は ~sqrt(2 log N)（N=6 で 1.89、N=41 で 2.73；Deflated Sharpe の E[max] 近似と同じ漸近規模の Float 参考値で、有限 N の厳密 E[max] や Euler γ・Φ⁻¹ を使う DSR 式ではない）。
+- Bonferroni: α=1/20, N=2 で per-level=1/40、和集合上界=1/20、独立 FWER=1-(39/40)^2=79/1600=0.049375 < 80/1600=0.05（保守的）。repo の 41 レベル CP/Hoeffding 同時上限 0.05/41（`mlmc_all_level_bounds.py`、notes）はまさにこの Bonferroni FWER。
+- BH/FDR (m=4, q=1/20, p=(0.001, 0.02, 0.03, 0.10)): BH 閾値 r q/m = 1/80, 1/40, 3/80, 1/20 の r=1,2,3 は合格、r=4 (0.10>0.05) 不合格で r*=3 → BH は 3 件棄却。Bonferroni は q/m=1/80 以下の p1=0.001 のみで 1 件。全 p=1/2 の帰無例では BH/Bonferroni とも 0 件。BH は「全検定で偽陽性ゼロ」の FWER ではなく「棄却発見のうち偽発見の期待割合」を (m0/m)q 以下にする別目的の基準で、画素/レベル/変種の大規模スクリーニング向き。
+- repo への接続: 6 配分・窓変種 (lo,hi)・ペア写像・シードを訓練 MSE で事後選択すると、E[min p]=1/(N+1) と同じ winner's curse で選ばれた方式の in-sample 性能は楽観的になる。`same_sample_bias.jl` の同一標本 β/方式選択の楽観バイアス (~1/n で減衰)、`pixel_pilot_crossfit.jl` の A/B 分割 crossfit、`history_holdout_selection.jl` の holdout 検査は、この選択バイアスへの実務的修正で、Deflated Sharpe/FDR は「試行数 N と検定数 m で割り引く・閾値を多重度に合わせる」定式化を追加する。`pilot_misallocation_cost.jl` の小 n プラグイン過敏も、少数パイロットで多レベル/変種を比較する選択ノイズの一種として整理できる。
+- 注意: 独立一様 p の exact toy。BH/FDR の制御は独立または PRDS 依存構造を前提とし、同じデータで適応的に選んだ検定には選択自体を含む補正 (crossfit/holdout が実務的) が別途必要。FDR/Bonferroni は選ばれた MSE 推定の楽観バイアスを直接消すものではなく、DSR の sqrt(2 log N) は漸近上界/主項の参考 Float で厳密な有限 N 期待最大値ではない。実パイロット/適応配分の再実行・GPU・実レンダラ RMSE は未検証。Julia 1.13.5（`julia --startup-file=no experiments/selection_bias_fdr.jl`）の @testset 21/21 パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
