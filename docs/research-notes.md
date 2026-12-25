@@ -4828,6 +4828,18 @@ m̂ = z X̄ + (1-z) μ,   z = a/(a+v/n) = n a/(n a+v) = n/(n+k),   k = v/a,   MS
 - repo への接続: 短い画素/タイル/光源履歴・pilot 分散・ゲイン推定を全体（他画素・全光源・長い履歴）へ縮小するときの MSE 最適重みと必要窓長の目安を与える。履歴混合 β* = V_K/(V_K+g²V_H)（C=b=0）や制御変量・hedge ratio の逆分散最適 β（`control_variate_linear.jl`, `hedge_ratio_basis_risk.jl`）は、2 推定値が同じ量を狙う場合の最適線形結合で、credibility は「個別平均を母集団事前へ縮小する」階層版と擬似カウント k・標本数 n への依存を明示する。
 - 注意: 離散・既知モーメントの exact toy。経験的ベイズで μ,a,v を有限 G 個のグループから推定する誤差、非定常（遮蔽切替・ゲイン変化）、重い裾、実トレーサでの MSE と窓長は未検証。Julia 1.13.5（`julia --startup-file=no experiments/credibility_shrinkage.jl`）の @testset は 46/46 パス、Rational 全列挙・信用度・MSE・両極端との比較を実行確認済み。
 
+### Beta-Binomial 共役事後とゼロヒット信用区間（希少デフォルト/脱出確率のベイズ側正則化）
+
+`julia --startup-file=no experiments/beta_binomial_credible.jl`。信用デフォルト確率・保険事故確率の推定（ゼロデフォルトの低事故ポートフォリオ）と同じ Beta-Binomial 共役モデルを、深い MLMC レベルの低い脱出確率・ゼロヒット問題（`bernoulli_fisher_pilot.jl`, `tail_risk_floor.jl`, `hoeffding_sample_complexity.jl`、notes の CP 上限 p_U=1-0.05^(1/n)）へ輸入する。`credibility_shrinkage.jl` の経験的ベイズ/線形縮小の本格ベイズ版で、事前 p~Beta(a,b)、k ヒット/n で事後 p|k~Beta(a+k, b+n-k)。
+
+事後平均 = (a+k)/(a+b+n) = z(k/n) + (1-z) μ0,  z = n/(n+a+b),  μ0 = a/(a+b),  事後分散 = (a+k)(b+n-k)/[(a+b+n)^2(a+b+n+1)].
+
+- 一様事前 Beta(1,1), n=10, k=3: 事後 Beta(4,8)、平均 1/3、分散 2/117。z=5/6, μ0=1/2 の credibility 形と完全一致。Beta(2,2), n=8, k=1 でも Beta(3,9)・平均 1/4・分散 3/208・z=2/3 で同じ縮小則を確認。
+- ゼロヒット k=0・一様事前: 事後 Beta(1,n+1) に正則化され、平均 1/(n+2)、分散 (n+1)/[(n+2)^2(n+3)]。MLE=0 の標本分散 0 と違い、事後平均・分散は正で不確かさが消えない。n=3 で平均 1/5, 分散 2/75, CDF I_u(1,4)=1-(1-u)^4 は u=1/2 で 15/16, u=1/4 で 175/256。
+- CP 頻度論上限との厳密関係: CP は (1-p_U)^n=α で p_U を決める。有理 q=1-p_U, n=3, q=1/2 (α=q^n=1/8) の exact 検算で、Beta(1,n+1) 事後の p_U 以下の確率は 1-q^(n+1)=15/16 = (1-α)+α p_U > 1-α。つまり一様事前のベイズ信用上限は CP 上限より僅かに小さく（事前の擬似カウント1個分）、CP は事後から見て保守的。実規模 n=2000 ゼロヒット: CP=1.497e-3、ベイズ上限 1-0.05^(1/2001)=1.496e-3、事後平均 1/2002=4.995e-4、P0(p=5.4e-5)=0.898 を Float 参考値として出力（厳密 Rational ではない）。
+- repo への接続: ゼロヒットで本番1本・標本分散0が外れ値 0.725 を生んだ高 albedo 深レベル（`mlmc_high_albedo.jl`, `mlmc_pilot_zeros.jl`）に対し、Beta-Binomial は「0 ヒット」を MLE=0 に潰さず事前強度 a+b で縮小した正の平均/分散と信用区間を与える。credibility の擬似カウント k=v/a と並び、pilot 縮小・階層事前 n0 のベイズ的解釈と、ゼロ時の正則化上限の選択肢を提供する。
+- 注意: 整数 a,b の共役 Beta・固定 n・二項ヒットの exact toy。信用区間はレベルごとの事後確率であり、41レベル同時の頻度論的 95% 被覆（CP/Hoeffding の和集合 0.05/41、`mlmc_all_level_bounds.py`）とは別の保証概念で、多レベル同時保証にはならない。事前中心が高いと希少 p を過剰正則化し得る（ゼロヒットでは強い対称事前ほど平均が事前 1/2 側へ引かれる）。事後平均/分位点の MLMC 割当への実装、可変重み・非二項寄与、実トレーサでの RMSE は未検証。Julia 1.13.5（`julia --startup-file=no experiments/beta_binomial_credible.jl`）の @testset 39/39 パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
