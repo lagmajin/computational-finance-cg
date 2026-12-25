@@ -4853,6 +4853,19 @@ FWER = 1-(1-α)^N; Bonferroni は各検定 α/N で和集合上界 N(α/N)=α、
 - repo への接続: 6 配分・窓変種 (lo,hi)・ペア写像・シードを訓練 MSE で事後選択すると、E[min p]=1/(N+1) と同じ winner's curse で選ばれた方式の in-sample 性能は楽観的になる。`same_sample_bias.jl` の同一標本 β/方式選択の楽観バイアス (~1/n で減衰)、`pixel_pilot_crossfit.jl` の A/B 分割 crossfit、`history_holdout_selection.jl` の holdout 検査は、この選択バイアスへの実務的修正で、Deflated Sharpe/FDR は「試行数 N と検定数 m で割り引く・閾値を多重度に合わせる」定式化を追加する。`pilot_misallocation_cost.jl` の小 n プラグイン過敏も、少数パイロットで多レベル/変種を比較する選択ノイズの一種として整理できる。
 - 注意: 独立一様 p の exact toy。BH/FDR の制御は独立または PRDS 依存構造を前提とし、同じデータで適応的に選んだ検定には選択自体を含む補正 (crossfit/holdout が実務的) が別途必要。FDR/Bonferroni は選ばれた MSE 推定の楽観バイアスを直接消すものではなく、DSR の sqrt(2 log N) は漸近上界/主項の参考 Float で厳密な有限 N 期待最大値ではない。実パイロット/適応配分の再実行・GPU・実レンダラ RMSE は未検証。Julia 1.13.5（`julia --startup-file=no experiments/selection_bias_fdr.jl`）の @testset 21/21 パスを実行確認済み。
 
+### 分布ロバスト最適化（χ² 曖昧さ集合 DRO）で名目過信を罰する exact core
+
+`julia --startup-file=no experiments/dro_chi_square_ambiguity.jl`。金融ではモデル誤差/推定誤差に対するロバストな価格・リスク・配分（Hansen–Sargent 乗数選好、φ-divergence / Wasserstein DRO、ロバスト・ポートフォリオ）として、名目分布 p の周りの曖昧さ集合で最悪ケース期待コストを最小化する。CG の適応パイロット・ゼロヒット・短履歴では名目推定（標本分散・ヒット率）が脆く nominal 配分は過信する。DRO は「名目平均 + 不確かさ罰則 sqrt(ρ Var_p(L))」の形で、`tail_risk_floor.jl`/`hoeffding_sample_complexity.jl` の保守的上限、`credibility_shrinkage.jl`/`beta_binomial_credible.jl` の縮小、`cvar_coherent_subadditivity.jl` の最悪ケース感度を一つのロバスト目的で接続する。
+
+線形損失 L とカイ二乗球 {q>=0, Σq=1, χ²(q||p)=Σ(q_i-p_i)²/p_i ≤ ρ} で、球が単体内部に収まる範囲の閉形式は
+sup_{q:χ²(q||p)≤ρ} E_q[L] = E_p[L] + sqrt(ρ Var_p(L)),
+最悪ケース分布 q*_i = p_i (1 + t (L_i-μ)),  t = sqrt(ρ/Var_p(L)),  μ=E_p[L].
+
+- exact Rational toy: p=(1/4,1/4,1/2), L=(0,2,1), ρ=1/8 で μ=1, Var=1/2, t=1/2, q*=(1/8,3/8,1/2), χ²(q*||p)=1/8（球面上で active）、最悪ケース平均 5/4 = 1+sqrt((1/8)(1/2))。2 自由度の格子で feasible q（q>=0, sum q=1, χ²≤ρ）を走査して E_q[L] ≤ 5/4+ε を 473 件検査（最悪ケース近傍も格子で回収）。
+- pilot 過信の反転: A は nominal 平均 1・分散 1（低コストだが不確実）、B は nominal 平均 6/5・分散 0（高めだが確実）、ρ=1/2。nominal は A を選ぶが、DRO 目的は A=1+sqrt(0.5)=1.7071, B=1.2 で B を選ぶ。ρ=0 で nominal に一致し、ρ 増大で罰則が単調増加（保守度ノブ）。
+- repo への接続: ゼロヒットで標本分散 0 になった深レベル（`mlmc_pilot_zeros.jl`, 高 albedo 外れ値 0.725）は nominal では「分散 0=安全」に見えるが、実際は推定不確実性が大きい。DRO は nominal 分散そのものではなく曖昧さ半径 ρ（サンプル数・事前強度で決める）で罰するので、Beta-Binomial/credibility の擬似カウント k=a+b や Hoeffding/CP の信頼水準と「ρ をどう決めるか」で接続する（小 n・ゼロヒットほど大きい ρ）。`pilot_misallocation_cost.jl` の小 n プラグイン過敏・`same_sample_bias.jl` の in-sample 選択も、名目目的をそのまま信じる過信として同じ枠に置ける。
+- 注意: 離散・有限支持・線形期待コスト・χ² 球が単体内部に収まる範囲の exact toy。一般の φ-divergence / Wasserstein DRO、非線形・経路依存コスト、データ駆動の ρ 選択（Sanov/集中不等式からの較正）、重い裾・サポート外シナリオ、実トレーサ配分への適用は未検証。ρ を大きく取りすぎると過保守（常に「確実だが高コスト」を選ぶ）になる。Julia 1.13.5（`julia --startup-file=no experiments/dro_chi_square_ambiguity.jl`）の @testset 473/473 パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
