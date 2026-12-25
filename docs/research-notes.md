@@ -4903,6 +4903,17 @@ ER_θ(L) = (1/θ) log E_p[exp(θ L)]（θ>0）。Esscher tilt q*_i ∝ p_i exp(�
 - repo への接続: MLMC の firefly/高 albedo 外れ値（0.725）やゼロヒット深レベルは「平均は小さいが裾が重い」ので、平均最小化は過信する。entropic risk は θ で tail 感度を連続制御でき、χ²-DRO の ρ（曖昧さ半径）・EVSI の情報価値と同じく「保守度ノブ」になる。Esscher tilt は IS の指数傾斜としても読め、rare-loss 状態への重点サンプリングと接続する。
 - 注意: 離散・既知分布・固定 θ の exact toy。θ のデータ駆動選択（Sanov/乗数較正）、連続分布・経路依存損失、サンプルからの entropic risk 推定誤差、実レンダラ配分への適用は未検証。大 θ は max-loss に近づき過保守。Julia 1.13.5（`julia --startup-file=no experiments/entropic_risk_esscher_dro.jl`）の @testset 882/882 パスを実行確認済み。
 
+### e-process / テストマルチンゲール（anytime-valid 証拠）で逐次のぞき見を安全にする exact core
+
+`julia --startup-file=no experiments/eprocess_anytime_pilot.jl`。金融の Kelly betting / log-growth（`kelly_ce_kl_optimum.jl`）と同じ対数成長だが、仮説検定の証拠として使う。帰無 p0 の下で E[e(X)]=1 を保つ betting score e(x)=q(x)/p0(x) の積 e_n は非負マルチンゲールになり、Ville の不等式で `P_{p0}(sup_n e_n >= 1/α) <= α`（anytime-valid）。`selection_bias_fdr.jl` の「逐次のぞき見・多重選択で偽陽性が膨らむ」問題に対し、固定 n の p 値より optional stopping に安全。`sprt_sequential_pilot.jl`（固定 α,β の SPRT）を補完する。
+
+- 深いレベル帰無 p0=0.01（inactive）、賭け q=0.05（active を疑う）: 1 ステップ `E_{p0}[e1]=1.0`、固定 n=1..8 でも `E_{p0}[e_n]=1.0`（test martingale）。
+- Ville: n<=10 の anytime sup-cross 確率 0.002052 <= 0.05（fixed-end は 0.000114）。optional stopping（最初に 1/α を跨ったら止める）でも棄却率は sup-cross と同じで α 以下。
+- 代替 p1=0.05 が真なら `E_{p1}[log e_step]=0.0413>0`、`E_{p1}[e_1]=1.22` と指数成長し、n=10 の anytime 検出確率は帰無下より大きい（power）。
+- 誤った賭け q=0.001（逆方向）でも `E_{p0}[e1]=1.0` で type-I 安全性は壊れず、power が落ちるだけ。
+- repo への接続: MLMC pilot の逐次監視（ゼロヒット継続中に何度も見る）で通常の固定閾値は「のぞき見」膨張を起こすが、e-process ならいつ止めても α 安全。SPRT は α,β 設計の停止則、e-process は証拠の蓄積として併用できる（SPRT 尤度比も martingale）。EVSI（情報価値）と組み合わせると「いつ止めるか」の運用則になる。
+- 注意: Bernoulli・既知 p0・iid・単一ストリームの exact 列挙 toy。複合帰無/未知 p0 は mixture/Universal Inference e-process が必要。多レベル同時監視は e-value の平均/Bonferroni（`selection_bias_fdr.jl`）と組めるが、ここでは単一レベルのみ。賭け q の選び方（power 最適化、Kelly 接続）は別問題。Julia 1.13.5（`julia --startup-file=no experiments/eprocess_anytime_pilot.jl`）の @testset 67/67 パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
