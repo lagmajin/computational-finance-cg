@@ -4926,6 +4926,18 @@ Kish ESS = (Σw_i)^2 / Σw_i^2 = 1/Σ w̃_i^2 ∈ [1,n]、w̃_i=w_i/Σw_j。HHI=
 - repo への接続: MLMC/MIS の firefly は ESS≈1 の典型。`weight_clipping_bias_variance.jl` のクリップは ESS を上げるがバイアスを入れるトレードオフとして読める。Esscher/IS 設計では `Σ q_i^2/p_i`（提案-ターゲット不整合）を見ればよい。
 - 注意: 離散・既知重みの exact toy。連続経路重み・自己正規化 SNIS の実サンプル ESS 推定・相関サンプル・実レンダラ診断は未検証。ESS は分散の一次診断で、裾の最大寄与（max weight）や CVaR 的指標は別に要る。Julia 1.13.5（`julia --startup-file=no experiments/kish_ess_weight_degeneracy.jl`）の @testset 27/27 パスを実行確認済み。
 
+### 逆二項（負の二項）待ち時間: 「k hit まで打つ」計画の exact core
+
+`julia --startup-file=no experiments/inverse_binomial_stopping.jl`。金融の信用事象/保険請求の到着待ち・希少事象シミュレーション予算と同じ構造で、MLMC 深レベルのゼロヒットに対し「最低 1 hit / k hit を観測するまでに必要な本数」を与える。`tail_risk_floor.jl` が固定 n の miss 確率 `P(N_1>n)=(1-p)^n` を与えたのに対し、こちらはその双対（待ち時間分布）。`sprt_sequential_pilot.jl` / `eprocess_anytime_pilot.jl` が逐次の判定停止なら、これは hit 数を停止条件にした計画コア。
+
+NB(k,p): `P(N=n)=C(n-1,k-1) p^k (1-p)^(n-k)`、`E[N]=k/p`、`Var[N]=k(1-p)/p^2`。双対: `P(N_k <= n) = P(Bin(n,p) >= k)`。
+
+- 幾何分布 k=1: 平均 1/p。p=0.01 で平均 100 本、5 hit で平均 500 本。pmf 正規化を大きな打ち切りで確認。
+- tail floor との一致: p=5.4e-5, n=2000 で `P(hit>=1)=1-(1-p)^2000≈0.1024`（miss 0.8976、既知値）。95% で 1 hit を得る本数は `ceil(log(0.05)/log(1-p))=55476`（floor と同値）。p=0.01 なら 299 本。
+- k hit 計画のばらつき: `CV = sqrt(Var)/mean = sqrt((1-p)/k)` は k で減る（k=1→0.99, k=10→0.315, p=0.01）。1 hit だけだと待ち時間は非常に散るが、複数 hit を要求すると相対不確実性が下がる。
+- repo への接続: ゼロヒット深レベルで「あと何本打てば 1 回は観測できるか」の見積りと、pilot を k hit まで続ける設計（相対誤差安定化）の基礎。Fisher pilot の `relative_se_sq=(1-p)/(n*p)` と同じ `(1-p)/p` スケールが現れる。固定 n（floor）/逐次判定（SPRT,e-process）/hit 数停止（inverse binomial）の三者を使い分けられる。
+- 注意: iid Bernoulli・既知/仮定 p の exact toy。実際の p は未知で、打ちながら p を推定する適応版は sequential/Bayesian 更新（Beta-Binomial 事後予測）と組む必要がある。コスト非一様・相関・多レベル同時計画は未検証。Julia 1.13.5（`julia --startup-file=no experiments/inverse_binomial_stopping.jl`）の @testset 25/25 パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
