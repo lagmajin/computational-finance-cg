@@ -4938,6 +4938,18 @@ NB(k,p): `P(N=n)=C(n-1,k-1) p^k (1-p)^(n-k)`、`E[N]=k/p`、`Var[N]=k(1-p)/p^2`�
 - repo への接続: ゼロヒット深レベルで「あと何本打てば 1 回は観測できるか」の見積りと、pilot を k hit まで続ける設計（相対誤差安定化）の基礎。Fisher pilot の `relative_se_sq=(1-p)/(n*p)` と同じ `(1-p)/p` スケールが現れる。固定 n（floor）/逐次判定（SPRT,e-process）/hit 数停止（inverse binomial）の三者を使い分けられる。
 - 注意: iid Bernoulli・既知/仮定 p の exact toy。実際の p は未知で、打ちながら p を推定する適応版は sequential/Bayesian 更新（Beta-Binomial 事後予測）と組む必要がある。コスト非一様・相関・多レベル同時計画は未検証。Julia 1.13.5（`julia --startup-file=no experiments/inverse_binomial_stopping.jl`）の @testset 25/25 パスを実行確認済み。
 
+### Bernstein 分散認識 bound（Hoeffding を低分散で大幅改善）exact core
+
+`julia --startup-file=no experiments/bernstein_variance_bound.jl`。金融の損失集中・信用ポートフォリオ裾評価と同じ構造で、MLMC レベル平均/ヒット率の固定 n 信頼上限を分散も使って締める。`hoeffding_sample_complexity.jl` が幅 `R=b-a` だけを見るのに対し、Bernstein は `Var` を使うため低分散で劇的にタイトになる。
+
+`P(X̄-μ >= t) <= exp(-n t^2 / (2*Var + 2*M*t/3))`（`|X-μ|<=M`）。必要本数（両側, α）: `n >= ((2*Var)/t^2 + (2*M)/(3*t)) * log(2/α)`。
+
+- 低分散 Bernoulli `p=0.01, M=max(p,1-p)=0.99, Var=0.0099, t=0.01, α=0.05`: Hoeffding 必要本数 18444 に対し Bernstein 974（比 0.053）。`p=0.001` では 317（比 0.017）。同じ `n=2000` で Hoeffding bound 1.341（無情報）だが Bernstein は 0.0010。
+- 最大分散 `p=0.5`（`Var=0.25=R^2/4, M=0.5`）では分散項は Hoeffding 同等で線形項が少し足され、比 ~1.007（ほぼ同等）。分散が小さいほど効く。
+- t 小で分散項が支配（改善大）、t 大では線形項が相対的に効き改善は縮む（比 ~0.04→~0.59）。Var 単調性: Var 小ほど bound が小さい。
+- repo への接続: ゼロヒット/低ヒット率レベル（小 p）や低分散差分レベルでは、Hoeffding の「幅だけ」より Bernstein の「分散込み」の方が必要本数を桁で減らせる。逆に firefly で分散が跳ねると Bernstein も緩む（=分散推定自体が課題、EVSI/DRO/ESS と接続）。逐次版は e-process/Freedman 型が対応。
+- 注意: iid・有界・既知 Var/M の固定 n toy。実運用では Var も未知なので empirical Bernstein（自己正規化）や推定誤差が要る。非有界 heavy tail にはそのまま使えない。Julia 1.13.5（`julia --startup-file=no experiments/bernstein_variance_bound.jl`）の @testset 15/15 パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
