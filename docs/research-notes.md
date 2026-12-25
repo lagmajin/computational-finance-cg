@@ -4914,6 +4914,18 @@ ER_θ(L) = (1/θ) log E_p[exp(θ L)]（θ>0）。Esscher tilt q*_i ∝ p_i exp(�
 - repo への接続: MLMC pilot の逐次監視（ゼロヒット継続中に何度も見る）で通常の固定閾値は「のぞき見」膨張を起こすが、e-process ならいつ止めても α 安全。SPRT は α,β 設計の停止則、e-process は証拠の蓄積として併用できる（SPRT 尤度比も martingale）。EVSI（情報価値）と組み合わせると「いつ止めるか」の運用則になる。
 - 注意: Bernoulli・既知 p0・iid・単一ストリームの exact 列挙 toy。複合帰無/未知 p0 は mixture/Universal Inference e-process が必要。多レベル同時監視は e-value の平均/Bonferroni（`selection_bias_fdr.jl`）と組めるが、ここでは単一レベルのみ。賭け q の選び方（power 最適化、Kelly 接続）は別問題。Julia 1.13.5（`julia --startup-file=no experiments/eprocess_anytime_pilot.jl`）の @testset 67/67 パスを実行確認済み。
 
+### Kish ESS / 重み退化（有効サンプルサイズ）で firefly・IS の「実効本数」を測る exact core
+
+`julia --startup-file=no experiments/kish_ess_weight_degeneracy.jl`。金融のポートフォリオ集中（HHI）・リスク寄与と同じ構造で、MIS/IS/パストレーシング重みが偏ると「見かけの n 本」が実質何本かに縮む。SNIS/自己正規化 IS（notes の SNIS バイアス O(1/n)）や MIS weight の firefly 診断に直結する。
+
+Kish ESS = (Σw_i)^2 / Σw_i^2 = 1/Σ w̃_i^2 ∈ [1,n]、w̃_i=w_i/Σw_j。HHI=Σw̃_i^2=1/ESS。正規化重みの偏差 δ_i=w̃_i-1/n に対し `ESS = n/(1 + n^2 Var_w(δ))`（Var_w(δ)=(1/n)Σδ_i^2）。
+
+- 一様 n=8 → ESS=8, HHI=1/8。1 本が 100 で他が 1 の firefly（n=5）→ ESS≈1.081（実質 1 本）。非ゼロ 3 本だけ等しい疎な重み → ESS=3。
+- 集中/平坦化の両方向: もともと集中した `p=(0.97,0.02,0.01)` を Esscher tilt（θ=0.5, `entropic_risk_esscher_dro.jl`）すると `q` は平坦化して ESS 1.062→1.967 に増える。一方 flat `p2=(1/3,1/3,1/3)` を同じ tilt で裾へ寄せると ESS 3.0→1.036 に退化。したがって「tilt=退化」ではなく、重みの偏り（HHI）が増える方向が退化。
+- 提案 p からターゲット q を狙う IS 重み `w=q/p` の母集団 Kish ESS は `1/Σ(q_i^2/p_i)`（この例 0.028）で、`ESS(q)=1/Σq_i^2`（1.967）よりさらに小さい。提案がターゲットの裾を薄く持つほど重み分散で退化する（SNIS 分散膨張の根）。
+- repo への接続: MLMC/MIS の firefly は ESS≈1 の典型。`weight_clipping_bias_variance.jl` のクリップは ESS を上げるがバイアスを入れるトレードオフとして読める。Esscher/IS 設計では `Σ q_i^2/p_i`（提案-ターゲット不整合）を見ればよい。
+- 注意: 離散・既知重みの exact toy。連続経路重み・自己正規化 SNIS の実サンプル ESS 推定・相関サンプル・実レンダラ診断は未検証。ESS は分散の一次診断で、裾の最大寄与（max weight）や CVaR 的指標は別に要る。Julia 1.13.5（`julia --startup-file=no experiments/kish_ess_weight_degeneracy.jl`）の @testset 27/27 パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
