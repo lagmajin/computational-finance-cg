@@ -4866,6 +4866,18 @@ sup_{q:χ²(q||p)≤ρ} E_q[L] = E_p[L] + sqrt(ρ Var_p(L)),
 - repo への接続: ゼロヒットで標本分散 0 になった深レベル（`mlmc_pilot_zeros.jl`, 高 albedo 外れ値 0.725）は nominal では「分散 0=安全」に見えるが、実際は推定不確実性が大きい。DRO は nominal 分散そのものではなく曖昧さ半径 ρ（サンプル数・事前強度で決める）で罰するので、Beta-Binomial/credibility の擬似カウント k=a+b や Hoeffding/CP の信頼水準と「ρ をどう決めるか」で接続する（小 n・ゼロヒットほど大きい ρ）。`pilot_misallocation_cost.jl` の小 n プラグイン過敏・`same_sample_bias.jl` の in-sample 選択も、名目目的をそのまま信じる過信として同じ枠に置ける。
 - 注意: 離散・有限支持・線形期待コスト・χ² 球が単体内部に収まる範囲の exact toy。一般の φ-divergence / Wasserstein DRO、非線形・経路依存コスト、データ駆動の ρ 選択（Sanov/集中不等式からの較正）、重い裾・サポート外シナリオ、実トレーサ配分への適用は未検証。ρ を大きく取りすぎると過保守（常に「確実だが高コスト」を選ぶ）になる。Julia 1.13.5（`julia --startup-file=no experiments/dro_chi_square_ambiguity.jl`）の @testset 473/473 パスを実行確認済み。
 
+### EVPI/EVSI（情報の期待価値）で追加パイロットの価値を定式化する exact core
+
+`julia --startup-file=no experiments/evpi_evsi_pilot_value.jl`。金融のリアルオプション/情報購入価値 (Value of Information) と同じ構造で、CG の適応パイロット・ゼロヒット深レベル（`tail_risk_floor.jl`, `mlmc_pilot_zeros`, `pilot_misallocation_cost.jl`）に対し「追加サンプルに払うコストは誤配分/過信の減少で回収できるか」を prior 上の期待で評価する。`dro_chi_square_ambiguity.jl` が曖昧さ半径で過信を罰するのに対し、EVPI/EVSI は情報取得で曖昧さを減らす価値を与える。Bühlmann/Beta-Binomial の事前→事後更新と同じ流れ。
+
+EVPI = min_a E[L(a,Θ)] - E[min_a L(a,Θ)] >= 0。EVSI(signal S) = min_a E[L(a,Θ)] - E_S[min_a E[L(a,Θ)|S]]、0 <= EVSI <= EVPI。
+
+- 2状態（rare/deep が真に active / inactive、prior 1/5,4/5）×2行動（A=nominal, B=conservative floor）の exact toy。損失は A=(10,0), B=(2,1)。prior 下の Bayes 行動は B（2 > 1.2 なので A は危険）。完全情報なら rare→B(2), inactive→A(0) を選べて期待損失 0.4、EVPI=1.2-0.4=0.8。
+- prior 感度: rare が 1/20 まで下がると Bayes 行動は A（0.5 < 1.05）に反転し、EVPI=0.4。パイロット価値は prior（深レベルが本当に active か）に依存する。
+- EVSI（1本の追加ヒット信号、P(hit|rare)=1/2, P(hit|inactive)=1/10）: P(hit)=9/50、事後は hit で (5/9,4/9)、no-hit で (5/41,36/41)。hit 後も B（50/9 vs 14/9）、no-hit 後も B（50/41 vs 46/41）だが信号込み期待で EVSI=0.02（小さい）。より強い信号（P(hit|rare)=1, P(hit|inactive)=1/20）では P(hit)=6/25、hit 後 (5/6,1/6) で B、no-hit 後 inactive 確定で A を選べ、EVSI=19/25=0.76 ≤ EVPI=0.8。
+- repo への接続: 「ゼロヒット深レベルに追加パイロットを打つべきか」は EVSI vs 追加サンプルコストの比較として定式化できる。tail floor / Hoeffding が必要本数の下限を与えるのに対し、EVSI はその本数が意思決定改善に値するか（どの状態で行動が反転するか）を与える。外れ値 0.725 のような rare-active 状態の prior が小さくても損失が非対称に大きいと EVPI が残る（保険としての pilot）。
+- 注意: 2状態2行動1信号の離散 exact toy。連続状態・多レベル同時配分・逐次サンプリング（VOI の逐次版）・実コストモデル・相関信号は未検証。EVSI はモデル（尤度）を正しく置けるときの価値で、モデル誤指定下では DRO 側の頑健化が必要。Julia 1.13.5（`julia --startup-file=no experiments/evpi_evsi_pilot_value.jl`）の @testset 36/36 パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
