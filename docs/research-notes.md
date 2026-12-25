@@ -4950,6 +4950,17 @@ NB(k,p): `P(N=n)=C(n-1,k-1) p^k (1-p)^(n-k)`、`E[N]=k/p`、`Var[N]=k(1-p)/p^2`�
 - repo への接続: ゼロヒット/低ヒット率レベル（小 p）や低分散差分レベルでは、Hoeffding の「幅だけ」より Bernstein の「分散込み」の方が必要本数を桁で減らせる。逆に firefly で分散が跳ねると Bernstein も緩む（=分散推定自体が課題、EVSI/DRO/ESS と接続）。逐次版は e-process/Freedman 型が対応。
 - 注意: iid・有界・既知 Var/M の固定 n toy。実運用では Var も未知なので empirical Bernstein（自己正規化）や推定誤差が要る。非有界 heavy tail にはそのまま使えない。Julia 1.13.5（`julia --startup-file=no experiments/bernstein_variance_bound.jl`）の @testset 15/15 パスを実行確認済み。
 
+### Median-of-means（MoM）頑健平均: firefly 外れ値を推定量側で隔離する exact core
+
+`julia --startup-file=no experiments/median_of_means_robust.jl`。金融の頑健推定（heavy-tail P&L）と同じ構造で、CG の firefly/outlier が sample mean を壊す問題に対応する。`hoeffding_sample_complexity.jl` は幅 R、`bernstein_variance_bound.jl` は Var+M（有界）を要するが、MoM は分散有限だけで sub-Gaussian 的集中を与え、少数の汚染サンプルをブロック分割+中央値で隔離する。`weight_clipping_bias_variance.jl`（値をクリップしてバイアス↔分散）とは別に、推定量自体を頑健化する。
+
+n サンプルを k ブロックに分け各ブロック平均を取り、その中央値を返す（k=1 で mean、k=n で sample median）。
+
+- firefly toy（99% が 0、1% が 100; μ=1, Var=99, R=100）を n=9,k=3 で全列挙。1 本の outlier で mean は >=100/9 ずれ `P(|mean-μ|>=10)=8.65%`。MoM が壊れるのは 3 ブロック中 >=2 ブロックが汚染のときだけで `q_block=1-0.99^3=0.02970`、`P(|MoM-μ|>=10)=0.259%`（約 1/33）。1 ブロック汚染は median が吸収。
+- トレードオフ: k=1(mean)=8.65%, k=3=0.259%, k=9(median)=0.0000%（この閾値）が頑健性を改善する一方、MoM は不偏でない。片側 firefly では大半ケースで median block が 0 になり `E[MoM]=0.0865 << μ=1`（頑健性と引き替えのバイアス）。
+- repo への接続: firefly の「1 本が平均を壊す」は mean の脆さで、MoM/trimmed mean はクリップと異なるバイアス形で対処できる。Kish ESS が重み退化（実効本数）を測るのに対し、MoM は汚染サンプルを構造的に隔離する。EVSI/DRO の保守化とも補完的。
+- 注意: 離散・小 n の全列挙 toy。連続 heavy tail・ブロック数 k の最適選択（δ 依存）・勾配/ピクセル推定への適用・計算コスト・分散推定との組合せは未検証。MoM は外れ値に強いが定常バイアスを持ちうる。Julia 1.13.5（`julia --startup-file=no experiments/median_of_means_robust.jl`）の @testset 16/16 パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
