@@ -4961,6 +4961,18 @@ n サンプルを k ブロックに分け各ブロック平均を取り、その
 - repo への接続: firefly の「1 本が平均を壊す」は mean の脆さで、MoM/trimmed mean はクリップと異なるバイアス形で対処できる。Kish ESS が重み退化（実効本数）を測るのに対し、MoM は汚染サンプルを構造的に隔離する。EVSI/DRO の保守化とも補完的。
 - 注意: 離散・小 n の全列挙 toy。連続 heavy tail・ブロック数 k の最適選択（δ 依存）・勾配/ピクセル推定への適用・計算コスト・分散推定との組合せは未検証。MoM は外れ値に強いが定常バイアスを持ちうる。Julia 1.13.5（`julia --startup-file=no experiments/median_of_means_robust.jl`）の @testset 16/16 パスを実行確認済み。
 
+### Poisson / Le Cam 近似（レアイベント hit 数）exact/numeric core
+
+`julia --startup-file=no experiments/poisson_lecam_rare_hits.jl`。金融のレアイベント件数（デフォルト/ジャンプ到着）近似と同じ構造で、深い MLMC レベルのヒット数 `Bin(n,p)` を `Poisson(λ=np)` で近似する精度を定量化する。`tail_risk_floor.jl` が miss 確率 `(1-p)^n` を直接扱ったのに対し、Poisson は `e^{-λ}` と 0/1/2 hit 分布全体を与え、Le Cam が誤差上界を与える。
+
+Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*p^2` も同時に確認）。
+
+- tail floor ケース `p=5.4e-5, n=2000, λ=0.108`: miss exact `0.897625` vs Poisson `0.897628`（差 2.6e-6）。0-4 hit の pmf も一致。TV=4.95e-6 <= `n*p^2=5.83e-6`。
+- λ 一定（0.1）で `p` を小さく（`n` を大きく）すると TV は減少（`p=1e-2` で 8.68e-4、`p=1e-4` で 8.60e-6）= 「小 p・大 n」のレアイベント極限で Poisson が良くなる。
+- floor 設計への接続: miss<=α の Poisson 近似 `n >= -log(α)/p` は exact `log(α)/log(1-p)` とほぼ一致（p=5.4e-5, α=0.05 で 55477 vs 55476）。
+- repo への接続: ゼロヒット深レベルの `P(0 hits)=e^{-λ}` 近似、1-hit 以上/複数 hit の確率設計、inverse-binomial の連続近似に使える。p が大きい/相関があると崩れるので、Le Cam bound（または実測 TV）で妥当性を確認する目安になる。
+- 注意: iid Bernoulli・既知 p の numeric toy（log-domain で計算、`binomial/factorial` overflow 回避）。非一様 p（Le Cam–Stein は `Σp_i^2`）、相関、実トレーサの hit 生成は未検証。Julia 1.13.5（`julia --startup-file=no experiments/poisson_lecam_rare_hits.jl`）の @testset 27/27 パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
