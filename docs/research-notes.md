@@ -5302,6 +5302,13 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **Gini coefficient** `julia --startup-file=no experiments/gini_coefficient.jl`（13/13 pass）。iid 2 標本 X,X' に対し `G=E|X-X'|/(2μ)`、有限母集団では `Σ_iΣ_j p_i p_j |x_i-x_j|/(2μ)`。{1,3} 各1/2 で μ=2, E|diff|=1, G=1/4（順序統計 rank 式 `2Σ i x_(i)/(nΣx)-(n+1)/n` とも一致）。完全平等 {5,5}=0、{0,4}=1/2 で単調増加。CS/Hölder/Paley/Cantelli の tail・分散 bound、ESS/Kish/HHI の重み集中度とは別の「ペア平均差によるばらつき指数」で、所得・リスク寄与・サンプル重みの不平等測定に接続する。
 - 注意: 単純な有限・離散分布の exact/toy 検算。一般の連続分布・ローレンツ曲線の積分・加重母集団は別。Julia 1.13.5 フルパス `--startup-file=no` で @testset パスを実行確認済み。
 
+### Erlang C 待ち確率 / 最大流-最小カット（2点バンドル）
+
+- **Erlang C（M/M/c 遅延系）** `julia --startup-file=no experiments/erlang_c_wait.jl`（7/7 pass）。待ち行列あり・c サーバ・提供負荷 a=λ/μ・ρ=a/c<1。`C(c,a)=[T_c/(1-ρ)]/[Σ_{k<c} a^k/k! + T_c/(1-ρ)]`, T_c=a^c/c!。ρ=1 で C=ρ（M/M/1, mm1_queue）、c=2,a=1 で 1/3、c=3,a=1 で 1/11、負荷 a=3/2,c=2 で 9/14。erlang_b_loss.jl が待てずに失われる損失系なのに対し、Erlang C は待てる遅延系で「到着客が待つ確率」。コールセンタ・GPU/並列サービス・パイロット同時実行枠の容量計画に接続する OR/queue 古典。
+- **最大流-最小カット定理** `julia --startup-file=no experiments/max_flow_min_cut.jl`（11/11 pass）。有向容量 DAG s→{a,b}→t（s→a=3,s→b=2,a→t=2,b→t=3）で全4カット {s}=5,{s,a}=4,{s,b}=6,{s,a,b}=5、最小 4。実行可能フロー a 経路2・b 経路2（容量制約・保存則・s 流出=t 流入=4）が最小カットを達成。CPM クリティカルパス（critical_path_cpm）が最長依存鎖なら、こちらは並列経路の容量ボトルネックと合流/分流のネットワーク OR。gpu_pipeline/並列サービスのスループット上限に対応。
+
+注意: いずれも単純・定常/静的・既知パラメータの exact/toy。Erlang C は指数間隔・独立到着・放棄なし（Erlang B は損失、M/M/c 一般は数値/漸近）、max-flow は小 DAG・整数容量（大規模は Edmonds-Karp 等のアルゴリズム）。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み（Erlang C は Int 引数 `/` の Float 化を Rational `1//1` 引数で修正）。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
