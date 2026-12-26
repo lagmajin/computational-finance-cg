@@ -5323,6 +5323,11 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: いずれも小規模・一様/指数 iid の exact toy。Catalan は一様 Dyck 経路の计数（重み付き・非一様は別）、exponential race は独立・定数 λ（非指数・依存時計は成立しない）。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み（Catalan は `binom`→`binomial` の typo を修正）。
 
+### 価格弾力性と総収入テスト（1点）
+
+- **Price elasticity / total revenue** `julia --startup-file=no experiments/price_elasticity_revenue.jl`（18/18 pass）。線形需要 P=a-bQ, Q=(a-P)/b で `ε=-(dQ/dP)(P/Q)=P/(a-P)`。a=10,b=1 の exact Rational: 中点 P=5,Q=5 で ε=1・収入最大 25; P=6,Q=4 で ε=3/2（弾力的）収入24、P=4,Q=6 で ε=2/3（非弾力的）収入24。総収入テスト: 弾力域では減価が増収、非弾力域では増価が増収で、両者とも単位弾力の収入最大へ収束する。monopoly_dwl（市場力・DWL）・tax_incidence_pass_through（税楔・帰着）・cobb_douglas_demand（消費者選択）とは別の需要曲線上の弾力性-収入関係の基本ミクロ結果。
+- 注意: 単純な線形需要・既知パラメータの exact/toy。非線形需要・内生価格・不確実性・競争/寡占均衡は別。Julia 1.13.5 フルパス `--startup-file=no` で @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
