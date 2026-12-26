@@ -5116,6 +5116,19 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - CG/MC 接続: パラメータ摂動・窓/レベル変更の1次（delta/duration）近似は凸な応答に対し系統的に片側へ外し、2次（convexity/Jensen/delta-method バイアス）補正がその残差を取る。Greeks・制御変量・MLMC 打ち切りの Taylor 局所近似と共通の限界（大 Δy・高次項）。
 - 注意: ゼロクーポン・既知利回り・離散 toy。クーポン債・期間構造・信用スプレッド・実レンダラ摂動への適用は未検証。Julia 1.13.5（`julia --startup-file=no experiments/bond_duration_convexity.jl`）の @testset 24/24 パスを実行確認済み。
 
+### Prospect theory / 損失回避・参照点依存・確率加重（行動ファイナンスの記述的モデル）exact core
+
+`julia --startup-file=no experiments/prospect_loss_aversion.jl`。期待効用（`cara_certainty_equivalent.jl`）とは別の記述的モデルで、参照点依存・損失回避 λ>1・小確率過重視を持つ Kahneman–Tversky の行動経済学的輸入。規範的リスク尺度（ES/expectile/DRO/tail floor）と記述的バイアスの対応と限界を整理する。piecewise-linear（α=β=1）は厳密 Rational、TK 確率加重は Float 参考。
+
+価値関数 `v(x)=x (x≥0), λ x (x<0)`（損失は λ 倍の痛み）。50/50 ギャンブルの prospect 価値 `V=½G-½λL`、受容閾値 `G≥λL`。
+
+- λ=2: 公正な +1/-1（客観 EV=0）は V=-1/2 で拒否。G=1/L=1 拒否、G=2/L=1 で無差別（V=0）、G=3/L=1 で V=1/2 受容。
+- +EV でも損失回避で拒否される領域: G=3/2, L=1, λ=2 で客観 EV=1/4>0 だが V=-1/4<0（損失領域の加重が利得を上回る）。
+- 参照点依存: 同じ最終資産 W=100 が R=90 なら +10（v=10）、R=110 なら -10（v=-20）。CARA が総資産上の効用なのに対し、利得/損失の参照点とフレーミングに依存。
+- λ 単調性: λ=3/2→V=-1/4, λ=2→-1/2, λ=3→-1。
+- 確率加重 `w(p)=p^γ/(p^γ+(1-p)^γ)^(1/γ)`（γ=0.69, Float）: w(0)=0, w(1)=1, 小確率 p=0.05 を w≈0.111>0.05 に過重視、単調増加。firefly/稀な tail への心理的過重の記述的対応だが、ES/expectile/DRO/CP は規範的なリスク測定・保守化であり、バイアスと同一視しない（行動バイアスは矯正/較正の対象でもある）。
+- 注意: 線形価値・単純 2 択・既知確率の exact toy。α,β<1 の diminishing sensitivity、非線形加重の厳密検定、実パイロット/配分への適用は未検証。Julia 1.13.5（`julia --startup-file=no experiments/prospect_loss_aversion.jl`）の @testset 24/24 パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
