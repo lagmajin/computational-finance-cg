@@ -5092,6 +5092,18 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - CG/MC 接続: レベル・光源・タイルへのサンプル/予算配分を「リターン（寄与・情報量）vs リスク（分散・コスト）」のフロンティアとして見る古典的枠。two-fund separation は「無リスク代替（固定/解析解）+ 1 つの最適リスク配分」の分離として、制御変量・解析積分と適応サンプリングの分離に対応しうる。
 - 注意: 2 資産・既知 μ/Σ・制約なし（空売り可）の exact toy。多数資産の Σ 推定誤差、nonlinear/heavy-tail、実レンダラ予算への適用は未検証。Julia 1.13.5（`julia --startup-file=no experiments/markowitz_frontier.jl`）の @testset 22/22 パスを実行確認済み。
 
+### Metropolis-Hastings 詳細釣り合い（MCMC/MLT の受理確率と Hastings 補正）exact core
+
+`julia --startup-file=no experiments/metropolis_hastings_detailed_balance.jl`。独立サンプル MC/IS/e-process とは別の依存サンプル・マルコフ連鎖族で、レンダリングの Metropolis Light Transport（Veach）の中核。金融でも MCMC は信用リスク・非共役事後分布の標準エンジン（Beta-Binomial 共役の一般化先）。離散 2 状態で対称・非対称提案の両方を厳密 Rational 検算する。
+
+受理確率 `α(i→j)=min(1, π_j q(j→i)/(π_i q(i→j)))`。詳細釣り合い `π_i q(i→j) αij = π_j q(j→i) αji` が定常 π を保証する。
+
+- 対称提案 q12=q21=1, π=(3/4,1/4): α12=1/3, α21=1。フロー π1 q12 α12 = (3/4)(1/3)=1/4 = π2 q21 α21。P11=2/3, P22=0 で πP=π（定常）。
+- 非対称独立提案 q(i→j)=g(j), g=(2/3,1/3): Hastings 補正で α12=min(1, π2 g1/(π1 g2))=2/3, α21=1。提案確率込みフロー (3/4)(1/3)(2/3)=1/6 = (1/4)(2/3)(1)。非対称提案でも q 比の補正で詳細釣り合いが成立。
+- 受理構造: π_j q(j→i) >= π_i q(i→j) なら α=1（低 π→高 π 方向は常に受理）。複数 π で対称 2-state の DB・min 構造を確認。
+- repo 接続: MLT のパス摂動・受理/棄却、MIS/防御的混合とは別の依存サンプル分散、金融 MCMC の非共役事後・信用モデルに共通。e-process/SPRT が独立・逐次の証拠なら MH は状態遷移の定常性によるサンプリング。
+- 注意: 離散 2 状態・既知 π/q の exact toy。連続状態・収束診断・自己相関・実 MLT パス空間は未検証。Julia 1.13.5（`julia --startup-file=no experiments/metropolis_hastings_detailed_balance.jl`）の @testset 29/29 パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
