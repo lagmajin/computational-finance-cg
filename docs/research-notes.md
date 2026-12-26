@@ -5429,6 +5429,12 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: 離散・exact/toy。Hanoi は 3 柱・合法手・最小手数で複数柱 Frame-Stewart は別、Josephus は等間隔除去の漸化式で歴史的 n=41,k=3 の全周シミュレーションは別、φ は小 n の gcd 列挙で大 n は素因数分解が要る。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
 
+### 金融工学→3DCG 橋渡し: ロシアンルーレット経路の不偏性と annuity/resolvent 対応（1点）
+
+- **Russian-roulette light-path estimator is unbiased (exact RR tree)** `julia --startup-file=no experiments/light_path_rr_bridge.jl`（186/186 pass）。レンダリング方程式 `L=L_e+R L` の Neumann/resolvent 解 `L=(I-R)^{-1}L_e=Σ_{k≥0}R^k L_e` は光散乱経路の和（path tracing）。1散乱子・albedo ρ・各頂点の測定 h・最大 N バウンスの有限経路で、ロシアンルーレット（RR）打ち切りと `1/q` の throughput 補償付き経路推定量を考え、RR の全確率分岐を条件付き期待値漸化式 `E(t,W)=hW+q·E(t+1,Wρ/q)`（終了 1-q の未来は 0）で exact 列挙。`E(0,1)=hΣ_{t=0}^{N-1}ρ^t` は生存確率 q に依存せず、有限年金 PV `h(1-ρ^N)/(1-ρ)` に一致。N=3,q=1/2,ρ=1/2,h=1 で全 RR 分岐 `(1-q)h + q(1-q)(h+hρ/q) + q²(h+hρ/q+hρ²/q²)=7/4` を確認、N=1..5・q∈{1/2,3/4,1}・ρ∈{1/2,2/3}・h∈{1,3/10} の全組で決定論経路和・閉形式と一致、q=1 でも同じ。無限ホライズンは永久債/resolvent `h/(1-ρ)`（ρ=1/2,h=1 で 2）。
+- **FE↔CG 対応辞書（この研究の主目的）**: 光散乱/albedo ρ・RR 生存 q ＝ 割引・生存/継続確率（年金・債券・Feynman-Kac の割引期待ペイオフ）; RR の `1/q` 重み補償 ＝ 尤度比/リスク中立確率・IS 重み（`rn_derivative_is`/`zero_variance_is`/Esscher）; 打ち切っても平均が歪まない性質 ＝ optional stopping/Wald（`optional_stopping_wald`, `binomial_replication_rn`）; 有限/無限の光経路和 ＝ 年金/永久債・resolvent（`annuity_perpetuity`, `exponential_race` の生存）。CG 側の実験系 `path_tracer_mlmc`/`camera_pair_roulette`/`caustic_rare_event`/`pixel_pilot_crossfit`/`control_variate_linear`/`antithetic_variates_pairing`/`qmc_discrepancy_koksma`/`stratified_variance_decomposition` と同じ経路積分・分散減少の骨格を共有する。
+- 注意/ロードマップ: これは有限ホライズン・1散乱子の exact な期待値/不偏性の**解析的バックボーン**であり、実レンダラの高次元光輸送・caustic 稀事象・画素内対偶/CRN・Sobol/Haar QMC・MLMC/MIMC パイロット配分・容量-精度トレードオフの実証ではない。それらは研究ノート末尾の未解決スレッドで、クラウド Linux/Julia ランナー（JULIA_DEPOT_PATH=/workspace/.setup/depot, Python 3.12/NumPy/SciPy）と実トレーサ・モンテカルロ実測/ログ解析が要る。次の橋渡し作業は (a) この exact 値に対する種固定 MC 収束・分散比のローカル確認、(b) 制御変数/IS/QMC の FE 分散減少を経路積分へ適用する対応コア、(c) クラウドでの MIMC/トレーサ実験。Julia 1.13.5 フルパス `--startup-file=no` で @testset 186/186 パス確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
