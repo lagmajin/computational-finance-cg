@@ -5057,6 +5057,18 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: delta 法は漸近二次近似（高次項・推定 Σ 誤差は別）、Wald は有界 τ・iid・既知 p、LSE は float64 の toy 検算。
 
+### Pinsker / Bretagnolle-Huber: KL から全変動 TV への普遍変換 exact core
+
+`julia --startup-file=no experiments/pinsker_kl_tv.jl`。確率モデル誤差・IS 提案 q とターゲット p の乖離・DRO 曖昧さ球（KL/χ²）を情報幾何的に束ねる。Le Cam（Bin-Poisson TV≤n p²）、Chernoff/KL レート、Kelly/Gibbs（`kelly_ce_kl_optimum.jl`）の KL スレッドに、KL→TV の汎用 bound を追加する。TV は離散で厳密 Rational。
+
+`TV(P,Q)=½Σ|p-q|=Σ_{p>q}(p-q)=max_A|P(A)-Q(A)|`。Pinsker: `TV ≤ sqrt(KL(P||Q)/2)`。Bretagnolle-Huber: `TV ≤ sqrt(1-e^{-KL})`（KL 大でも [0,1] に有界）。
+
+- exact Rational TV: 同一 0、disjoint 1、(3/4,1/4) vs (1/2,1/2) で 1/4、3分布 (1/2,1/2,0) vs (1/3,1/3,1/3) で 1/3。positive-set 定義・event 最大差とも一致。
+- 代表例 KL=0.1308, TV=0.25: Pinsker 0.2557 ≥ TV、BH 0.3502 ≥ TV。小 KL では Pinsker（~sqrt(KL/2)）が BH（~sqrt(KL)）よりタイト。Ber(0.5) vs Ber(0.4): TV=0.1, KL=0.0204, Pinsker=0.1010 とタイト。
+- サポート欠落 P=(1,0),Q=(0,1): KL=Inf, TV=1, BH=sqrt(1-e^{-Inf})=1 で飽和。Pinsker は Inf（自明）。複数ペアで両不等式の成立を確認。
+- repo 接続: IS/MIS の提案-ターゲット乖離・ESS/Kish、防御的混合・DRO 半径、Le Cam のレアイベント近似を「分布間距離」の共通尺度で結ぶ。Pinsker は緩いが仮定なしの汎用変換で、Le Cam の n p² は特定の Bin-Pois レア regime でより鋭い。
+- 注意: 離散・既知分布の exact toy。連続密度・推定 KL、data-processing 収縮、実レンダラ重み分布への適用は未検証。Julia 1.13.5（`julia --startup-file=no experiments/pinsker_kl_tv.jl`）の @testset 34/34 パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
