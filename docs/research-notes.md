@@ -5309,6 +5309,13 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: いずれも単純・定常/静的・既知パラメータの exact/toy。Erlang C は指数間隔・独立到着・放棄なし（Erlang B は損失、M/M/c 一般は数値/漸近）、max-flow は小 DAG・整数容量（大規模は Edmonds-Karp 等のアルゴリズム）。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み（Erlang C は Int 引数 `/` の Float 化を Rational `1//1` 引数で修正）。
 
+### Hardy-Weinberg 平衡 / Condorcet 陪審定理（2点バンドル）
+
+- **Hardy-Weinberg 遺伝的平衡** `julia --startup-file=no experiments/hardy_weinberg_equilibrium.jl`（17/17 pass）。対立遺伝子 p,q, p+q=1 で遺伝子型 AA=p², Aa=2pq, aa=q²、次世代 p'=AA+Aa/2=p で平衡。p=q=1/2 で 1/4,1/2,1/4、p=2/5,q=3/5 で 4/25,12/25,9/25（和1, p'=p）。稀な対立遺伝子 q=1/100 では保因者 2pq=99/5000 が q² より遥かに多い。独立・無選択の確率的交配という null モデルで、FSD/convex/ESS の基準なし均衡・稀事象保因者頻度（tail_floor, Gamma-Poisson）と接続。
+- **Condorcet 陪審定理** `julia --startup-file=no experiments/condorcet_jury.jl`（8/8 pass）。n=3 多数決の正解率 `P3=3p²(1-p)+p³=3p²-2p³`。p=3/5 で 81/125=0.648>0.6、p=4/5 で 112/125、境界 p=1/2 で 1/2、p=1/5 で 13/125=0.104<0.2（無能・負相関では多数決が悪化）。Vickrey オークション・Nash/PD と並ぶ社会選択/メカニズムの古典で、ブートストラップ/FDR 選抜・アンサンブル MC の独立多数決による分散低減と確率的に共通。
+
+注意: いずれも単純・既知パラメータの exact/toy。Hardy-Weinberg は選択/突然変異/浮動/移動なしの理想集団、Condorcet は独立・同質 p・2 択（相関・異質能力・情報 cascade は別）。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
