@@ -5388,6 +5388,14 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: いずれも単純・既知パラメータ/理想モデルの exact/toy。数量説は恒等式で V,Y の安定性・因果は別、Pigou は MD 既知・Coase 交渉/排出量取引/帰着は別、PageRank は小グラフ・テレポート/ダンピング選択・スパム/ダングリングノードは別、Bloom は理想独立 hash で実装の相関・削除・飽和は別。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
 
+### 長時間自律バッチ (2/2): Secretary / Ellsberg / Nim（3点）
+
+- **Secretary problem** `julia --startup-file=no experiments/secretary_problem.jl`（11/11 pass）。n 人を順に面接し最初の r-1 を不採用、その後で最初に不採用組最高を上回る候補を採用する閾値戦略。成功確率 `P(r)=(r-1)/n·Σ_{j=r}^{n}1/(j-1)`（r=1 は 1/n）。n=3 は r=2 で 1/2、n=4 は r=2 で 11/24（r=3 は 5/12）、全順列 enumeration（n=3:6, n=4:24）のシミュレーションと一致し r=2 が最適。大 n で r≈n/e・P≈1/e。optional_stopping_wald/SPRT/e-process（逐次停止）、inverse_binomial_stopping、monty_hall/selection_bias、optimal_stopping_american と接続。
+- **Ellsberg paradox** `julia --startup-file=no experiments/ellsberg_paradox.jl`（15/15 pass）。Urn A は赤/黒 50/50 既知、Urn B は比率不明。典型選好 R_A≻R_B は主観 prior p=P(red_B) に対し `1/2>p`（p<1/2）、B_A≻B_B は `1/2>1-p`（p>1/2）を要求し、単一の加法的 prior では両立しないことを p=0,1/4,1/2,3/4,1 の grid で検証（どの p でも両方は成立せず、p=1/2 は無差別）。曖昧な B の maxmin worst-case は赤・黒とも 0、既知 A の 1/2 が優位。allais_paradox（既知リスクの確実性効果）と違い確率自体が不明な曖昧性回避で、prospect/hyperbolic、entropic_risk_esscher_dro / dro_chi_square_ambiguity（多重 prior・頑健化）と接続。
+- **Nim / nim-sum** `julia --startup-file=no experiments/nim_game.jl`（135/135 pass）。複数山の通常プレイ組合せゲームで nim-sum=各山の XOR。負け位置は XOR=0、X≠0 なら `(h xor X)<h` の山 h を `h xor X` に減らして XOR=0 へ移動できる。`[1,2,3]`/`[1,1]`/`[2,2]` は XOR0、`[3,4,5]` は X=2 で山3→1 に減らすと `[1,4,5]` が XOR0。3山・各0..3 の全64位置 enumeration で `X≠0 ⇔ ゼロへの手あり`（P 位置は XOR0）を検証。Nash/PD/Cournot/Hawk-Dove（戦略的均衡）とは別の完全情報・不偏組合せゲームで、XOR/パリティは hamming_code のシンドロームと同じビット演算、Sprague-Grundy の基礎。
+
+注意: いずれも単純化された exact/toy。Secretary は一様ランダム順序・順位のみ・再オファーなし・目的が最良選択で、期待順位/効用や学習付き探索は別、Ellsberg は2色・1期・主観 prior/MEU の例示で実証校正ではなく、Nim は通常プレイ・有限・完全情報で misère ルールや他ゲームは別。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
