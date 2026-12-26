@@ -5233,6 +5233,13 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: いずれも単純・既知パラメータの exact toy。共分散分解は離散2群・線形共分散、Erlang B は指数間隔・独立到着・呼損（再試行/待ち行列は別）、Monty Hall は司会者規則が明示された1回限りゲーム。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
 
+### Allais パラドックス / 安全在庫・発注点（2点バンドル）
+
+- **Allais の共通結果効果** `julia --startup-file=no experiments/allais_paradox.jl`（11/11 pass）。問題1 A=確実1M / B=(0.89:1M,0.10:5M,0.01:0)、問題2 C=(0.11:1M,0.89:0) / D=(0.10:5M,0.90:0)。期待値 A=1, B=139/100, C=11/100, D=1/2。共通 branch 0.89 の 1M を A,B から除去すると A→C, B→D に写り、EUT 独立性は A≻B ⟺ C≻D を要求する。確実性効果による A≻B と D≻C の組が EUT に矛盾する古典的逆説。prospect_loss_aversion（損失回避/価値関数）・hyperbolic_discounting（時間）・FSD（EUT/増加的効用）と並ぶ行動決定論。
+- **安全在庫と発注点 ROP** `julia --startup-file=no experiments/safety_stock_reorder.jl`（10/10 pass）。連続レビュー・固定リードタイム L・期間需要 iid: `σ_LT=σ√L`, `SS=z σ_LT`, `ROP=d̄ L + SS`。d=10,L=4,σ=3,z=2 で dL=40, σ_LT=6, SS=12, ROP=52。SS は z・σ・√L に単調。EOQ（確定ロット Q*=√(2DS/H)）・newsvendor（単期過剰/不足 critical fractile）と異なり multi-period のリードタイム需要変動をバッファする OR/在庫古典。パイロット/サンプル処理のリードタイム・変動バッファとも対応。
+
+注意: いずれも単純・既知パラメータの exact/toy 検算。Allais は選好逆転の構造と EV/共通項除去を固定するもので被験者実験データではない、安全在庫は iid 正規需要・固定 L・z 指定（正規 CDF 推定・不確実 L・相関は別）。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
