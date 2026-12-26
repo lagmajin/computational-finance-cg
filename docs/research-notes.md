@@ -5038,6 +5038,17 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: Chernoff は iid Bernoulli・既知 p、Welford は float64 丸め自体は残る、zero-variance IS は非負/既知 I の toy。
 
+### Convex order / comonotonicity（依存構造による和のモデル自由上下限）exact core
+
+`julia --startup-file=no experiments/convex_order_comonotonic.jl`。金融・保険のバスケット/アジアンオプションの「相関が不明でも固定周辺分布から E[(S-K)+] を上下に挟む」comonotonic/countermonotonic 結合（Dhaene et al.）と同じ構造で、CG の相関する寄与の和・平均が依存構造でどう変わるかを与える。`crn_paired_difference.jl`（差 A-B は正相関で分散↓）と `antithetic_variates_pairing.jl`（平均は負相関で分散↓）を「和 X1+X2 の convex order」として統一する。
+
+等平均のとき `S_ct ≤cx S_indep ≤cx S_c`。convex order は全 d の stop-loss `E[(S-d)+]` の大小で特徴づけられ、分散順 `Var_ct ≤ Var_indep ≤ Var_c` を含む（x^2 は凸）。
+
+- 周辺 A∈{0,2} 各1/2（mean1）, B∈{0,4} 各1/2（mean2）。依存だけ変えた同時分布: comon `{(0,0),(2,4)}` 各1/2、counter `{(0,4),(2,0)}` 各1/2、indep は4組各1/4。平均は全て 3。
+- 分散: counter=1, indep=5, comon=9。stop-loss は全 d=0..6 で counter ≤ indep ≤ comon。代表 d=2: 1, 3/2, 2; d=3: 1/2, 1, 3/2; d=4: 0, 1/2, 1。端点 d=0 は E[S]=3 で全て等しく、d≥6 で 0。
+- 解釈: 和の完全正相関（comonotonic）は凸関数期待値・分散・call/stop-loss を最大化し、2変数の完全負相関（countermonotonic）は最小化、独立は中間。MC 平均では負依存（antithetic/stratified）が平均分散を下げ、差 A-B では正依存（CRN）が効くのは、符号を反転した和の convex order として整合する。
+- 注意: 離散2変数・既知周辺の exact toy。3変数以上の countermonotonic 一般化、連続/経路依存、実レンダラの相関寄与への適用は未検証。comonotonic 上限は依存が正に極端な場合の保守 bound。Julia 1.13.5（`julia --startup-file=no experiments/convex_order_comonotonic.jl`）の @testset 33/33 パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
