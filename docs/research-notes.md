@@ -5201,6 +5201,14 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: いずれも単純・既知分布/小標本の exact toy。Inspection は更新が iid で定常（非定常スケジュールは別）、FPC は単純無作為非復元（層化/クラスタでは別の design effect）、reservoir は一様 iid ストリーム（重み付き・時変分布は weighted reservoir が必要）。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
 
+### Compound sum / 混合戦略 Nash / Poisson 分割・合流（3点バンドル）
+
+- **Compound sum（frequency-severity / Wald 分散）** `julia --startup-file=no experiments/compound_frequency_severity.jl`（9/9 pass）。S=Σ_{i=1}^N X_i, N と X 独立で `E[S]=E[N]E[X]`, `Var(S)=E[N]Var(X)+Var(N)E[X]^2`。N∈{0,2} 各1/2, X∈{0,2} 各1/2 で E[N]=Var(N)=E[X]=Var(X)=1 → E[S]=1, Var=2。直接畳み込み pmf S=(0,2,4), p=(5/8,1/4,1/8) のモーメント E=1, E[S²]=3, Var=2 が公式と一致。件数固定なら Var=E[N]Var(X) のみ、件数変動が E[X]² で総分散を増やす。保険集合請求・MLMC ランダム件数パス・Gamma-Poisson 件数 × tail 規模に対応。optional_stopping_wald が停止時刻平均ならこちらはランダム件数の分散分解。
+- **混合戦略 Nash（matching pennies 無差別条件）** `julia --startup-file=no experiments/mixed_strategy_nash.jl`（10/10 pass）。零和・純粋 Nash なし。P2 が H 確率 q のとき P1 の H/T 期待利得 `2q-1` / `1-2q`、無差別条件 2q-1=1-2q → q*=1/2、ゲーム価値 0。q=3/4 では H 一択応答で +1/2 に搾取可能。囚人のジレンマ（純粋支配・Pareto 劣位）・Vickrey オークション（メカニズム/収益同等）と並ぶ非協力ゲームの別の古典。
+- **Poisson thinning / superposition** `julia --startup-file=no experiments/poisson_thinning_superposition.jl`（17/17 pass）。合流 λ1+λ2; 分割は N_A~Pois(λp), N_B~Pois(λ(1-p)) 独立で率保存。λ=4,p=1/2 で λA=λB=2; 非対称 p=1/4 で 2 と 6。条件付き Bin(n,p) の E=n p, Var=n p(1-p)、全分散分解 `λp(1-p)+λp²=λp`（Poisson の平均=分散）。M/M/1 到着・独立 MLMC ヒット/到着ストリームの合流・希少事象分割（tail_floor, path splitting）・Gamma-Poisson 计数に対応。
+
+注意: いずれも単純・既知分布の exact toy。Compound は N,X 独立・iid 規模（相関/依存件数は別）、混合 Nash は 2 者零和・完全情報（一般和・不完全情報は別）、thinning は Poisson 過程の独立マーク（非 Poisson/依存マークでは成立しない）。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
