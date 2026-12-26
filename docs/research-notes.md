@@ -5262,6 +5262,13 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: いずれも小規模・一様ランダム/置換の exact toy。quicksort は平均比較数のみで最悪ケース・定数・実装依存は別、derangement は一様ランダム置換（重み付き/依存は別）。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
 
+### Huffman 符号 / Cobb-Douglas 需要（2点バンドル）
+
+- **Huffman 最適接頭辞符号** `julia --startup-file=no experiments/huffman_coding.jl`（9/9 pass）。確率の小さい2符号を併合する貪欲法。例 p=(2/5,3/10,1/5,1/10) の併合 .1+.2=.3, +.3=.6, +.4=1、最適符号長 (1,2,3,3)、平均長 `Σ p l = 19/10`、Kraft `Σ2^{-l}=1`。エントロピー H≤L<H+1 は Float/log 参照。kelly_ce_kl/ce_mixture の KL/交差エントロピー・Gibbs と同じ情報理論ファミリーだが、整数符号長・併合演算・Kraft の厳密 Rational 検算。
+- **Cobb-Douglas 効用最大化需要** `julia --startup-file=no experiments/cobb_douglas_demand.jl`（10/10 pass）。U=x^a y^b, 予算 px+qy=I で `x*=aI/((a+b)px), y*=bI/((a+b)py)`。a=1/3,b=2/3,I=30,px=2,py=1 で x*=5,y*=20、予算使い切り、定数 share px x/I=a=1/3, py y/I=b=2/3。価格↑で需要↓、所得に比例（弾力性1）。CARA/prospect/FSD/Markowitz が不確実性下の選好なら、こちらは確定予算の古典的消費者選択（micro）。
+
+注意: いずれも単純・既知パラメータの exact toy。Huffman は固定分布・完全2分木（動的/適応符号化は別）、Cobb-Douglas は a+b=1 の標準形・確定予算（一般 a+b・不確実性・異質選好は別）。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
