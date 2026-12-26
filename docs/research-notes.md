@@ -5185,6 +5185,14 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: いずれも単純・定常/既知パラメータの exact toy。M/M/1 は定常・指数間隔・単一サーバ（ρ≥1 で定常なし）、PD は1回限り・完全情報（繰り返し/不完全情報は別）、bootstrap は小標本・iid（依存/非定常は block bootstrap 等が必要）。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
 
+### Coupon collector / Simpson パラドックス / GARCH(1,1)（3点バンドル）
+
+- **Coupon collector 被覆期待サンプル** `julia --startup-file=no experiments/coupon_collector_coverage.jl`（14/14 pass）。`E[T_n]=n H_n`, H_n=Σ1/k。段階待ち n/(n-i) の和として exact 導出。H2=3/2→E2=3, H3=11/6→11/2, H4=25/12→25/3。全 MLMC レベル/光源/状態被覆には ~n log n が必要で、固定パイロットの未被覆（ゼロヒット）の古典的期待値ベースライン。衝突・重なり（camera_pair_roulette, history_overlap）と被覆率（hill_coverage, subsampling_ci）に接続。
+- **Simpson のパラドックス（交絡による集計逆転）** `julia --startup-file=no experiments/simpsons_paradox.jl`（14/14 pass）。層 A（軽症）T 9/10>C 4/5、層 B（重症）T 2/5>C 3/10 と各層で T 優位でも、T が重症 B に 90/100・C が軽症 A に 90/100 配分されると集計 T=9/20 < C=3/4 に逆転。層化 within/between（stratified_variance_decomposition）・選択/FDR・crossfit/holdout・適応パイロット配分の「交絡するレベル/履歴での naive pooling の危険」の古典例。
+- **GARCH(1,1) ボラティリティ** `julia --startup-file=no experiments/garch_volatility.jl`（11/11 pass）。`σ²_{t+1}=ω+α r_t²+β σ²_t`, 持続 α+β<1, 長期分散 ω/(1-α-β)。ω=1,α=1/10,β=4/5 で持続 9/10・長期 10、固定点・1ステップ 43/10・平均回復方向を exact 検算。EWMA/RiskMetrics（kalman_ewma_identity）は ω=0, α+β=1 で平均回復しない特殊ケース、OU の分散版。ボラティリティ・クラスタリングと長期分散への回復を表す。
+
+注意: いずれも単純・既知パラメータの exact toy。Coupon は一様 iid 種類（非一様・重み付きは別）、Simpson は観察的交絡（因果効果の識別には無作為化/調整が必要）、GARCH は単一資産・正規イノベーション近似（多変量・非対称・推定誤差は別）。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
