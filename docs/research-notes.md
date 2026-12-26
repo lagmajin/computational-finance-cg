@@ -5161,6 +5161,14 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: いずれも単純・既知パラメータの exact toy。VR は非重複2期・単純自己相関（一般 k・重複 Lo-MacKinlay 推定量・不均一分散は別）、duration は単一利回り・オプションなし債、Amdahl は固定 p・理想並列（通信/負荷不均衡・メモリ競合は別）。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
 
+### Little の法則 / EOQ ロットサイズ / Vickrey 収益同等（3点バンドル）
+
+- **Little の法則 L=λW** `julia --startup-file=no experiments/littles_law_throughput.jl`（15/15 pass）。安定パイプラインで平均 WIP L = スループット λ × 平均通過時間 W、逆に λ=L/W, W=L/λ。exact Rational: (λ,W,L)=(3,2,6), (1/2,4,2), (5/2,2/5,1)。処理率 100/hr・レイテンシ 1/100 hr で平均並行 1。離散事象・レンダリング/パイロット処理パイプライン（gpu_pipeline, pilot_cost, history_time_budget）の並行ジョブ・処理率・待ち時間の関係を Amdahl とは別の flow 則で接続。
+- **EOQ/Wilson 最適ロット** `julia --startup-file=no experiments/eoq_batch_size.jl`（13/13 pass）。`C(Q)=(D/Q)S+(Q/2)H`, `Q*=sqrt(2DS/H)`, 最適で段取=維持、TC*=sqrt(2DSH)。D=2,S=3,H=3 で Q*=2, setup=holding=3, TC*=6; Q=1,4 はともに 15/2=7.5>6。固定段取 S で Q*↑、維持 H で Q*↓（sqrt 則）。パイロット固定費 vs サンプル費用の最適バッチ・Neyman/MLMC sqrt(v/c) 配分と同じトレードオフの OR 古典。
+- **Vickrey/第1価格 収益同等** `julia --startup-file=no experiments/auction_revenue_equivalence.jl`（9/9 pass）。2 入札者 iid U[0,1]: 第2価格は真実入札が支配戦略で収益 E[min]=1/3; 第1価格均衡 b(v)=v/2、収益 E[max]/2=(2/3)/2=1/3 で収益同等。順序統計 n=2 min/max=1/3,2/3、n=3 の2番目に高い=1/2>1/3（入札者増で収益↑）。ゲーム理論/市場マイクロストラクチャの古典輸入で、入札・リソース割当メカニズムの基礎。
+
+注意: いずれも単純・定常/既知パラメータの exact toy。Little は安定・定常系（過負荷/非定常は別）、EOQ は決定的 D/S/H・需要変動なし、収益同等は対称・リスク中立・独立私的価値。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
