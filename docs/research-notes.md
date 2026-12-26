@@ -5435,6 +5435,12 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **FE↔CG 対応辞書（この研究の主目的）**: 光散乱/albedo ρ・RR 生存 q ＝ 割引・生存/継続確率（年金・債券・Feynman-Kac の割引期待ペイオフ）; RR の `1/q` 重み補償 ＝ 尤度比/リスク中立確率・IS 重み（`rn_derivative_is`/`zero_variance_is`/Esscher）; 打ち切っても平均が歪まない性質 ＝ optional stopping/Wald（`optional_stopping_wald`, `binomial_replication_rn`）; 有限/無限の光経路和 ＝ 年金/永久債・resolvent（`annuity_perpetuity`, `exponential_race` の生存）。CG 側の実験系 `path_tracer_mlmc`/`camera_pair_roulette`/`caustic_rare_event`/`pixel_pilot_crossfit`/`control_variate_linear`/`antithetic_variates_pairing`/`qmc_discrepancy_koksma`/`stratified_variance_decomposition` と同じ経路積分・分散減少の骨格を共有する。
 - 注意/ロードマップ: これは有限ホライズン・1散乱子の exact な期待値/不偏性の**解析的バックボーン**であり、実レンダラの高次元光輸送・caustic 稀事象・画素内対偶/CRN・Sobol/Haar QMC・MLMC/MIMC パイロット配分・容量-精度トレードオフの実証ではない。それらは研究ノート末尾の未解決スレッドで、クラウド Linux/Julia ランナー（JULIA_DEPOT_PATH=/workspace/.setup/depot, Python 3.12/NumPy/SciPy）と実トレーサ・モンテカルロ実測/ログ解析が要る。次の橋渡し作業は (a) この exact 値に対する種固定 MC 収束・分散比のローカル確認、(b) 制御変数/IS/QMC の FE 分散減少を経路積分へ適用する対応コア、(c) クラウドでの MIMC/トレーサ実験。Julia 1.13.5 フルパス `--startup-file=no` で @testset 186/186 パス確認済み。
 
+### 金融工学→3DCG 橋渡し (効率編): RR 経路の分散・ESS・経路長トレードオフ（1点）
+
+- **RR path variance / weight-compensation / ESS bridge** `julia --startup-file=no experiments/rr_path_variance_ess_bridge.jl`（13/13 pass）。`light_path_rr_bridge` の平均不偏性に対し、二次モーメント `M2(t,W)` を RR 分岐木の漸化式 `m² + q(2m·E1_next + M2_next)`（終了 1-q は未来 0、生存 q で throughput を `ρ/q` に補償）で exact 計算し `Var=E[C²]-μ²` を求める。N=2 の閉形式 `Var=h²ρ²(1-q)/q` を検証（ρ=1/2,h=1: q=1/2→1/4, q=3/4→1/12, q=1→0）。N=4 では q=1/2 の Var=71/64 > q=3/4 の 565/1728 > q=1 の 0 と、生存 q を下げるほど `1/q` 重みで分散が増える一方、期待経路長 `E[L]=Σq^t` は q=1/2,N=4 で 15/8 < q=1 の 4 と短くなるコスト/分散トレードオフを exact Rational で確認。
+- **FE↔CG 対応**: RR の `1/q` 補償重みは IS 尤度比と同じで、分散増は重み集中＝ESS 低下（`ess=(Σw)²/Σw²`, kish_ess_weight_degeneracy / is_ess_identity）に対応。打ち切りと平均・二次モーメントは optional stopping/Wald の範囲。CG パストレーシングの RR 生存確率は経路コスト vs 推定量分散の効率ノブで、`path_tracer_mlmc`/`camera_pair_roulette`/`caustic_rare_event`/`pixel_pilot_crossfit` の実験と同じ経路積分・重み・分散減少の骨格。関連 exact: `light_path_rr_bridge`（不偏性）, `zero_variance_is`/`rn_derivative_is`/`esscher_tilt_is`（IS/尤度比）, `control_variate_linear`/`antithetic_variates_pairing`/`qmc_discrepancy_koksma`（分散減少）。
+- 注意/次: 有限ホライズン・1散乱子・RR のみの exact 分散/経路長。実トレーサの高次元・複数散乱・IS/CV/QMC 併用では分散・ESS・最適 q は複雑で、クラウド Linux/Julia ランナーと実測/ログ解析が要る。次の橋渡しは経路 IS/制御変数の exact 対応コア、またはこの exact 値への種固定 MC 収束・分散比チェック、その後 MIMC/トレーサ実験。Julia 1.13.5 フルパス `--startup-file=no` で @testset 13/13 パス確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
