@@ -5177,6 +5177,14 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: いずれも単純・既知パラメータの exact toy。Newsvendor は離散・1期・既知需要、Gamma-Poisson は iid Poisson・Gamma 事前（一般化線形/過分散は別）、carry は取引費用・所得利回りなし。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み（Gamma-Poisson は Int/Int の Float 化を Rational 化して修正）。
 
+### M/M/1 待ち行列 / 囚人のジレンマ Nash / Efron ブートストラップ（3点バンドル）
+
+- **M/M/1 定常状態** `julia --startup-file=no experiments/mm1_queue.jl`（19/19 pass）。到着 λ<処理 μ, ρ=λ/μ。π_n=(1-ρ)ρ^n, π0=1-ρ, L=ρ/(1-ρ), W=1/(μ-λ), Little L=λW。exact Rational: λ=1,μ=2 で ρ=1/2, π0=1/2, L=W=1; λ=3,μ=4 で ρ=3/4, π0=1/4, L=3, W=1。ρ→1 で L 急増（飽和）。memoryless/Wald/Little の待ち行列・更新スレッドを出生-死亡定常分布へ。
+- **囚人のジレンマ（支配戦略と Nash）** `julia --startup-file=no experiments/nash_prisoners_dilemma.jl`（16/16 pass）。T=5>R=3>P=1>S=0, 2R>T+S。D が両者に厳密支配（5>3, 1>0）、唯一の純粋 Nash (D,D)=(1,1) は単独逸脱で改善不能だが、(C,C)=(3,3) より Pareto 劣位（3→5 の片側逸脱誘惑）。Vickrey オークションがメカニズム/収益ならこちらは非協力ゲームの均衡。
+- **Efron ブートストラップ（復元抽出 SE）** `julia --startup-file=no experiments/bootstrap_se.jl`（10/10 pass）。[0,1,2], n=3 から復元 n 個を全 3^3=27 通り列挙（base-3 桁）。E_*[mean*]=1=xbar、Var_*(mean*)=s²/n=(2/3)/3=2/9、SE=√(2/9)≈0.471。jackknife LOO（jackknife_bias.jl は n 個の除外標本でバイアス補正）・subsampling（非復元 CI）とは別の復元リサンプリング分布/SE。
+
+注意: いずれも単純・定常/既知パラメータの exact toy。M/M/1 は定常・指数間隔・単一サーバ（ρ≥1 で定常なし）、PD は1回限り・完全情報（繰り返し/不完全情報は別）、bootstrap は小標本・iid（依存/非定常は block bootstrap 等が必要）。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
