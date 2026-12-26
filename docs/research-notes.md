@@ -5405,6 +5405,14 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: いずれも単純・exact/toy。CRLB は正則モデル・不偏・iid の下限でバイアス/依存/モデル違反は別、価格規制は線形静学で違法取引・闇市・長期の参入退出は別、TVM は一定 r・確定 CF でデフォルト/途中解約/オプションは別、ナップサックは小 n 列挙で実規模は DP/近似/発見的。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
 
+### 長時間自律バッチ (4): Neyman-Pearson / Chebyshev 両側 / Diffie-Hellman（3点）
+
+- **Neyman-Pearson lemma** `julia --startup-file=no experiments/neyman_pearson_lemma.jl`（10/10 pass）。単純帰無/対立 H0,H1 の尤度比 `LR=p1/p0`。サイズ α=P0(棄却) のもと検出力を最大にする棄却域は LR 降順の prefix。3 結果 p0=[1/2,1/4,1/4], p1=[1/4,1/2,1/4] で LR は a=1/2,b=2,c=1、全 8 棄却域を enumeration。α=1/4 では LR 最高の {b}（サイズ1/4・力1/2）が最大、α=1/2 では {b,c}（サイズ1/2・力3/4）が最大。sprt_sequential_pilot/eprocess（逐次・anytime LR）、chernoff_kl_bernoulli（境界）、zero_variance_is/rn_derivative_is（LR 測度変換）、selection_bias_fdr、neyman_optimal_allocation（標本配分）と接続するが、固定サンプルの最強力検定の NP 補題は別の定理。
+- **Chebyshev 両側不等式** `julia --startup-file=no experiments/chebyshev_two_sided.jl`（16/16 pass）。平均 μ・分散 σ² で `P(|X-μ|≥a) ≤ σ²/a²`（a=kσ で 1/k²）。鋭さの限界分布 X=±1 を各 `1/(2k²)`・0 を `1-1/k²` とすると平均0・分散 `1/k²`・`|X|≥1` の確率 `1/k²` で bound と等式（k=2,3 を exact Rational 検証）。Rademacher（±1 各1/2, a=1 で等式）と a=2 の緩い例も確認。cantelli_one_sided_bound の一片側 `σ²/(σ²+a²)` に対する古典的な両側版で、Markov/Chernoff/Bernstein/Paley/Pinsker/Hölder/CS/Jensen と並ぶ普遍モーメント不等式。
+- **Diffie-Hellman 鍵交換** `julia --startup-file=no experiments/diffie_hellman.jl`（6/6 pass）。公開 (p=23,g=5)、秘密 a=6,b=15、公開値 `A=g^a mod p=8`, `B=g^b mod p=19`、共有 `B^a=A^b=g^(ab)=2` を自己完結 powmod で exact 検証。RSA（factoring, rsa_toy）とは別の離散対数問題に基づく公開鍵基盤。hamming/Huffman/RSA 系列の CS/暗号古典。
+
+注意: いずれも単純・exact/toy。NP は単純仮説・離散・ランダム化なしの prefix 例で複合仮説/逐次検定は別、Chebyshev は普遍だが緩い bound で等式を達成する分布は特殊、DH は教育用の小素数・認証なしで MITM/離散対数計算に弱く実用は大素数・認証付き DH。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
