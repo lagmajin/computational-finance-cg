@@ -5297,6 +5297,11 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **感染症 SIR 区画モデルと再生産数** `julia --startup-file=no experiments/epidemic_sir_r0.jl`（13/13 pass）。dS/dt=-βSI/N, dI/dt=βSI/N-γI, dR/dt=γI の決定論平均場。`R0=β/γ`, 集団免疫閾値 `HIT=1-1/R0`, 免疫割合 p で `R_eff=R0(1-p)`。β=2/5,γ=1/5 で R0=2, HIT=1/2, p=3/4 で R_eff=1/2<1; R0=3→2/3, 4→3/4。指数感染期間（memoryless_survival_hazard）・Poisson 接触/分割（poisson_thinning_superposition）・稀事象ハザード（tail_floor, gamma_poisson_rate）と確率過程・ハザード系で接続するが、区画疫学の新しい OR/応用数学モデル。
 - 注意: 単純な決定論・均質混合・指数/Poisson 仮定の exact/toy 検算。ネットワーク/年齢構造・非定常 β・確率的絶滅・データ推定は別。Julia 1.13.5 フルパス `--startup-file=no` で @testset パスを実行確認済み（Int 引数の `/` Float 化を `//` Rational 引数で修正）。
 
+### Gini 係数（ペア平均差の不平等指数）（1点）
+
+- **Gini coefficient** `julia --startup-file=no experiments/gini_coefficient.jl`（13/13 pass）。iid 2 標本 X,X' に対し `G=E|X-X'|/(2μ)`、有限母集団では `Σ_iΣ_j p_i p_j |x_i-x_j|/(2μ)`。{1,3} 各1/2 で μ=2, E|diff|=1, G=1/4（順序統計 rank 式 `2Σ i x_(i)/(nΣx)-(n+1)/n` とも一致）。完全平等 {5,5}=0、{0,4}=1/2 で単調増加。CS/Hölder/Paley/Cantelli の tail・分散 bound、ESS/Kish/HHI の重み集中度とは別の「ペア平均差によるばらつき指数」で、所得・リスク寄与・サンプル重みの不平等測定に接続する。
+- 注意: 単純な有限・離散分布の exact/toy 検算。一般の連続分布・ローレンツ曲線の積分・加重母集団は別。Julia 1.13.5 フルパス `--startup-file=no` で @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
