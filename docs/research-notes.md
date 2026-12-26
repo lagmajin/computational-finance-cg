@@ -5137,6 +5137,14 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: いずれも離散・既知分布/点の exact toy。FSD は高次 SSD との厳密な分離・連続 CDF、IR 則は IC 推定誤差・最適化・非定常、discrepancy は高次元・実レンダラ積分への適用は未検証。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
 
+### Put-Call parity / 双曲割引・時間非整合 / Jackknife バイアス補正（3点バンドル）
+
+- **Put-Call parity と転換・反転裁定** `julia --startup-file=no experiments/put_call_parity.jl`（16/16 pass）。ヨーロピアン C/P・配当なし・離散複利で `C-P = S - PV(K)`, `PV(K)=K/(1+r)^T`。exact Rational: S=100,K=100,T=1,r=1/4 で PV=80, C-P=20（フェア C=25,P=5）。r=0 では C-P=S-K、ATM S=K で C=P。市場の (C-P) が理論から外れると乖離分が conversion/reversal のリスクレス利益（28/5 なら 3、22/5 でも 3）。binomial_replication_rn の複製・リスク中立と並ぶデリバティブ基本裁定。
+- **双曲割引と選好反転** `julia --startup-file=no experiments/hyperbolic_discounting.jl`（19/19 pass）。`D_hyp(t)=1/(1+kt)` は短期割引率が高く（D(1)/D(0)=1/2 < D(10)/D(9)=10/11）、共通遅延で SS/LL 選好が反転する。k=1, Rs=2, Rl=3, Δ=1, T=3: 近傍は即時 SS 2 > LL 3/2 で SS、両者を T=3 先送りすると SS=1/2 < LL=3/5 で LL に反転（5/4 < 3/2 < 2 のウィンドウ）。指数割引 δ=1/2 は `Vll/Vss=(Rl/Rs)δ^Δ` が T 非依存で時間整合、反転しない。prospect が損失/確率の行動バイアスならこちらは時間・計画の行動モデルで、history/time-budget の主観的割引と規範的 EVPI/EVSI・最適計画の対比に接続。
+- **Jackknife leave-one-out バイアス・pseudo-value** `julia --startup-file=no experiments/jackknife_bias.jl`（12/12 pass）。非線形プラグイン θhat=g(Xbar)=Xbar² を標本 [0,1,2], n=3 で: θhat=1、LOO 平均 [3/2,1,1/2]→LOO θ [9/4,1,1/4]、θ_(.)=7/6、jackknife バイアス `(n-1)(θ_(.)-θhat)=1/3`、補正 θJ=nθhat-(n-1)θ_(.)=2/3。pseudo-values ψ=[-3/2,1,5/2] の平均も 2/3。E[Xbar²]=μ²+σ²/n>μ²（Jensen/delta）と同じ上向き O(1/n) を g の導出なしに LOO で非パラメトリック補正。SNIS 比バイアス・delta 法の resampling 版相棒で、subsampling_ci とは別の LOO/pseudo-value 手法。
+
+注意: いずれも単純・既知パラメータの exact toy。parity はヨーロピアン・配当/取引費用なし、双曲割引は記述モデルで規範的最適化ではない、jackknife は固定標本の機構検算で真の μ² 一致性・複雑統計量への拡張は未検証。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
