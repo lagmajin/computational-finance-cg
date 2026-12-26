@@ -5316,6 +5316,13 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: いずれも単純・既知パラメータの exact/toy。Hardy-Weinberg は選択/突然変異/浮動/移動なしの理想集団、Condorcet は独立・同質 p・2 択（相関・異質能力・情報 cascade は別）。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
 
+### Catalan 数 / 競合指数時計（2点バンドル）
+
+- **Catalan 数と Dyck 経路** `julia --startup-file=no experiments/catalan_dyck_paths.jl`（12/12 pass）。`C_n=binom(2n,n)/(n+1)`, 漸化式 `C_{n+1}=C_n*2(2n+1)/(n+2)`。C0..C5=1,1,2,5,14,42、n=3 の平衡括弧/Dyck 経路は 5。ballot_theorem が「A が常に厳密リード」の確率 (a-b)/(a+b) なのに対し、Catalan は同点への帰還・接頭辞非負の反射原理の別表現。coupon/birthday/derangement と並ぶ古典組合せ。
+- **競合する指数時計 exponential race** `julia --startup-file=no experiments/exponential_race.jl`（13/13 pass）。独立 Exp(λ_i) の勝者確率 `P(i=min)=λ_i/Σλ`。[2,1] で 2/3,1/3、[1,2,3] で 1/6,1/3,1/2、和=1。ポアソン過程の合流 Σλ・分割 λp（poisson_thinning_superposition）の「どのストリーム由来か」、M/M/1・Erlang の CTMC 状態遷移・競合リスク、稀事象パス選択の基礎。memoryless_survival_hazard が単一ハザード、thinning が件数分割なら、こちらは競合時計の勝者確率。
+
+注意: いずれも小規模・一様/指数 iid の exact toy。Catalan は一様 Dyck 経路の计数（重み付き・非一様は別）、exponential race は独立・定数 λ（非指数・依存時計は成立しない）。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み（Catalan は `binom`→`binomial` の typo を修正）。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
