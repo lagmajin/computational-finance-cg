@@ -5069,6 +5069,17 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - repo 接続: IS/MIS の提案-ターゲット乖離・ESS/Kish、防御的混合・DRO 半径、Le Cam のレアイベント近似を「分布間距離」の共通尺度で結ぶ。Pinsker は緩いが仮定なしの汎用変換で、Le Cam の n p² は特定の Bin-Pois レア regime でより鋭い。
 - 注意: 離散・既知分布の exact toy。連続密度・推定 KL、data-processing 収縮、実レンダラ重み分布への適用は未検証。Julia 1.13.5（`julia --startup-file=no experiments/pinsker_kl_tv.jl`）の @testset 34/34 パスを実行確認済み。
 
+### Expectile（非対称二乗損失リスク尺度）: VaR/ES と異なり大きさに反応する elicitable・coherent 尺度
+
+`julia --startup-file=no experiments/expectile_asymmetric_loss.jl`。VaR/ES/CVaR スレッド（`cvar_coherent_subadditivity.jl`, `expected_shortfall_var.jl`）に対し、expectile は「elicitable（スコアリング関数を持つ）かつ τ≥1/2 で coherent」な近代リスク尺度。金融の expectile regression・バックテスト/FRTB 議論と同じ構造で、CG の firefly/外れ値適応閾値（`tail_risk_floor`, MoM, DRO）に「分位点ではなく損失の大きさで動く」代替を与える。
+
+2 点分布 x1<x2, P(x1)=p1, P(x2)=p2=1-p1 で e∈(x1,x2) の FOC は `(1-τ)p1(e-x1)=τ p2(x2-e)`、よって `e=(A x1+B x2)/(A+B)`, `A=(1-τ)p1, B=τ p2`（非対称二乗損失の加重平均）。τ=1/2 で平均。
+
+- 対称 0/4, p1=1/2: τ=1/4→e=1, 1/2→2(平均), 3/4→3。FOC 残差 0・凸性 2(A+B)>0・e は [x1,x2] 内の凸結合を全 τ グリッドで確認。
+- firefly 的な稀な大損失 75%@0, 25%@4（平均 1）: τ=3/4 expectile e=2（A=B=3/16 の加重平均）。分位点 VaR(0.75)=0 が損失を無視するのに対し、expectile=2 は損失の大きさに反応し、worst 25% 条件付き平均 ES=4 と VaR の間の位置づけになる（τ と分位 α は同一水準ではないので数値の直接比較は概念的な対比）。
+- repo 接続: ゼロヒット/firefly の適応配分・閾値について、VaR 的な「頻度だけ」の上限（CP/Hoeffding）と ES 的な「尾の平均」の中間に、expectile の elicitable で頑健な選択肢を追加する。DRO/entropic の保守度ノブとも相補的。
+- 注意: 2 点・既知分布の exact toy。一般分布では e は陰的（加重 quantile/反復解法）、τ の較正、推定誤差、実レンダラ閾値への適用は未検証。Julia 1.13.5（`julia --startup-file=no experiments/expectile_asymmetric_loss.jl`）の @testset 38/38 パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
