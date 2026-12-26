@@ -5292,6 +5292,11 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: いずれも単純・線形/AR(1) の exact toy。税帰着は完全競争・線形需給・従量税（独占・非線形・複数税は別）、MCMC ESS は定常 AR(1) 自己相関・既知 ρ（一般連鎖はバッチ平均/複数ラグ推定が必要）。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
 
+### SIR 平均場・R0 と集団免疫閾値（1点）
+
+- **感染症 SIR 区画モデルと再生産数** `julia --startup-file=no experiments/epidemic_sir_r0.jl`（13/13 pass）。dS/dt=-βSI/N, dI/dt=βSI/N-γI, dR/dt=γI の決定論平均場。`R0=β/γ`, 集団免疫閾値 `HIT=1-1/R0`, 免疫割合 p で `R_eff=R0(1-p)`。β=2/5,γ=1/5 で R0=2, HIT=1/2, p=3/4 で R_eff=1/2<1; R0=3→2/3, 4→3/4。指数感染期間（memoryless_survival_hazard）・Poisson 接触/分割（poisson_thinning_superposition）・稀事象ハザード（tail_floor, gamma_poisson_rate）と確率過程・ハザード系で接続するが、区画疫学の新しい OR/応用数学モデル。
+- 注意: 単純な決定論・均質混合・指数/Poisson 仮定の exact/toy 検算。ネットワーク/年齢構造・非定常 β・確率的絶滅・データ推定は別。Julia 1.13.5 フルパス `--startup-file=no` で @testset パスを実行確認済み（Int 引数の `/` Float 化を `//` Rational 引数で修正）。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
