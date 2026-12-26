@@ -5328,6 +5328,13 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **Price elasticity / total revenue** `julia --startup-file=no experiments/price_elasticity_revenue.jl`（18/18 pass）。線形需要 P=a-bQ, Q=(a-P)/b で `ε=-(dQ/dP)(P/Q)=P/(a-P)`。a=10,b=1 の exact Rational: 中点 P=5,Q=5 で ε=1・収入最大 25; P=6,Q=4 で ε=3/2（弾力的）収入24、P=4,Q=6 で ε=2/3（非弾力的）収入24。総収入テスト: 弾力域では減価が増収、非弾力域では増価が増収で、両者とも単位弾力の収入最大へ収束する。monopoly_dwl（市場力・DWL）・tax_incidence_pass_through（税楔・帰着）・cobb_douglas_demand（消費者選択）とは別の需要曲線上の弾力性-収入関係の基本ミクロ結果。
 - 注意: 単純な線形需要・既知パラメータの exact/toy。非線形需要・内生価格・不確実性・競争/寡占均衡は別。Julia 1.13.5 フルパス `--startup-file=no` で @testset パスを実行確認済み。
 
+### Cournot 数量競争 / Bertrand 価格競争（2点バンドル）
+
+- **Cournot 複占 Nash 均衡** `julia --startup-file=no experiments/cournot_duopoly.jl`（10/10 pass）。線形需要 P=a-bQ, 一定 MC=c、利潤 (P-c)qi。最適反応 qi=(a-c-b qj)/(2b)、対称 Nash `q*=(a-c)/(3b)`, `Q*=2(a-c)/(3b)`, `P*=(a+2c)/3`, 利潤 `(a-c)²/(9b)`。a=10,b=1,c=2 で q*=8/3, Q=16/3, P=14/3, 利潤64/9。独占（monopoly_dwl: Q=4,P=6,利潤16）より数量↑・価格↓・合計利潤↓。連続数量の寡占均衡で、離散ゲームの PD/Nash・Vickrey オークションと市場メカニズム古典を共有。
+- **Bertrand 複占 paradox** `julia --startup-file=no experiments/bertrand_competition.jl`（12/12 pass）。同質財・同じ c・価格で全需要が流れると、Nash は両社 P=c・ゼロ超過利潤（2社でも価格競争は強い）。rival=5 に対し c<p_own=4<5 なら全需要獲得・正マージン、c 以下の値下げは負マージン、rival=c では上下どちらへの逸脱も利益改善しない。同じ a=10,c=2 の Cournot（P=14/3, 正利潤64/9）と対照的に、競争変数が価格だと paradox 的に P=MC へ。注: ballot_theorem の Bertrand 選挙定理とは別モデル（同じ数学者名）。
+
+注意: いずれも単純・1期・完全情報・同質財/対称費用の exact/toy。Cournot は数量競争・代替的な価格競争モデル、Bertrand は製品差別化・容量制約・繰り返しで均衡価格は変わりうる。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
