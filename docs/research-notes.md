@@ -5080,6 +5080,18 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - repo 接続: ゼロヒット/firefly の適応配分・閾値について、VaR 的な「頻度だけ」の上限（CP/Hoeffding）と ES 的な「尾の平均」の中間に、expectile の elicitable で頑健な選択肢を追加する。DRO/entropic の保守度ノブとも相補的。
 - 注意: 2 点・既知分布の exact toy。一般分布では e は陰的（加重 quantile/反復解法）、τ の較正、推定誤差、実レンダラ閾値への適用は未検証。Julia 1.13.5（`julia --startup-file=no experiments/expectile_asymmetric_loss.jl`）の @testset 38/38 パスを実行確認済み。
 
+### Markowitz 平均-分散フロンティア / タンジェンシー Sharpe（ポートフォリオ理論の古典的 exact core）
+
+`julia --startup-file=no experiments/markowitz_frontier.jl`。金融工学の古典的資産配分を、MC/CG の予算・サンプル配分への接続として固定する。`hedge_ratio_basis_risk.jl`/`control_variate_linear.jl` の最適 beta=Cov/Var 代数・`neyman_optimal_allocation.jl` の sqrt(v/c) 配分と共通するが、ここは期待リターン μ とリスク σ² のトレードオフ、効率フロンティア、安全資産 rf、最大 Sharpe のタンジェンシー、two-fund separation という μ/rf/Sharpe の資産配分問題を扱う。
+
+2 リスク資産: μp=wμ1+(1-w)μ2, σp²=w²s1+(1-w)²s2+2w(1-w)c12。最小分散重み `w_min=(s2-c12)/(s1+s2-2c12)`。タンジェンシーは `Σ^{-1}(μ-rf)` の相対正規化。
+
+- exact Rational toy: μ1=3, μ2=1, s1=4, s2=1, c12=0, rf=1/2。w_min=1/5（FOC 10w-2=0, 凸）、mean=7/5, var=4/5 < 両資産の 1,4（非相関の分散効果）。
+- タンジェンシー重み (5/9,4/9)、最大 Sharpe `sqrt(eᵀΣ^{-1}e)=sqrt29/4≈1.346`。グリッド最大は w≈0.555 で一致し、端点（資産2 単独 Sharpe 0.5、資産1 単独 1.25）を上回る。
+- 共分散例: c12=1（ρ=1/2）では w_min=0 となり、c12=σ2² で資産1 を混ぜる分散低減が w=0 で消える。正の共変は分散効果を弱める（CRN/hedge の正相関が差分散を下げるのとは逆に、和・平均の分散では正相関が効果を弱める対応）。
+- CG/MC 接続: レベル・光源・タイルへのサンプル/予算配分を「リターン（寄与・情報量）vs リスク（分散・コスト）」のフロンティアとして見る古典的枠。two-fund separation は「無リスク代替（固定/解析解）+ 1 つの最適リスク配分」の分離として、制御変量・解析積分と適応サンプリングの分離に対応しうる。
+- 注意: 2 資産・既知 μ/Σ・制約なし（空売り可）の exact toy。多数資産の Σ 推定誤差、nonlinear/heavy-tail、実レンダラ予算への適用は未検証。Julia 1.13.5（`julia --startup-file=no experiments/markowitz_frontier.jl`）の @testset 22/22 パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
