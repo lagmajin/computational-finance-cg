@@ -5209,6 +5209,14 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: いずれも単純・既知分布の exact toy。Compound は N,X 独立・iid 規模（相関/依存件数は別）、混合 Nash は 2 者零和・完全情報（一般和・不完全情報は別）、thinning は Poisson 過程の独立マーク（非 Poisson/依存マークでは成立しない）。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
 
+### Ballot 定理 / Hölder Lp 不等式 / 投資 Kelly・vol drag（3点バンドル）
+
+- **Bertrand 選挙 (ballot) 定理** `julia --startup-file=no experiments/ballot_theorem.jl`（10/10 pass）。a>b で A が全接頭辞で B を厳密リードする確率 `(a-b)/(a+b)`。a=2,b=1 の全3開票順で AAB のみ成立（ABA は同点, BAA は B 先行）し 1/3 = (2-1)/3。(3,1)=1/2, (4,2)=1/3, (3,0)=1。ランダムウォーク反射原理・barrier/hitting（gamblers_ruin, memoryless_hazard, inverse_binomial）の組合せ論的閉形式。
+- **Hölder / Lp ノルム不等式** `julia --startup-file=no experiments/lp_holder_inequality.jl`（14/14 pass）。`Σ|xi yi| ≤ ||x||p ||y||q`, 1/p+1/q=1。平方根を避けて厳密 Rational で検算できる p=1,q=∞ と L1/L∞・三角不等式を扱う: x=(1,-2,3), y=(2,2,2) で Σ|xy|=12 = ||x||1 max|y|=6*2 の等号、y 非定数は strict 以下。CS（cauchy_schwarz_covariance）は p=q=2 の特殊ケースで、その Lp 一般化。IS 重み・ESS/Kish・リスク bound の Lp 評価の基礎。
+- **投資 Kelly / 幾何成長・volatility drag・分数 Kelly** `julia --startup-file=no experiments/kelly_geometric_growth.jl`（13/13 pass）。`g(f)≈fμ-f²σ²/2`, `f*=μ/σ²`, `g*=μ²/(2σ²)`。μ=1/20,σ²=1/10 で f*=1/2, g*=1/80。半分 Kelly f=1/4 でも成長 3/320 = g* の 3/4 を保つ一方、分散項 f²σ²/2 は 1/80→1/320（c²=1/4）に減る。kelly_ce_kl が IS 混合重み q*=a/μ の対数/KL 最適なら、こちらは資産ポジションの幾何成長と分数 Kelly のリスク低減（CARA/Markowitz/制御変量と同じ μ-σ² 代数）。
+
+注意: いずれも単純・既知パラメータの exact toy。Ballot は2候補・全順序一様、Hölder は有限 Rational ベクトル（一般 p,q の Lp ノルムは Float）、投資 Kelly は1期間・μ,σ² 既知の近似幾何成長（推定誤差・非正規・相関資産は別）。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み（ballot の Int/Int `/` Float 比較を `//` に、Kelly の分数 Kelly 分散項の誤った「半減」期待を c²=1/4 の 1/4 に修正）。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
