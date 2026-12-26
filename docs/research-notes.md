@@ -5374,6 +5374,11 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: Kendall は同順位なしの τ-a で、同順位には τ-b/τ-c・重み付き・時系列依存は別、コピュラとの厳密な関係は連続周辺に限る。RSA は小さい固定公開鍵・パディングなしの教育用 exact toy で実安全ではなく（実用は ≥2048bit 素数と OAEP）、m が p/q と共通因数を持つ場合の復元は Euler の拡張/CRT による。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
 
+### Shapley 値と Shapley-Shubik 投票力指数（1点）
+
+- **Shapley value / cooperative-game attribution** `julia --startup-file=no experiments/shapley_value_attribution.jl`（7/7 pass）。提携ゲーム (N,v) で、各順列 π でプレイヤー i が加入する直前の提携 Pred に対する限界貢献 `v(Pred∪{i})-v(Pred)` を n! 通り平均する公理的配分 `φ_i=(1/n!)Σ_π [...]`。効率性 Σφ=v(N)・対称性・dummy・加法性を exact Rational で検証。加法/dummy ゲーム v(S)=Σ_{i∈S}w_i では φ=[1,2,3]。重み付き投票 [3,1,1]・定足数 4（勝利提携 {1,2},{1,3},{1,2,3}）の Shapley-Shubik 投票力指数は、6 順列の枢軸プレイヤーが強プレイヤー1で4回・弱い2,3で各1回なので `[2/3,1/6,1/6]`。過半数ゲーム |S|≥2 では対称性と効率性から `[1/3,1/3,1/3]`。非協力ゲームの mixed_strategy_nash / prisoners_dilemma / cournot / bertrand / hawk_dove（戦略的均衡）とは異なり、提携価値の公正・公理的配分を扱う。auction_revenue_equivalence/Vickrey・moral_hazard/signaling/lemons（情報レント）、neyman_optimal_allocation / zero_variance_is / control_variate_linear / stratified_variance_decomposition（分散・コスト配分）、total_covariance_decomposition（加法分解）、機械学習の SHAP 特徴量帰着、レンダリングの画素分散・光/経路寄与の帰着にも通じる。
+- 注意: n! 順列の exact 列挙は小 n 用で、大 n は Monte Carlo 近似が要る。v(S) が全提携で既知・移転可能効用・規範的な公正配分であり、戦略的 Nash 均衡や Banzhaf 力指数とは別概念。数値は例示で実証校正ではない。Julia 1.13.5 フルパス `--startup-file=no` で @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
