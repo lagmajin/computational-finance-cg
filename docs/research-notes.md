@@ -5285,6 +5285,13 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: いずれも単純・既知パラメータの exact toy。Ricardo は2国2財・労働のみ・静学（関税・輸送費・動学は別）、Taylor は線形・係数固定（推定・非線形・ ZLB は別）、Fisher は離散複利・期待インフレ一定。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
 
+### 税帰着 pass-through / MCMC 自己相関 ESS（2点バンドル）
+
+- **従量税の帰着と pass-through** `julia --startup-file=no experiments/tax_incidence_pass_through.jl`（15/15 pass）。線形 需要 P=a-bQ・供給 P=c+dQ、税 t で楔 P_b-P_s=t。`Q_t=(a-c-t)/(b+d)`、買い手価格上昇 `[b/(b+d)]t`、売り手純価格低下 `[d/(b+d)]t`（弾力性形 Es/(Es+|Ed|)）。a=10,c=2,b=d=1,t=2 で Q0=4/P0=6 → Qt=3, Pb=7, Ps=5、買い手+1・売り手-1 の半分ずつ、税収 6。法定納税者によらず傾き（弾力性）が経済的帰着を決め、非弾力側が多く負担（b=3,d=1 で買い手 3/4）。独占 DWL（市場力）・EOQ/newsvendor（OR 在庫）とは別の競争市場の税分配。
+- **MCMC 自己相関 ESS / 積分自己相関時間** `julia --startup-file=no experiments/mcmc_autocorr_ess.jl`（15/15 pass）。MH/MCMC 連鎖の lag-k 相関 ρ_k に対し AR(1) 的 ρ_k=ρ^k で `τ_int=1/2+ρ/(1-ρ)=(1+ρ)/(2(1-ρ))`, `ESS=n/(2τ_int)=n(1-ρ)/(1+ρ)`。ρ=0 で ESS=n、ρ=+1/2 で τ=3/2・ESS=n/3（30→10）、ρ=-1/2（対偶/CRN 的）で τ=1/6・ESS=3n と負相関が精度を上げる。Kish ESS（IS 重み (Σw)²/Σw², kish_ess）・design effect（クラスタ/対相関 N/(1+(N-1)ρ), correlated_design_effect）とは別の時系列・連鎖の ESS で、metropolis_hastings の MCMC サンプル・antithetic/CRN と接続。
+
+注意: いずれも単純・線形/AR(1) の exact toy。税帰着は完全競争・線形需給・従量税（独占・非線形・複数税は別）、MCMC ESS は定常 AR(1) 自己相関・既知 ρ（一般連鎖はバッチ平均/複数ラグ推定が必要）。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
