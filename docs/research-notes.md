@@ -5255,6 +5255,13 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: いずれも単純・既知パラメータの exact toy。ERC は無相関 2 資産・標準偏差指定（一般相関・多数資産は数値最適化）、CIP は取引費用・デフォルトリスクなし・離散複利。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
 
+### Quicksort 期待比較数 / 完全順列 derangement（2点バンドル）
+
+- **乱択 quicksort の期待比較回数** `julia --startup-file=no experiments/quicksort_expected_comparisons.jl`（14/14 pass）。pivot 一様ランダムで `C_0=C_1=0, C_n=(n-1)+(2/n)Σ_{j<n}C_j`、閉形式 `C_n=2(n+1)H_n-4n`。exact Rational: C2=1, C3=8/3, C4=29/6、n=1..6 で漸化式と一致。調和数 H_n は coupon collector と同じで、乱択・被覆・期待サンプル数の確率解析が MC/ランダム化と共通。
+- **完全順列 derangement（固定点なし置換）** `julia --startup-file=no experiments/derangement_fixed_points.jl`（13/13 pass）。`!n=(n-1)(!(n-1)+!(n-2)), !0=1,!1=0`、厳密値 !2=1,!3=2,!4=9,!5=44。確率 !n/n!: 1/2, 1/3, 3/8, 11/30（n=5 で 0.3667、1/e≈0.3679 に収束）。復元 iid の birthday 衝突と対照的に、非復元置換で全位置が元と一致しない確率。Monty/ballot/coupon/birthday と並ぶ古典組合せ論。
+
+注意: いずれも小規模・一様ランダム/置換の exact toy。quicksort は平均比較数のみで最悪ケース・定数・実装依存は別、derangement は一様ランダム置換（重み付き/依存は別）。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
