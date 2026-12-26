@@ -5413,6 +5413,14 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: いずれも単純・exact/toy。NP は単純仮説・離散・ランダム化なしの prefix 例で複合仮説/逐次検定は別、Chebyshev は普遍だが緩い bound で等式を達成する分布は特殊、DH は教育用の小素数・認証なしで MITM/離散対数計算に弱く実用は大素数・認証付き DH。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
 
+### 長時間自律バッチ (5): Engel 所得弾力性 / APT 多因子 / Fermat 小定理（3点）
+
+- **Engel curve & income elasticity** `julia --startup-file=no experiments/engel_curve_elasticity.jl`（11/11 pass）。線形 Engel 曲線 Q=a+bI、所得弾力性 `η_I=bI/(a+bI)`。必需品的 a=2,I=6 で Q=8・η=3/4 (<1)、同次的 a=0 で η=1（Cobb-Douglas の所得比例、cobb_douglas_demand）、奢侈品的 a=-2（閾値 I>2）で Q=4・η=3/2 (>1)。必需品でも I→∞ で η は 1 に近づく。price_elasticity_revenue の価格弾力性とは別の所得側の弾力性で、Engel の法則（所得上昇で食料シェア低下）の exact toy。
+- **APT factor model** `julia --startup-file=no experiments/apt_factor_model.jl`（7/7 pass）。`E[r_i]=r_f+Σ_j β_ij λ_j`。r_f=1/20, λ1=1/25, λ2=1/50 で、資産 A β=(1,1/2) は E=1/10、B β=(1/2,1) は E=9/100、全 β=0 は r_f。A,B 半々ポートフォリオで β と期待収益が平均になる無裁定の線形価格付けを検証。capm_sml_alpha（単一市場因子）の多因子版で、markowitz_frontier / risk_parity_erc / information_ratio_breadth と接続。完全分散・因子構造・無裁定を仮定した規範的 toy。
+- **Fermat little theorem** `julia --startup-file=no experiments/fermat_little_theorem.jl`（14/14 pass）。素数 p と gcd(a,p)=1 で `a^(p-1)≡1 mod p`。powmod で p=5,7,11,13,23, a=2 を検証（2^4=16≡1 mod5 など）。合成数 9 は 2^8=256≡4≠1 で合成の証人（witness）。RSA（factoring, rsa_toy）・Diffie-Hellman（離散対数, diffie_hellman）の数論的基礎。Fermat テストは素数の必要条件だが、1 を返す合成数（Fermat 嘘つき/Carmichael 数）があり決定的 primality 証明ではない。
+
+注意: いずれも単純・exact/toy。Engel は線形 Engel 曲線・1 財・集計なしで実データの非線形 Engel 曲線は別、APT は因子構造・完全分散・無裁定の規範モデルで因子の特定/推定は別、Fermat は教育用の小さい p と単一 witness で決定的素数判定ではない。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
