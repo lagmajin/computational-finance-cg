@@ -5248,6 +5248,13 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: いずれも単純・既知パラメータの exact toy。St Petersburg は EV 系列と有限切り捨て（対数効用 CE は Float/別）、CPM は小 DAG・決定的工期（PERT 確率工期・資源制約は別）、availability は指数 iid・独立故障/修理（共通原因故障・待ち行列は別）。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
 
+### Risk parity ERC / Covered interest parity（2点バンドル）
+
+- **リスク・パリティ等リスク寄与（2資産・無相関）** `julia --startup-file=no experiments/risk_parity_erc.jl`（12/12 pass）。Markowitz 平均-分散が μ と共分散からタンジェンシーを求めるのに対し、ERC はリターン予測なしに各資産のリスク寄与を等しく配分。相関ゼロ・標準偏差 σ1,σ2 で `w1 σ1=w2 σ2`, w1+w2=1 → `w1=σ2/(σ1+σ2), w2=σ1/(σ1+σ2)`。σ1=2,σ2=1 で (1/3,2/3)、RC=2/3 で一致。等金額 1/2,1/2 では RC が 1 vs 1/2 で不等、ERC は高ボラ資産を 1/2→1/3 に下げ低ボラへ 2/3 配分。Neyman sqrt(v/c)・ESS/Kish 逆分散・Amdahl 並列割当と同じリスク/分散比例配分族。一般相関 c12>0 は数値解で、この閉形式は c12=0 のみ。
+- **Covered Interest Parity（FX 先渡無裁定）** `julia --startup-file=no experiments/covered_interest_parity.jl`（13/13 pass）。`F=S(1+r_d)^T/(1+r_f)^T`。S=110, r_d=1/5, r_f=1/10, T=1 で (6/5)/(11/10)=12/11, F=120（F/S=12/11）。金利差ゼロで F=S、r_d>r_f で F>S。市場先渡 125 で +5（cash-and-carry）、116 で +4（reverse）の裁定利益。T=2 複利 F=1440/11。単一資産 cost-of-carry（forward_cost_of_carry）の FX 2 通貨版で、put-call parity・binomial 複製と並ぶ無裁定デリバティブ基礎。
+
+注意: いずれも単純・既知パラメータの exact toy。ERC は無相関 2 資産・標準偏差指定（一般相関・多数資産は数値最適化）、CIP は取引費用・デフォルトリスクなし・離散複利。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
