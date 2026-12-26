@@ -5367,6 +5367,13 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: Hamming は単一ビット誤り訂正（2 ビット誤りは検出のみ）の古典的ビットモデルで、実通信の確率的ノイズ・符号化率・より強い符号は別。Hawk-Dove はランダム対戦・固定 V,C・無条件戦略の exact/toy で、条件付き戦略（bourgeois/資産保有者優位）・学習・繰り返し・人口/関係構造で ESS と均衡は変わりうる。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
 
+### Kendall τ 順位相関 / RSA 玩具暗号（2点バンドル）
+
+- **Kendall tau-a rank correlation** `julia --startup-file=no experiments/kendall_tau_rank_correlation.jl`（18/18 pass）。同順位なしの 2 順位で全ペア i<j の concordant/discordant を数え `τ=(C-D)/C(n,2)`。x=1..n 昇順なら y の増加ペア C と転倒 D で計算できる。exact Rational: 完全一致 1、完全逆順 -1、`[1,3,2]`/`[2,1,3]` で 1/3、`[2,3,1]`/`[3,1,2]` で -1/3。S3 全 6 置換で τ∈[-1,1]・合計 0（ランダム順位の対称性）・逆順で符号反転、n=4 の端点も検証。gaussian_copula_spearman（Spearman ρ）と並ぶランク相関で、frechet_copula_bounds（concordance 順序）、fisher_z_correlation_ci / cauchy_schwarz_covariance（線形相関）、order_statistics_spacings / quantile_pairing（順位・分位）、selection_bias_fdr（ランク/FDR 選択）と接続する。
+- **RSA toy (number theory / public-key)** `julia --startup-file=no experiments/rsa_toy.jl`（108/108 pass）。教科書の教育用数 p=61, q=53, n=pq=3233, φ=(p-1)(q-1)=3120, e=17（gcd(e,φ)=1）。拡張 Euclid で秘密鍵 `d=e^{-1} mod φ=2753`（`ed≡1 mod φ`）を求め、powmod 累乗剰余で `c=m^e mod n`、復号 `m=c^d mod n` を m=0..100 の全メッセージ（n の素因数 53,61 と m=0,1 を含む）で exact 整数剰余演算として検証（m=42 の c=2557 も確認）。gcd・拡張 Euclid・modular inverse・二分累乗の数論コアで、Hamming/Huffman/quicksort 系列の CS/classic。金融/MC の推定・分散手法ではない。
+
+注意: Kendall は同順位なしの τ-a で、同順位には τ-b/τ-c・重み付き・時系列依存は別、コピュラとの厳密な関係は連続周辺に限る。RSA は小さい固定公開鍵・パディングなしの教育用 exact toy で実安全ではなく（実用は ≥2048bit 素数と OAEP）、m が p/q と共通因数を持つ場合の復元は Euler の拡張/CRT による。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
