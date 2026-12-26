@@ -4996,6 +4996,19 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - repo への接続: MLMC 差分や制御変量誤差は符号付きで非対称になりうる。上側だけ（過大評価）/下側だけ（過小評価）を見たいとき、両側 Chebyshev より自然で強い。Hoeffding/Bernstein が使えない非有界寄与の fallback にもなる。
 - 注意: 分散有限の exact toy。分散既知/推定誤差、重い裾で分散自体が不安定な場合、サンプル平均への適用（n で Var が縮む）との組合せは未検証。Julia 1.13.5（`julia --startup-file=no experiments/cantelli_one_sided_bound.jl`）の @testset 27/27 パスを実行確認済み。
 
+### Jensen 不等式 / 凸性バイアス（非線形変換が系統誤差を作る）exact core
+
+`julia --startup-file=no experiments/jensen_convexity_bias.jl`。金融の対数リターン・幾何平均・凸 payoff 期待値と同じ構造で、CG/統計推定で「非線形変換してから平均」すると系統バイアスが出ることを定量化する。`snis_ratio_bias.jl`（比推定量バイアス）や分散/標準偏差/逆数のプラグイン推定の入口。
+
+凸/凹 f で `E[f(X)] >= f(E[X])`（Jensen）。delta-method 二次近似: `E[g(Xhat)] ≈ g(μ) + (1/2) g''(μ) Var(Xhat)`。
+
+- log（凹）: `x={1,4,16}` 一様で `E[log X]=log(4)=1.386 < log(E[X])=log(7)=1.946`、gap=0.560（AM-GM）。exp（凸）: `E[exp(Y)] = 1.362 > exp(E[Y])=1.0`。
+- 不偏推定量でも変換後は biased: `Xhat∈{1,3}, E[Xhat]=2` だが `E[Xhat^2]=5>4`（分散）、`E[sqrt(Xhat)]=(1+sqrt(3))/2 < sqrt(2)`。逆数（凸）も `E[1/X]=0.510 > 1/E[X]=0.370`。
+- delta-method: exp, `Var=2/3` で近似 1.333 vs 実際 1.362（オーダー一致）。分散を小さくすると `1e-5` 精度で一致。
+- log-of-mean の負バイアス: n=2 標本平均の分布上で `E[log(mean)] - log(E[mean]) = -0.112`（平均は不偏でも log を外に置くと下にずれる）。
+- repo への接続: log-luminance/トーンマップ/分散の平方根/正規化比など非線形集約は Jensen バイアスを持つ。SNIS の `E[num/den] != E[num]/E[den]` も同族。分散が小さいほど（多サンプル・低分散レベル）二次バイアスは縮むが、firefly/ゼロヒット高分散では無視できない。
+- 注意: 離散・既知分布の exact toy。連続分布・高次項・実推定量の分散推定は未検証。Julia 1.13.5（`julia --startup-file=no experiments/jensen_convexity_bias.jl`）の @testset 24/24 パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
