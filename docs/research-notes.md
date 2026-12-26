@@ -5240,6 +5240,14 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: いずれも単純・既知パラメータの exact/toy 検算。Allais は選好逆転の構造と EV/共通項除去を固定するもので被験者実験データではない、安全在庫は iid 正規需要・固定 L・z 指定（正規 CDF 推定・不確実 L・相関は別）。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
 
+### St Petersburg / CPM クリティカルパス / アベイラビリティ直列・並列（3点バンドル）
+
+- **St Petersburg パラドックス** `julia --startup-file=no experiments/st_petersburg_paradox.jl`（18/18 pass）。初表 n 回目で 2^n 支払い、P(n)=(1/2)^n、各項の期待利得=1 で無限和は発散。有限切り捨て N の EV=N（N=1..4 で 1,2,3,4）、確率和 Σ_{1..N}(1/2)^n=1-(1/2)^N（N=3 で 7/8, 残り 1/8）。人は大額を払わず Bernoulli の対数効用（限界効用逓減）が古典的解決。CARA/prospect/Kelly の効用・成長スレッドと接続するが、ここは発散 EV 系列の有限和・確率構造を exact 固定。
+- **CPM クリティカルパス** `julia --startup-file=no experiments/critical_path_cpm.jl`（7/7 pass）。DAG の最長経路が最短プロジェクト工期・クリティカルパス。toy DAG Start→{A(2),B(3)}→C(1)→End: A-C=3, B-C=4 で B-C が critical、A 枝に slack 1、B/C は slack 0、合流 C は共有。Amdahl/Roofline が並列化割合・算術強度の天井なら CPM は依存 DAG の直列ボトルネックで、gpu_pipeline/history_time_budget/pilot step の依存・待ち時間に対応する OR/スケジューリング古典。
+- **定常アベイラビリティと冗長構成** `julia --startup-file=no experiments/availability_reliability.jl`（12/12 pass）。修理可能系 A=MTTF/(MTTF+MTTR)=μ/(μ+λ)。MTTF=100,MTTR=25 で 4/5。直列 prod A_i は 16/25<4/5（全必要で弱い方以下）、並列冗長 1-prod(1-A_i) は 24/25>4/5。MTTF↑/MTTR↓ で単調増、直列は台数で減・並列は台数で増。memoryless 指数・M/M/1 レート・Erlang B 容量と、GPU/レンダラ・パイロット処理サービスの稼働率/冗長に接続する信頼性 OR。
+
+注意: いずれも単純・既知パラメータの exact toy。St Petersburg は EV 系列と有限切り捨て（対数効用 CE は Float/別）、CPM は小 DAG・決定的工期（PERT 確率工期・資源制約は別）、availability は指数 iid・独立故障/修理（共通原因故障・待ち行列は別）。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
