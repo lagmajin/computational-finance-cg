@@ -5335,6 +5335,11 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: いずれも単純・1期・完全情報・同質財/対称費用の exact/toy。Cournot は数量競争・代替的な価格競争モデル、Bertrand は製品差別化・容量制約・繰り返しで均衡価格は変わりうる。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
 
+### Galton-Watson 分岐過程の絶滅確率（1点）
+
+- **Branching-process extinction (PGF 最小固定点)** `julia --startup-file=no experiments/branching_extinction_galton_watson.jl`（13/13 pass）。各個体が独立に子を残す Galton-Watson 過程で、絶滅確率 q は PGF `f(s)=E[s^X]` の `s=f(s)` の [0,1] 最小解。平均子数 m=E[X] が臨界 m=1 以下なら q=1（確実な絶滅）、超臨界 m>1 なら q<1 で正の長期生存。exact/Rational の `X∈{0,2}` 族（`P(0)=a`, `P(2)=1-a`）では `f(s)=a+(1-a)s²`, `m=2(1-a)`、固定点 `(s-1)((1-a)s-a)=0` の根が s=1 と s=a/(1-a) なので `q=min(1, a/(1-a))`。a=1/4（m=3/2 超臨界）で q=1/3・生存 2/3、a=1/2（m=1 臨界、二重根）と a=3/4（m=1/2 亜臨界）で q=1。epidemic_sir_r0（決定論的 SIR の R0=1 閾値）の確率的・系統版で、compound_frequency_severity / poisson_thinning_superposition（子数=頻度分布・PGF、Poisson 子数が古典的な q=exp(λ(q-1)) の特殊ケース）、inverse_binomial / gamblers_ruin_barrier（到達・固定・消滅確率）、tail floor（子なし=ゼロ頻度の絶滅リスク）と接続する。
+- 注意: 単一祖先・iid な子数・無性別・離散世代・密度依存/環境変動/人口構造なしの exact/toy。超臨界の正の生存は漸近的で有限時間の消滅とは異なり、一般の子数 PGF（Poisson・負の二項など）は閉じた Rational 根を持たず数値反復/根探索が要る。Julia 1.13.5 フルパス `--startup-file=no` で @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
