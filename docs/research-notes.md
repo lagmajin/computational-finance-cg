@@ -5020,6 +5020,16 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - repo への接続: 可視性/BSDF/光源の一部を解析積分（条件付き期待値）に置き換えると Rao-Blackwell 化になる。削減量は「条件付け後に残る揺らぎ」なので、firefly のように条件内でも裾が重い成分には別対策（clipping/MoM/ESS）が要る。
 - 注意: 離散・既知条件付き分布の exact toy。連続場・条件付き期待値の計算コスト・実レンダラ適用は未検証。Julia 1.13.5（`julia --startup-file=no experiments/rao_blackwell_conditioning.jl`）の @testset 18/18 パスを実行確認済み。
 
+### Markov / Neyman / antithetic の3点バンドル（平均だけ tail・層別最適配分・対偶ペア分散削減）
+
+このセッションの小さな exact core 3 件をまとめて追加（各 Julia 実行確認済み）。
+
+- **Markov（平均だけの tail 上限）** `julia --startup-file=no experiments/markov_tail_from_mean.jl`（20/20 pass）。非負 Z で `P(Z>=a) <= E[Z]/a`。firefly（mean=1）で `P(Z>=100)=0.01 == bound`（タイト）・`P(Z>=50)=0.01 <= 0.02`、`a<mean` では無情報（>1）。Cantelli/Paley-Zygmund/Bernstein より弱いが仮定最小の基準線。
+- **Neyman 最適配分（層化 MC）** `julia --startup-file=no experiments/neyman_optimal_allocation.jl`（16/16 pass）。`Var=sum w_h^2*sigma_h^2/n_h`, cost `sum c_h*n_h` で `n_h ∝ w_h*sigma_h/sqrt(c_h)`。等コスト 3 層で比 `5:6:6`、Var 0.024083 <= uniform 0.024250 <= prop 0.029167。層2コスト増で `n2/n1` が 1.200→0.600 に低下。既存 MLMC sqrt(v/c) 配分の層化古典形。
+- **Antithetic variates（対偶ペア）** `julia --startup-file=no experiments/antithetic_variates_pairing.jl`（12/12 pass）。単調 `u^2` で `Cov(U^2,(1-U)^2)=-0.07778`、ペア分散 0.005556 < 独立平均 0.044444。線形は完全相殺、対称 `u(1-u)` は相関+1で逆効果（ペア 0.005556 > 独立 0.002778）、非単調では符号依存。CRN（差分）と補完。
+
+注意: いずれも離散/解析 toy。Markov は緩い基準線、Neyman は連続緩和（整数化・分散推定誤差は未扱い）、antithetic は単調性が崩れると効かない/逆効果。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
