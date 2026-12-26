@@ -5269,6 +5269,14 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: いずれも単純・既知パラメータの exact toy。Huffman は固定分布・完全2分木（動的/適応符号化は別）、Cobb-Douglas は a+b=1 の標準形・確定予算（一般 a+b・不確実性・異質選好は別）。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
 
+### Solow 成長 / WACC 節税 / 独占 DWL（3点バンドル）
+
+- **Solow 成長モデル定常状態** `julia --startup-file=no experiments/solow_growth.jl`（9/9 pass）。y=k^α, s k^α=(δ+n)k。α=1/2 で √k*=s/(δ+n), k*=(s/(δ+n))², y*=s/(δ+n), c*=(1-s)y*。s=1/5, δ=n=1/20（δ+n=1/10）で k*=4, y*=2, c*=8/5、定常投資 s y*=2/5=(δ+n)k*。Cobb-Douglas ミクロ需要（cobb_douglas_demand）のマクロ動学版。s↑で k*,y*↑、δ+n↑で低下。golden rule s_gold=α=1/2 に対し s=1/5 はそれ未満（c* の s 非単調は note のみ）。
+- **WACC と利子節税** `julia --startup-file=no experiments/wacc_capital_cost.jl`（8/8 pass）。`WACC=(E/V)Re+(D/V)Rd(1-T)`。E=60,D=40,Re=1/10,Rd=1/20,T=1/4 で E/V=3/5,D/V=2/5、税引後 Rd(1-T)=3/80、WACC=3/40=0.075。法人税なし 2/25=0.08 より節税で低い。Re は CAPM/SML（capm_sml_alpha）と連動し、Markowitz/CS の β・μ-σ² を資本構成・割引率へ接続。
+- **独占の利潤最大化と死荷重損失** `julia --startup-file=no experiments/monopoly_dwl.jl`（12/12 pass）。線形需要 P=a-bQ, 一定 MC=c: `Q*=(a-c)/(2b), P*=(a+c)/2, Qc=(a-c)/b, DWL=(a-c)²/(8b)`。a=10,b=1,c=2 で Q*=4, P*=6, Qc=8, MR=a-2bQ*=2=c, DWL=8。独占は競争より少なく高く、三角 DWL が厚生損失。EOQ/newsvendor の OR 最適化に対し市場力・厚生三角のミクロ産業組織。
+
+注意: いずれも単純・既知パラメータの exact toy。Solow は α=1/2・閉鎖経済・技術進歩なし、WACC は一定税・負債コスト・単一期、独占は線形需要・一定 MC・完全情報。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
