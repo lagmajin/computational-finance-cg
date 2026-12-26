@@ -4984,6 +4984,18 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - repo への接続: 「ゼロヒット/小サンプルで見えないだけでは？」という問いに、2次モーメント比から“少なくともこの確率で寄与がある”という下限を与える。逆に CV^2 が巨大（firefly）だと下限は小さくなり、観測困難性（tail floor の必要本数が大きい）と整合する。上側 bound（Hoeffding/Bernstein）と組むと、レアイベント確率の上下の挟み込みになる。
 - 注意: 非負・既知 1,2 次モーメントの exact toy。モーメント推定誤差・符号付き寄与（分散差分）・経路依存は未検証。下限は CV が大きいと緩い。Julia 1.13.5（`julia --startup-file=no experiments/paley_zygmund_anticoncentration.jl`）の @testset 69/69 パスを実行確認済み。
 
+### Cantelli（片側 Chebyshev）で符号付き/非対称寄与の片側 tail を抑える exact core
+
+`julia --startup-file=no experiments/cantelli_one_sided_bound.jl`。金融の片側損失上限・下振れ確率と同じ構造で、CG の「誤差が悪い側にどれだけ出るか」（深レベル過小評価、分散見積りの下振れ）を分散だけから片側に抑える。`hoeffding_sample_complexity.jl`/`bernstein_variance_bound.jl` は有界を要し、`paley_zygmund_anticoncentration.jl` は下限。Cantelli は分散有限だけで「片側は Chebyshev（両側）の実効的に強い上界」を与える。
+
+`P(X-E[X] >= t) <= Var(X)/(Var(X)+t^2)`（t>0）。`-X` に適用すれば左尾も同形。
+
+- 非対称 firefly（`[0,1,10], p=[0.2,0.75,0.05], μ=1.25, Var=4.188`）で `t=2` のとき実際 `P(X>=μ+t)=0.0500 <= Cantelli 0.5115 <= Chebyshev 1.0469`（Chebyshev は無情報域）。複数 t で成立を確認。
+- 2点分布（`[-2,2]` 等確率, `v=4,t=2`）で Cantelli は等号 `0.5==0.5`（タイト）。
+- 左尾にも同じ bound が成立。大レンジ（`[-1,0,50]`）のような非有界っぽい例でも分散のみで `t=10` 上限 0.3344。
+- repo への接続: MLMC 差分や制御変量誤差は符号付きで非対称になりうる。上側だけ（過大評価）/下側だけ（過小評価）を見たいとき、両側 Chebyshev より自然で強い。Hoeffding/Bernstein が使えない非有界寄与の fallback にもなる。
+- 注意: 分散有限の exact toy。分散既知/推定誤差、重い裾で分散自体が不安定な場合、サンプル平均への適用（n で Var が縮む）との組合せは未検証。Julia 1.13.5（`julia --startup-file=no experiments/cantelli_one_sided_bound.jl`）の @testset 27/27 パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
