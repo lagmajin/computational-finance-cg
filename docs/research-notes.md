@@ -5153,6 +5153,14 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: いずれも単純・既知パラメータの exact toy。CAPM は単一因子・静的均衡、Gordon は定率成長・r>g、CS は 2 変数・離散。推定誤差・非定常・実データ適用は未検証。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
 
+### Variance ratio / クーポン債 Macaulay duration / Amdahl の法則（3点バンドル）
+
+- **リターン variance ratio（Lo-MacKinlay）** `julia --startup-file=no experiments/variance_ratio_test.jl`（17/17 pass）。`VR(k)=Var(k期累積)/(k Var(1期))=1+2Σ(1-j/k)ρ_j`。2期・非重複では `VR(2)=1+ρ`（v=1, Cov=c で `(2v+2c)/(2v)`）。iid Rademacher ±1 の和 S∈{-2,0,2}（確率 1/4,1/2,1/4）で Var(S)=2・VR=1 を exact 列挙。ρ=-1/2 平均回帰で 1/2、ρ=+1/2 モメンタムで 3/2、完全負で 0・完全正で 2。OU 平均回帰・CRN/antithetic の負相関が和・差分散を変える共分散構造を市場の時系列効率性検定へ輸入。注: pixel_signed_allocation_regret の "variance ratio" は配分分散比で別概念。
+- **クーポン債 Macaulay duration** `julia --startup-file=no experiments/coupon_bond_duration.jl`（14/14 pass）。`P=Σ CF_t/(1+y)^t`, `D_mac=(1/P)Σ t PV(CF_t)`, 修正 duration `D_mod=D_mac/(1+y)`。bond_duration_convexity のゼロクーポン Taylor 感度に対し、複数 CF の加重平均回収期間（債券 immunization の一般定義）。exact Rational: F=100,C=10,n=2,y=0 で P=120, D=(10+220)/120=23/12; ゼロクーポン C=0 で D=2; y=1/4 ゼロクーポン PV=64, D=2, D_mod=8/5。Float y=5%,C=10 で P≈109.30, D≈1.913。早期クーポンで D<n。
+- **Amdahl の法則（並列 speedup 上限）** `julia --startup-file=no experiments/amdahl_speedup.jl`（14/14 pass）。並列割合 p・直列 1-p・N ワーカで `S(N)=1/((1-p)+p/N)`, 上限 `1/(1-p)`。p=4/5 で S(1)=1, S(2)=5/3, S(4)=5/2, S(8)=10/3, 上限 5; p=0 で常に 1、p=1 で S=N。GPU/マルチコア・レンダラ（gpu_pipeline/gpu_alloc/gpu_tracer_ref）のスケジューリング/I-O/スカラー traversal 直列部が speedup 天井を作る。history_time_budget.jl の実測 Amdahl 上限・再利用停止条件の理論法則を exact Rational で固定。
+
+注意: いずれも単純・既知パラメータの exact toy。VR は非重複2期・単純自己相関（一般 k・重複 Lo-MacKinlay 推定量・不均一分散は別）、duration は単一利回り・オプションなし債、Amdahl は固定 p・理想並列（通信/負荷不均衡・メモリ競合は別）。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
