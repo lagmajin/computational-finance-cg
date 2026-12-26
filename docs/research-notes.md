@@ -5379,6 +5379,15 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **Shapley value / cooperative-game attribution** `julia --startup-file=no experiments/shapley_value_attribution.jl`（7/7 pass）。提携ゲーム (N,v) で、各順列 π でプレイヤー i が加入する直前の提携 Pred に対する限界貢献 `v(Pred∪{i})-v(Pred)` を n! 通り平均する公理的配分 `φ_i=(1/n!)Σ_π [...]`。効率性 Σφ=v(N)・対称性・dummy・加法性を exact Rational で検証。加法/dummy ゲーム v(S)=Σ_{i∈S}w_i では φ=[1,2,3]。重み付き投票 [3,1,1]・定足数 4（勝利提携 {1,2},{1,3},{1,2,3}）の Shapley-Shubik 投票力指数は、6 順列の枢軸プレイヤーが強プレイヤー1で4回・弱い2,3で各1回なので `[2/3,1/6,1/6]`。過半数ゲーム |S|≥2 では対称性と効率性から `[1/3,1/3,1/3]`。非協力ゲームの mixed_strategy_nash / prisoners_dilemma / cournot / bertrand / hawk_dove（戦略的均衡）とは異なり、提携価値の公正・公理的配分を扱う。auction_revenue_equivalence/Vickrey・moral_hazard/signaling/lemons（情報レント）、neyman_optimal_allocation / zero_variance_is / control_variate_linear / stratified_variance_decomposition（分散・コスト配分）、total_covariance_decomposition（加法分解）、機械学習の SHAP 特徴量帰着、レンダリングの画素分散・光/経路寄与の帰着にも通じる。
 - 注意: n! 順列の exact 列挙は小 n 用で、大 n は Monte Carlo 近似が要る。v(S) が全提携で既知・移転可能効用・規範的な公正配分であり、戦略的 Nash 均衡や Banzhaf 力指数とは別概念。数値は例示で実証校正ではない。Julia 1.13.5 フルパス `--startup-file=no` で @testset パスを実行確認済み。
 
+### 長時間自律バッチ (1/2): 数量説 / Pigou 税 / PageRank / Bloom（4点）
+
+- **Quantity theory MV=PY** `julia --startup-file=no experiments/quantity_theory_money.jl`（10/10 pass）。交換方程式 `MV=PY` の事後恒等式と、加法近似でない厳密な成長形 `(1+gM)(1+gV)=(1+π)(1+gY)` を exact Rational 検証。M=100,V=5,P=2,Y=250 で MV=500=PY、V,Y 一定で M +10%→P=11/5 (+1/10)、実質成長 gY=10% なら π=0、速度 V 5→6 で P=12/5 (+1/5)。money_multiplier（ベース→信用創造）・fisher_equation/taylor_rule（金利・インフレ）とは別の、貨幣と名目支出・物価の長期比例関係。
+- **Pigouvian tax / externality** `julia --startup-file=no experiments/pigouvian_tax_externality.jl`（13/13 pass）。MB=a-bQ, PMC=c, 限界外部損害 MD=d, SMC=c+d。`Q_mkt=(a-c)/b=8`, `Q*=(a-c-d)/b=7`, 最適 Pigou 税 t*=d=1 で実効 MC=c+t=3=MB(Q*)、税収 7、過生産三角損失 `DWL=d²/(2b)=1/2`。d=0 で Q*=Q_mkt・DWL=0、d 増で Q* 低下。tax_incidence_pass_through（弾力性への法定帰着）や monopoly_dwl（市場力）と違い、外部不経済の内部化という規制/厚生の基本。Coase 取引・排出量取引と接続。
+- **PageRank** `julia --startup-file=no experiments/pagerank.jl`（11/11 pass）。行確率リンク行列 L、テレポート J=1/n、ダンピング α の `G=αL+(1-α)J`（全行和1・全成分正）。3ノード 1→2; 2→1,3; 3→2、α=1/2 の定常行ベクトル `stat=[5/18,4/9,5/18]`（ハブ 2 が最高・1=3）を exact Rational で `stat*G=stat` 検証、α=0 で G=J・一様定常。metropolis_hastings_detailed_balance（目標 π の連鎖構成）と違い固定リンク行列のランダムウォーク順位付けで、max_flow ネットワーク・光輸送/パストレース Markov 連鎖・べき乗法と接続。
+- **Bloom filter** `julia --startup-file=no experiments/bloom_filter.jl`（24/24 pass）。m ビット・k hash・n 要素の理想一様挿入で、ビットが 0 のままの確率 `((m-1)/m)^{kn}`、偽陽性 `FP=[1-((m-1)/m)^{kn}]^k`。m=2,k=1,n=1 で 1/2、n=2 で 3/4、m=4,n=1 で 1/4、m=3,n=1 で 1/3（k=1 は占有ビット率）。ビット増で FP 低下・要素増で上昇を検証。birthday_collision/hashing・hamming（誤り検出/訂正）・reservoir/hypergeometric・selection_bias_fdr/ゼロヒット稀事象と接続。偽陰性なしだが q^k は query ビット独立の理想解析で、実 hash 相関・削除・飽和で FP は変わる。
+
+注意: いずれも単純・既知パラメータ/理想モデルの exact/toy。数量説は恒等式で V,Y の安定性・因果は別、Pigou は MD 既知・Coase 交渉/排出量取引/帰着は別、PageRank は小グラフ・テレポート/ダンピング選択・スパム/ダングリングノードは別、Bloom は理想独立 hash で実装の相関・削除・飽和は別。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
