@@ -5340,6 +5340,11 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **Branching-process extinction (PGF 最小固定点)** `julia --startup-file=no experiments/branching_extinction_galton_watson.jl`（13/13 pass）。各個体が独立に子を残す Galton-Watson 過程で、絶滅確率 q は PGF `f(s)=E[s^X]` の `s=f(s)` の [0,1] 最小解。平均子数 m=E[X] が臨界 m=1 以下なら q=1（確実な絶滅）、超臨界 m>1 なら q<1 で正の長期生存。exact/Rational の `X∈{0,2}` 族（`P(0)=a`, `P(2)=1-a`）では `f(s)=a+(1-a)s²`, `m=2(1-a)`、固定点 `(s-1)((1-a)s-a)=0` の根が s=1 と s=a/(1-a) なので `q=min(1, a/(1-a))`。a=1/4（m=3/2 超臨界）で q=1/3・生存 2/3、a=1/2（m=1 臨界、二重根）と a=3/4（m=1/2 亜臨界）で q=1。epidemic_sir_r0（決定論的 SIR の R0=1 閾値）の確率的・系統版で、compound_frequency_severity / poisson_thinning_superposition（子数=頻度分布・PGF、Poisson 子数が古典的な q=exp(λ(q-1)) の特殊ケース）、inverse_binomial / gamblers_ruin_barrier（到達・固定・消滅確率）、tail floor（子なし=ゼロ頻度の絶滅リスク）と接続する。
 - 注意: 単一祖先・iid な子数・無性別・離散世代・密度依存/環境変動/人口構造なしの exact/toy。超臨界の正の生存は漸近的で有限時間の消滅とは異なり、一般の子数 PGF（Poisson・負の二項など）は閉じた Rational 根を持たず数値反復/根探索が要る。Julia 1.13.5 フルパス `--startup-file=no` で @testset パスを実行確認済み。
 
+### プリンシパル＝エージェント / モラルハザード（1点）
+
+- **Moral hazard, IC bonus, and limited-liability rent** `julia --startup-file=no experiments/moral_hazard_principal_agent.jl`（24/24 pass）。契約後の隠された行動（hidden action）の契約理論。高努力 H（成功確率 pH, 努力費用 c）/ 低努力 L（pL<pH, 費用 0）、成功で V。成功時ボーナス b・失敗時 0、限定責任（罰金なし・賃金非負）。IC 条件 `pH*b-c >= pL*b` から最小ボーナス `b*=c/(pH-pL)`。pH=1/2, pL=1/4, c=1 で b*=4、b* で EU_H=pH*4-1=1 と EU_L=pL*4=1 が等しく IC が結合、b=3 では L・b=5 では H。限定責任の情報レントは `pH*b*-c = c*pL/(pH-pL)=1`（期待ボーナス 2 − 努力費用 1）。V=10 では H 誘引契約の利潤 3・first-best（努力観測可能、賃金 c）4。利潤減 1 はエージェントへのレントという**移転**であり、H が誘引される限り総余剰は 3+1=4 で不変、H 契約 3 は L 受入 5/2 を上回る。一方 V=6 では first-best の H 余剰 `pH*6-c=2` が L の `pL*6=3/2` を上回り H が効率的だが、LL レントのため H 誘引契約の利潤 `pH(6-b*)=1` が L 受入 3/2 を下回り、プリンシパルは L を選ぶ。この場合は移転ではなく実際の非効率で、放棄された H の純便益 `2-3/2=1/2` が DWL。pL=0 ならレントは消え `b*=c/pH=2`。adverse_selection_lemons（契約前の隠れた型＝逆選択）と対になる情報経済で、nash_prisoners_dilemma / mixed_strategy_nash（戦略的インセンティブ）、newsvendor_critical_fractile（臨界比）、evpi_evsi_pilot_value（努力観測＝モニタリングの価値がレント/DWL）、効率賃金と接続する。
+- 注意: 両者リスク中立・2 努力/2 成果・1 期・限定責任の exact/toy。リスク回避的エージェントでは保険-インセンティブのトレードオフが加わり、マルチタスク・関係的/繰り返し契約・選別メニュー・規制で均衡契約と厚生は変わる。数値は例示で実証校正ではない。Julia 1.13.5 フルパス `--startup-file=no` で @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
