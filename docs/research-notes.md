@@ -5396,6 +5396,15 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: いずれも単純化された exact/toy。Secretary は一様ランダム順序・順位のみ・再オファーなし・目的が最良選択で、期待順位/効用や学習付き探索は別、Ellsberg は2色・1期・主観 prior/MEU の例示で実証校正ではなく、Nim は通常プレイ・有限・完全情報で misère ルールや他ゲームは別。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
 
+### 長時間自律バッチ (3): Cramér-Rao / 価格規制 / 年金・永久債 / ナップサック（4点）
+
+- **Cramér-Rao lower bound** `julia --startup-file=no experiments/cramer_rao_bound.jl`（15/15 pass）。Fisher 情報 I(p)、n iid の不偏推定量の分散下限 `Var≥1/(nI)`。Bernoulli は `I(p)=1/[p(1-p)]`、p=1/3 で I=9/2・`p(1-p)=2/9`、CRLB `p(1-p)/n` を標本平均が達成（効率的）。I は p=1/2 で最小 4、端ほど大。Poisson も `I(λ)=1/λ`、下限 λ/n を平均が達成。bernoulli_fisher_pilot は I をパイロット配分に使う側で、ここは下限・効率・達成の定理側。MC/IS の分散・ESS・Kish ESS・制御変数と同じ「情報あたり分散」、Rao-Blackwell/delta-method/Cauchy-Schwarz と接続。
+- **Price controls (ceiling/floor)** `julia --startup-file=no experiments/price_controls.jl`（14/14 pass）。需要 P=10-Q・供給 P=2+Q、自由均衡 Qe=4,Pe=6。上限 Pc=4 では供給 2・需要 6・品不足 4・取引 2、`DWL=1/2·(4-2)·(8-4)=4`。下限 Pf=8 では需要 2・供給 6・供給過剰 4・取引 2、同 DWL=4。税楔・税収の tax_incidence、外部性の pigouvian_tax、市場力の monopoly_dwl と違い、法的な価格帽/支持価格と数量制限による厚生損失。price_elasticity_revenue の弾力性が shortage/surplus の大きさを左右する。
+- **Annuity & perpetuity TVM** `julia --startup-file=no experiments/annuity_perpetuity.jl`（14/14 pass）。割引因子 `v=1/(1+r)`、永久債 `C/r`、n 期年金 `C(1-v^n)/r`。r=1/10 で v=10/11、永久=10、n=1=10/11、n=2=210/121。`年金=永久(1-v^n)` と `年金+繰延永久 v^n·C/r=永久` を n=1,2,3,5 で exact Rational 検証、有限年金は永久未満で n 増加。gordon_growth_ddm（成長永久債）・coupon_bond_duration・wacc_capital_cost・forward_cost_of_carry と接続。Int64 溢れを避けるため長大 n の累乗は避け小 n で検証。
+- **0/1 knapsack** `julia --startup-file=no experiments/knapsack_01.jl`（6/6 pass）。重量 w・価値 v の分割不可アイテムを容量 W で全 bitmask 列挙し最大価値を exact 計算。`[1,2,3]/[1,3,4]` W=5 で {2,3} 重量5価値7、W=3 で 4、W=0 で 0、W≥総重量で総価値 8、n=4 W=8 で 10。neyman_optimal_allocation/pilot 予算・EOQ/newsvendor の離散資源配分、max_flow_min_cut/CPM の組合せ OR、MC 計算予算配分の単純な類比。NP-hard で全列挙は小 n 用、大規模は DP/FPTAS。
+
+注意: いずれも単純・exact/toy。CRLB は正則モデル・不偏・iid の下限でバイアス/依存/モデル違反は別、価格規制は線形静学で違法取引・闇市・長期の参入退出は別、TVM は一定 r・確定 CF でデフォルト/途中解約/オプションは別、ナップサックは小 n 列挙で実規模は DP/近似/発見的。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
