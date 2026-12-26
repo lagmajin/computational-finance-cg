@@ -5441,6 +5441,12 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **FE↔CG 対応**: RR の `1/q` 補償重みは IS 尤度比と同じで、分散増は重み集中＝ESS 低下（`ess=(Σw)²/Σw²`, kish_ess_weight_degeneracy / is_ess_identity）に対応。打ち切りと平均・二次モーメントは optional stopping/Wald の範囲。CG パストレーシングの RR 生存確率は経路コスト vs 推定量分散の効率ノブで、`path_tracer_mlmc`/`camera_pair_roulette`/`caustic_rare_event`/`pixel_pilot_crossfit` の実験と同じ経路積分・重み・分散減少の骨格。関連 exact: `light_path_rr_bridge`（不偏性）, `zero_variance_is`/`rn_derivative_is`/`esscher_tilt_is`（IS/尤度比）, `control_variate_linear`/`antithetic_variates_pairing`/`qmc_discrepancy_koksma`（分散減少）。
 - 注意/次: 有限ホライズン・1散乱子・RR のみの exact 分散/経路長。実トレーサの高次元・複数散乱・IS/CV/QMC 併用では分散・ESS・最適 q は複雑で、クラウド Linux/Julia ランナーと実測/ログ解析が要る。次の橋渡しは経路 IS/制御変数の exact 対応コア、またはこの exact 値への種固定 MC 収束・分散比チェック、その後 MIMC/トレーサ実験。Julia 1.13.5 フルパス `--startup-file=no` で @testset 13/13 パス確認済み。
 
+### 金融工学→3DCG 橋渡し (MC 収束編): RR 経路サンプラの exact 値への収束・分散比（1点）
+
+- **Seeded RR path MC convergence / variance-ratio bridge** `julia --startup-file=no experiments/rr_path_mc_convergence_bridge.jl`（7/7 pass）。固定 seed `MersenneTwister(20261225)`・30万経路・N=2, albedo ρ=1/2, h=1, q=1/2 と 3/4。実 RR パストレーシング関数（頂点測定→RR 終了 (1-q) / 生存 q で throughput を ρ/q に補償して次バウンス）でサンプリング。q=0.50: mean=1.50107（exact 3/2）, var=0.25000（exact 1/4）, MC SE=0.00091。q=0.75: mean=1.49967, var=0.08344（exact 1/12≈0.08333）, SE=0.00053。`Var(q=1/2)>Var(q=3/4)` の重み/分散順序も MC で安定。
+- **位置づけ**: 2 つの exact 橋渡し `light_path_rr_bridge`（RR 経路の平均不偏・annuity/resolvent 対応）と `rr_path_variance_ess_bridge`（二次モーメント・`1/q` IS 重み・ESS/経路長トレードオフ）の解析値に対し、実確率経路サンプラが平均・分散・SE で突合する種固定 Monte Carlo 検証。実トレーサ/クラウド MIMC のローカル縮小版で、FE の尤度比/RN・optional stopping/Wald・ESS と CG の RR/経路積分・パストレーシング MC の対応はそのままに、**解析 exact → 数値 MC 収束 → 実験** の入口をなす。
+- 注意/次: 単純 N=2・1散乱子・種固定の収束確認で、高次元・複数散乱・IS/制御変数/QMC/MLMC 併用や実レンダラの caustic・画素内対偶/CRN・Sobol/Haar はクラウド Linux/Julia ランナー（JULIA_DEPOT_PATH=/workspace/.setup/depot）と実測/ログ解析が要る。次は経路 IS/制御変数の exact/MC 対応コア、またはクラウドでの MIMC/トレーサ実験。Julia 1.13.5 フルパス `--startup-file=no` で @testset 7/7 パス確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
