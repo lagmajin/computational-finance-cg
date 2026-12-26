@@ -5169,6 +5169,14 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: いずれも単純・定常/既知パラメータの exact toy。Little は安定・定常系（過負荷/非定常は別）、EOQ は決定的 D/S/H・需要変動なし、収益同等は対称・リスク中立・独立私的価値。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
 
+### Newsvendor 臨界分位 / Gamma-Poisson 共役 / 先渡キャリー裁定（3点バンドル）
+
+- **Newsvendor critical fractile** `julia --startup-file=no experiments/newsvendor_critical_fractile.jl`（15/15 pass）。確定 EOQ と違い確率需要で片側コスト: 過剰 Co・不足 Cu、最適 Q* は `F(Q*-1) < Cu/(Cu+Co) <= F(Q*)`。需要 {0,1,2,3} p=(1,3,3,1)/8, CDF 1/8,1/2,7/8,1。Co=Cu=1 で臨界 1/2→Q*=1（期待コスト C0=3/2, C1=3/4）; Cu=7,Co=1 で 7/8→Q*=2（C0..3=21/2,9/2,3/2,3/2、臨界点で Q=2,3 同値）; Cu 極大で Q*=3。分位点/ES/tail-floor と同じ片側リスクの臨界確率 OR 古典。
+- **Gamma-Poisson 共役（ポアソン率 λ）** `julia --startup-file=no experiments/gamma_poisson_rate.jl`（17/17 pass）。k ヒット・露出 t の Poisson に λ~Gamma(α,β rate): 事後 `Gamma(α+k, β+t)`, 平均 `(α+k)/(β+t)`。Bernoulli 確率の Beta-Binomial の计数・レアヒット率版。α=β=1, ゼロヒット t=2000 で Gamma(1,2001)・平均 1/2001（MLE=0 に潰れない正則化）; k=3,t=100 で Gamma(4,101)・4/101。Bühlmann credibility と同じ `z=t/(β+t)` 縮小 `z(k/t)+(1-z)(α/β)` が exact 一致（prior 露出 β・prior hits α）。Le Cam/Chernoff/inverse-binomial/tail-floor の深い MLMC ヒット率推論に対応。
+- **先渡/先物 cost-of-carry 無裁定** `julia --startup-file=no experiments/forward_cost_of_carry.jl`（9/9 pass）。離散・所得なし `F=S(1+r)^T`、`F_mkt>S(1+r)^T` なら cash-and-carry、逆なら reverse carry で乖離分の無リスク利益。S=100,r=1/4,T=1 で F=125; 130 で +5、118 で +7; r=0 で F=S、T=2 で 625/4。put-call parity・binomial 複製と並ぶデリバティブ無裁定。連続版 F=S e^{(r-q)T}（配当/便利利回り q）は note のみ。
+
+注意: いずれも単純・既知パラメータの exact toy。Newsvendor は離散・1期・既知需要、Gamma-Poisson は iid Poisson・Gamma 事前（一般化線形/過分散は別）、carry は取引費用・所得利回りなし。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み（Gamma-Poisson は Int/Int の Float 化を Rational 化して修正）。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
