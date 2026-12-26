@@ -5421,6 +5421,14 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: いずれも単純・exact/toy。Engel は線形 Engel 曲線・1 財・集計なしで実データの非線形 Engel 曲線は別、APT は因子構造・完全分散・無裁定の規範モデルで因子の特定/推定は別、Fermat は教育用の小さい p と単一 witness で決定的素数判定ではない。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
 
+### 長時間自律バッチ (6): Hanoi / Josephus / Euler φ（3点）
+
+- **Tower of Hanoi** `julia --startup-file=no experiments/tower_of_hanoi.jl`（16/16 pass）。3 柱・合法手で n 枚を移す最小手数 `H(1)=1, H(n)=2H(n-1)+1=2^n-1`。n=1..10 で漸化式と閉形式が一致、H(8)=255。quicksort/derangement/catalan/nim_game と並ぶ再帰・離散古典。
+- **Josephus problem** `julia --startup-file=no experiments/josephus_problem.jl`（17/17 pass）。円環で k 番目を除去する生存者。0-index `J0(1)=0, J0(n)=(J0(n-1)+k) mod n`、1-index は +1。k=2 の閉形式（n=2^a+l, `J=2l+1`）が n=1..12 で漸化式と一致、J(5,3)=4 を直接除去順と突合。monty_hall/secretary/nim 系の確率・離散パズル。
+- **Euler totient φ** `julia --startup-file=no experiments/euler_totient.jl`（9/9 pass）。`φ(n)=# {k:gcd(k,n)=1}` を全 k の gcd 列挙。素数 p で φ(p)=p-1、φ(9)=6、`φ(15)=φ(3·5)=(3-1)(5-1)=8`。RSA の `φ(pq)=(p-1)(q-1)`（rsa_toy）の数論的関数で、fermat_little_theorem/diffie_hellman と接続。
+
+注意: 離散・exact/toy。Hanoi は 3 柱・合法手・最小手数で複数柱 Frame-Stewart は別、Josephus は等間隔除去の漸化式で歴史的 n=41,k=3 の全周シミュレーションは別、φ は小 n の gcd 列挙で大 n は素因数分解が要る。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
