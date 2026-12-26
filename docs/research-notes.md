@@ -5009,6 +5009,17 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - repo への接続: log-luminance/トーンマップ/分散の平方根/正規化比など非線形集約は Jensen バイアスを持つ。SNIS の `E[num/den] != E[num]/E[den]` も同族。分散が小さいほど（多サンプル・低分散レベル）二次バイアスは縮むが、firefly/ゼロヒット高分散では無視できない。
 - 注意: 離散・既知分布の exact toy。連続分布・高次項・実推定量の分散推定は未検証。Julia 1.13.5（`julia --startup-file=no experiments/jensen_convexity_bias.jl`）の @testset 24/24 パスを実行確認済み。
 
+### Rao-Blackwellization / 条件付きモンテカルロ（分散削減の exact core）
+
+`julia --startup-file=no experiments/rao_blackwell_conditioning.jl`。金融の MC 価格推定（条件付き期待値で分散削減）と同じ構造で、CG のパストレースでも「解析的に積分できる部分を条件付き期待値で畳む」と不偏のまま分散が下がる。`control_variate` 系や antithetic とは別の分散削減原理。
+
+`Z=E[X|Y]` とすると `E[Z]=E[X]`（不偏）、`Var(X)=E[Var(X|Y)] + Var(E[X|Y])` より `Var(Z)=Var(X)-E[Var(X|Y]) <= Var(X)`。
+
+- toy（Y=shadow/lit, p=0.5 ずつで X が局所揺らぎ）: `E[X]=0.55, Var(X)=0.2275`。`Z=E[X|Y]` は shadow→0.1, lit→1.0 で `E[Z]=0.55`（不偏）、`Var(Z)=0.2025`。削減量は条件内分散 `E[Var(X|Y)]=0.025 = Var(X)-Var(Z)`（全分散の法則で一致）。
+- X が Y で完全に決まる場合は `E[Var(X|Y)]=0` で削減なし（もう条件内に揺らぎがない）。Y が無情報（X と独立）なら `Z=E[X]` となり分散は X 内に残る（gain 0）。
+- repo への接続: 可視性/BSDF/光源の一部を解析積分（条件付き期待値）に置き換えると Rao-Blackwell 化になる。削減量は「条件付け後に残る揺らぎ」なので、firefly のように条件内でも裾が重い成分には別対策（clipping/MoM/ESS）が要る。
+- 注意: 離散・既知条件付き分布の exact toy。連続場・条件付き期待値の計算コスト・実レンダラ適用は未検証。Julia 1.13.5（`julia --startup-file=no experiments/rao_blackwell_conditioning.jl`）の @testset 18/18 パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
