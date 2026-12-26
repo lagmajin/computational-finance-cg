@@ -5030,6 +5030,14 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: いずれも離散/解析 toy。Markov は緩い基準線、Neyman は連続緩和（整数化・分散推定誤差は未扱い）、antithetic は単調性が崩れると効かない/逆効果。
 
+### Chernoff / Welford / zero-variance IS（3点バンドル）
+
+- **Chernoff KL Bernoulli（レアイベント大偏差指数）** `julia --startup-file=no experiments/chernoff_kl_bernoulli.jl`（16/16 pass）。`P(mean>=q) <= exp(-n*KL(q||p))`。`p=0.01,n=200,q=0.05` で exact `4.01e-5 <= Chernoff 2.59e-4` だが Hoeffding は `0.527`（無情報）。miss 側は `KL(0||p)=-log(1-p)` で `(1-p)^n` と一致。Hoeffding/Bernstein を補完する分布形（KL）ベースの最良指数。
+- **Welford online variance（桁落ち回避）** `julia --startup-file=no experiments/welford_online_variance.jl`（10/10 pass）。逐次更新 `delta=x-mean; mean+=delta/n; m2+=delta*(x-mean)` で保持不要・安定。`offset=1e9` で var=2.0、`offset=1e16` では naive が `-1.8e16` に崩れる一方 Welford は `4.0`（丸め誤差は残るが catastrophic cancellation は回避）。progressive rendering の分散推定に直結。
+- **Zero-variance IS（理想提案の基準線）** `julia --startup-file=no experiments/zero_variance_is.jl`（18/18 pass）。非負 f で `q*(x)=f(x)p(x)/I` は不偏かつ分散 0（推定量が定数 I）。naive var 2.114 → mid 0.182 → q* 0。符号付き f では `|f|p` 提案でも分散 0 にはならない（±Iabs）。q* は I 自己参照のため実装不能で、MIS/Kelly-CE/ESS 近似の目標になる。
+
+注意: Chernoff は iid Bernoulli・既知 p、Welford は float64 丸め自体は残る、zero-variance IS は非負/既知 I の toy。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
