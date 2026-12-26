@@ -5049,6 +5049,14 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - 解釈: 和の完全正相関（comonotonic）は凸関数期待値・分散・call/stop-loss を最大化し、2変数の完全負相関（countermonotonic）は最小化、独立は中間。MC 平均では負依存（antithetic/stratified）が平均分散を下げ、差 A-B では正依存（CRN）が効くのは、符号を反転した和の convex order として整合する。
 - 注意: 離散2変数・既知周辺の exact toy。3変数以上の countermonotonic 一般化、連続/経路依存、実レンダラの相関寄与への適用は未検証。comonotonic 上限は依存が正に極端な場合の保守 bound。Julia 1.13.5（`julia --startup-file=no experiments/convex_order_comonotonic.jl`）の @testset 33/33 パスを実行確認済み。
 
+### Delta 法比バイアス / Wald 停止恒等式 / log-sum-exp・softmax 温度（3点バンドル）
+
+- **Delta method for ratio estimators** `julia --startup-file=no experiments/delta_method_ratio.jl`（11/11 pass）。`g(x,y)=y/x`, r=μy/μx, Σ=[[sx2,sxy],[sxy,sy2]] に対し `Var(g(Xbar,Ybar)) ≈ [sy2-2r sxy+r²sx2]/(n μx²)`、二次バイアス `E[g]-g(μ) ≈ (r sx2-sxy)/(n μx²)`。exact Rational 検算: μx=2,μy=4(r=2),sx2=1,sy2=9,sxy=1,n=10 で Var=9/40, bias=1/40。独立(sxy=0)は bias=1/20>0（SNIS 比の上向き小標本バイアスと同じ向き）、hedge sxy=r sx2 で二次バイアス 0・残差分散も縮小（control_variate/hedge 接続）。Var/bias は 1/n 減衰。
+- **Wald / optional stopping（有界停止）** `julia --startup-file=no experiments/optional_stopping_wald.jl`（11/11 pass）。X∈{0,1} Bernoulli(1/2)、k ヒットで早期停止・N 本キャップの τ≤N 有界停止時刻を全 2^N 列挙し `E[Sτ]=p E[τ]`（martingale S_n-np の optional stopping）を厳密 Rational で確認。k=3,N=6 で Eτ=81/16, E[Sτ]=81/32=pEτ。到達不能 k=100,N=4 は τ=4 固定で E[S]=2。SPRT/e-process/inverse-binomial の期待サンプル・停止則の基礎。無界 τ+無制限倍増では optional stopping は非成立（doubling 破産）で、その条件外は本 core の外。
+- **Log-sum-exp 安定化と softmax 温度** `julia --startup-file=no experiments/logsumexp_softmax.jl`（13/13 pass）。`LSE(x)=m+log Σ exp(x-m)` はシフト不変で naive が overflow する x=1000 でも有限（≈1000）。softmax は T→0 で最大値集中、T→∞ で一様。Esscher/entropic との一致: `log Z=LSE(log p+θL)`, `q=softmax(log p+θL)` で tail q3≈0.5967, ER≈1.8222（entropic_risk_esscher_dro.jl の安定計算・温度解釈）。IS 重み・softmax 配分の数値安定化に直結。
+
+注意: delta 法は漸近二次近似（高次項・推定 Σ 誤差は別）、Wald は有界 τ・iid・既知 p、LSE は float64 の toy 検算。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
