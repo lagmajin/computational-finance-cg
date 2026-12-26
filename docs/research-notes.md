@@ -5355,6 +5355,11 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **Uniform order statistics & spacings (Beta/Dirichlet moments)** `julia --startup-file=no experiments/order_statistics_spacings.jl`（64/64 pass）。n 個の iid Uniform(0,1) の順序統計量 U_(k) は `Beta(k,n+1-k)` で `E[U_(k)]=k/(n+1)`, `Var=k(n+1-k)/((n+1)^2(n+2))`。両端を含む n+1 個の間隙 G_1=U_(1), G_i=U_(i)-U_(i-1), G_{n+1}=1-U_(n) は `Dirichlet(1,...,1)`（一様シンプレックス）で `E[G_i]=1/(n+1)`, ΣG=1。範囲 `E[U_(n)-U_(1)]=(n-1)/(n+1)`、反射対称 `E[U_(k)]+E[U_(n+1-k)]=1`・Var も対称、累積間隙 `E[U_(k)]=k/(n+1)=k·E[G]`。exact/Rational 検証: n=2（min/max 1/3,2/3, var 1/18, range 1/3, 3 間隙 1/3）、n=3（1/4,1/2,3/4, 中央 var 1/20, range 1/2, 4 間隙 1/4）、n=4（平均 k/5, range 3/5, var k=2=1/25, 5 間隙 1/5）と n=2..4 の一般恒等式。auction_revenue_equivalence/Vickrey（入札額の順序統計量が価格・収入を決定）、gaussian_copula_spearman/frechet_copula_bounds/quantile_pairing（一様周辺・分位・間隙）、qmc_discrepancy_koksma/stratified_variance_decomposition（均等間隔・層化のベンチマーク 1/(n+1)）、reservoir_sampling/hypergeometric_fpc（抽出・順位）、exponential_race（正規化 iid Exp は Dirichlet(1,...,1) で勝者確率 λ_i/Σλ と同じ Gamma/Dirichlet 構造）、expected_shortfall_var/テールフロア（最大・最小の極端順序統計量）と接続する。
 - 注意: iid 連続一様・独立の exact/toy。非一様は逆 CDF/分位変換で従うが x 空間の間隙は非一様になり、依存・コピュラは間隙の同時分布を変え、離散・同値があると順序統計法則は変わり、有限 n と漸近極値は別。Julia 1.13.5 フルパス `--startup-file=no` で @testset パスを実行確認済み。
 
+### 貨幣乗数と部分準備信用創造（1点）
+
+- **Money multiplier / fractional-reserve credit creation** `julia --startup-file=no experiments/money_multiplier.jl`（19/19 pass）。マネタリーベース B=C+R（現金+準備）、マネーストック M=C+D（現金+預金）、行動比率 c=C/D（現金/預金）・rr（所要準備率）・e（超過準備率）。C=cD, R=(rr+e)D より B=(c+rr+e)D, M=(1+c)D、貨幣乗数 `m=M/B=(1+c)/(c+rr+e)`。単純な教科書版（c=e=0）は `1/rr`。rr=1/5, c=1/10, e=1/20, B=100 の exact Rational: m=22/7≈3.14 < 単純な 5、D=B/(c+rr+e)=2000/7, C=cD=200/7, R=(rr+e)D=500/7, M=C+D=2200/7=mB, B=C+R=100 をバランスシート恒等式として検証。比較静学: rr 上昇（1/5→1/4 で m 22/7→11/4）、現金選好 c 上昇（1/10→1/5 で 22/7→8/3）、超過準備 e 増加（1/20→1/10 で 22/7→11/4）はいずれも乗数を低下させ、c=e=0 で一般式は 1/rr に一致する。fisher_equation / taylor_rule / 数量説（MV=PY）の金融政策・インフレ接続、部分準備による信用創造は bank run / Diamond-Dybvig の流動性変換と表裏で、準備・現金漏れはゼロヒット/流動性バッファのテールフロアともアナロジー。
+- 注意: 固定された行動比率による比較静学の会計的恒等式であり、実際のマネーサプライは内生的（貸出需要・銀行の貸出姿勢・中銀の対応）で乗数は不安定、超過準備の急増（ゼロ金利・量的緩和・信用収縮）で m は大きく低下しうる。預金保険・自己資本規制・最後の貸し手が銀行行動と run 確率を変える。数値は例示で実証予測ではない。Julia 1.13.5 フルパス `--startup-file=no` で @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
