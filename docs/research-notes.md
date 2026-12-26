@@ -5104,6 +5104,18 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - repo 接続: MLT のパス摂動・受理/棄却、MIS/防御的混合とは別の依存サンプル分散、金融 MCMC の非共役事後・信用モデルに共通。e-process/SPRT が独立・逐次の証拠なら MH は状態遷移の定常性によるサンプリング。
 - 注意: 離散 2 状態・既知 π/q の exact toy。連続状態・収束診断・自己相関・実 MLT パス空間は未検証。Julia 1.13.5（`julia --startup-file=no experiments/metropolis_hastings_detailed_balance.jl`）の @testset 29/29 パスを実行確認済み。
 
+### 債券 duration / convexity（1次感度と凸性 Taylor 残差）exact core
+
+`julia --startup-file=no experiments/bond_duration_convexity.jl`。固定収益の古典的感度分析を、MC/CG の pathwise Greeks（`greeks_pathwise_lrm.jl`）・delta 法二次バイアス（`delta_method_ratio.jl`）・Jensen 凸性（`jensen_convexity_bias.jl`）・MLMC 打ち切り残差と同じ「大きな摂動では1次近似に正の凸性残差が乗る」構造として固定する。金融側は債券 immunization の古典。
+
+ゼロクーポン `P(y)=F/(1+y)^n`、`D_mod=-P'/P=n/(1+y)`、`C=P''/P=n(n+1)/(1+y)^2`。Taylor `P(y+Δy)/P ≈ 1-D_mod Δy + ½ C Δy²`。
+
+- exact Rational（F=1,n=2,y0=0）: P=1, D=2, C=6, P'=-2, P''=6。y=1 で P=1/4, D=1, C=3/2, P'=-1/4, P''=3/8。
+- Δy=1/100: 真価格 `10000/10201`、1次 `49/50`、2次 `9803/10000`。凸性で真値 ≥ 1次（Jensen/tangent 下側）、2次追加で誤差が ~2.96e-4 から ~4e-6 に縮小。正の Δy グリッドで tangent 下側性を確認。
+- Float 参考 y=5%, Δy=1bp: D≈1.905, C≈5.442、duration+convexity 近似が exact に 1e-10 で一致。
+- CG/MC 接続: パラメータ摂動・窓/レベル変更の1次（delta/duration）近似は凸な応答に対し系統的に片側へ外し、2次（convexity/Jensen/delta-method バイアス）補正がその残差を取る。Greeks・制御変量・MLMC 打ち切りの Taylor 局所近似と共通の限界（大 Δy・高次項）。
+- 注意: ゼロクーポン・既知利回り・離散 toy。クーポン債・期間構造・信用スプレッド・実レンダラ摂動への適用は未検証。Julia 1.13.5（`julia --startup-file=no experiments/bond_duration_convexity.jl`）の @testset 24/24 パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
