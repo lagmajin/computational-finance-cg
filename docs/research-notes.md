@@ -5360,6 +5360,13 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **Money multiplier / fractional-reserve credit creation** `julia --startup-file=no experiments/money_multiplier.jl`（19/19 pass）。マネタリーベース B=C+R（現金+準備）、マネーストック M=C+D（現金+預金）、行動比率 c=C/D（現金/預金）・rr（所要準備率）・e（超過準備率）。C=cD, R=(rr+e)D より B=(c+rr+e)D, M=(1+c)D、貨幣乗数 `m=M/B=(1+c)/(c+rr+e)`。単純な教科書版（c=e=0）は `1/rr`。rr=1/5, c=1/10, e=1/20, B=100 の exact Rational: m=22/7≈3.14 < 単純な 5、D=B/(c+rr+e)=2000/7, C=cD=200/7, R=(rr+e)D=500/7, M=C+D=2200/7=mB, B=C+R=100 をバランスシート恒等式として検証。比較静学: rr 上昇（1/5→1/4 で m 22/7→11/4）、現金選好 c 上昇（1/10→1/5 で 22/7→8/3）、超過準備 e 増加（1/20→1/10 で 22/7→11/4）はいずれも乗数を低下させ、c=e=0 で一般式は 1/rr に一致する。fisher_equation / taylor_rule / 数量説（MV=PY）の金融政策・インフレ接続、部分準備による信用創造は bank run / Diamond-Dybvig の流動性変換と表裏で、準備・現金漏れはゼロヒット/流動性バッファのテールフロアともアナロジー。
 - 注意: 固定された行動比率による比較静学の会計的恒等式であり、実際のマネーサプライは内生的（貸出需要・銀行の貸出姿勢・中銀の対応）で乗数は不安定、超過準備の急増（ゼロ金利・量的緩和・信用収縮）で m は大きく低下しうる。預金保険・自己資本規制・最後の貸し手が銀行行動と run 確率を変える。数値は例示で実証予測ではない。Julia 1.13.5 フルパス `--startup-file=no` で @testset パスを実行確認済み。
 
+### Hamming(7,4) 誤り訂正 / Hawk-Dove ESS（2点バンドル）
+
+- **Hamming(7,4) channel code** `julia --startup-file=no experiments/hamming_code.jl`（291/291 pass）。4 データビット d1..d4 を 3 パリティ付き 7 ビット符号語へ（偶数パリティ、位置 1,2,4 が p1,p2,p4）。`p1=d1⊕d2⊕d4`（位置 1,3,5,7）、`p2=d1⊕d3⊕d4`（2,3,6,7）、`p4=d2⊕d3⊕d4`（4,5,6,7）。受信語のシンドローム s1,s2,s4 が誤り位置の binary（s1 が LSB）で、`e=s1+2s2+4s4` が 1..7 ならその位置を反転して単一ビット誤りを必ず訂正する。全 16 ニブル×全 7 誤り位置（+無誤り）を exact 列挙し、符号語のシンドローム 0・全単一誤りの位置特定と復号を検証。huffman_coding（ソース符号化=圧縮）と対になるチャネル符号化で、冗長検査和による誤り訂正の古典。
+- **Hawk-Dove ESS** `julia --startup-file=no experiments/hawk_dove_ess.jl`（15/15 pass）。資源価値 V・争いの傷害 C。H vs H=`(V-C)/2`、H vs D=`V/0`、D vs D=`V/2`。タカ比率 p のランダム対戦で `W_H=p(V-C)/2+(1-p)V`, `W_D=(1-p)V/2`、差 `W_H-W_D=(V-pC)/2`。V<C の混合 ESS は無差別条件 W_H=W_D から `p*=V/C`（V=2,C=4 で 1/2、W_H=W_D=1/2）。p<p* ではタカ有利（diff>0）で増え、p>p* ではタカ不利（diff<0）で減る侵入安定性を exact Rational で検証。V≥C（V=4,C=2）では H vs H でも正の利得でタカ優勢、ESS は p*=1。mixed_strategy_nash（無差別 p=V/C）・nash_prisoners_dilemma（PD は支配戦略、Hawk-Dove は Chicken/雪合戦型）・cournot/bertrand と、hardy_weinberg/galton_watson/sir（人口頻度・進化/感染動態）に接続。ESS は合理的選択ではなく侵入安定性による進化的精緻化。
+
+注意: Hamming は単一ビット誤り訂正（2 ビット誤りは検出のみ）の古典的ビットモデルで、実通信の確率的ノイズ・符号化率・より強い符号は別。Hawk-Dove はランダム対戦・固定 V,C・無条件戦略の exact/toy で、条件付き戦略（bourgeois/資産保有者優位）・学習・繰り返し・人口/関係構造で ESS と均衡は変わりうる。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
