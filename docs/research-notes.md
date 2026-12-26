@@ -5193,6 +5193,14 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: いずれも単純・既知パラメータの exact toy。Coupon は一様 iid 種類（非一様・重み付きは別）、Simpson は観察的交絡（因果効果の識別には無作為化/調整が必要）、GARCH は単一資産・正規イノベーション近似（多変量・非対称・推定誤差は別）。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
 
+### Inspection paradox / 超幾何 FPC / Reservoir sampling（3点バンドル）
+
+- **Inspection paradox（length-biased 更新）** `julia --startup-file=no experiments/inspection_paradox_length_bias.jl`（12/12 pass）。ランダム時点の更新区間は長さ比例で検査される: q(x)=x p(x)/μ, 平均 `E[X²]/E[X] ≥ E[X]`。X∈{1,3} 各1/2 で μ=2, E[X²]=5, q=(1/4,3/4), 検査区間平均 5/2>2。ランダム wall-clock 計測が長いパス/トラバーサル/パイロット処理を過重する更新理論版（gpu_pipeline, history_time_budget, pilot_cost のタイミング）。指数/幾何 memoryless は残り寿命平均=通常平均の特殊化。
+- **超幾何・有限母集団修正 FPC** `julia --startup-file=no experiments/hypergeometric_fpc.jl`（16/16 pass）。非復元 n: `E[X]=np`, `Var=np(1-p)(N-n)/(N-1)`。N=8,K=4,n=2 で pmf (3/14,4/7,3/14), E=1, Var=3/7 = 二項 1/2 × FPC 6/7。FPC は n=N で 0（全数）、n=1 で 1。非復元 subsampling（subsampling_ci/s2/validity）と重なり・衝突（camera_pair_roulette, difference_overlap, history_overlap）の有限母集団・非復元版の分散基準。
+- **Reservoir sampling (Algorithm R)** `julia --startup-file=no experiments/reservoir_sampling.jl`（15/15 pass）。長さ不明ストリームから O(k) メモリで一様非復元 k 個: i>k で確率 k/i 置換、最終包含率 k/N。帰納: 既存 k/(i-1) × 生存 (i-1)/i = k/i。k=1,N=3 の全経路で各 1/3。Welford がオンライン・モーメントならこちらはオンライン非復元サンプリングで、履歴/パイロットの streaming subsampling（history_holdout_selection, pixel_pilot_reuse）に対応。
+
+注意: いずれも単純・既知分布/小標本の exact toy。Inspection は更新が iid で定常（非定常スケジュールは別）、FPC は単純無作為非復元（層化/クラスタでは別の design effect）、reservoir は一様 iid ストリーム（重み付き・時変分布は weighted reservoir が必要）。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
