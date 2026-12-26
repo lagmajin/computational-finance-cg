@@ -5217,6 +5217,14 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: いずれも単純・既知パラメータの exact toy。Ballot は2候補・全順序一様、Hölder は有限 Rational ベクトル（一般 p,q の Lp ノルムは Float）、投資 Kelly は1期間・μ,σ² 既知の近似幾何成長（推定誤差・非正規・相関資産は別）。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み（ballot の Int/Int `/` Float 比較を `//` に、Kelly の分数 Kelly 分散項の誤った「半減」期待を c²=1/4 の 1/4 に修正）。
 
+### Lemons 逆選択 / Roofline 性能上限 / Birthday 衝突（3点バンドル）
+
+- **Akerlof lemons（情報非対称と市場崩壊）** `julia --startup-file=no experiments/adverse_selection_lemons.jl`（12/12 pass）。peach 売り手100/買い手120、lemon 40/60、各1/2。買い手の平均 WTP=90 < peach 留保100 で高品質が退出、lemon のみ 60 で取引（余剰20）、高品質の取引余剰20は喪失。崩壊しない高品質割合閾値 λ*=2/3（EV=100 で無差別、3/4 なら参加）。winner's curse/共通価値オークション・選択/FDR・適応パイロット選択と同じ情報非対称・選択バイアスの古典。
+- **Roofline 性能モデル** `julia --startup-file=no experiments/roofline_performance.jl`（13/13 pass）。`P=min(C, B I)`, ridge `I*=C/B`。C=10, B=2 で I*=5; I=1→2, 4→8（メモリ律速）、5→10、8/10→10（計算律速で頭打ち）。Amdahl（amdahl_speedup.jl）が並列化割合の speedup 天井なら Roofline は算術強度・帯域によるスループット天井。history_time_budget.jl の実測 Roofline 見積り・gpu_pipeline/gpu_alloc/gpu_tracer_ref の理論 core。
+- **Birthday 衝突確率** `julia --startup-file=no experiments/birthday_collision.jl`（12/12 pass）。重複なし `prod (N-i)/N`, 衝突=1-それ、k>N は鳩の巣で1。N=3: k=2 で 1/3、k=3 で 7/9; N=2,k=2 で 1/2; k=1 で0。CG パス/履歴ペア衝突（camera_pair_roulette, difference_overlap, history_overlap）、coupon collector（初回衝突 vs 全被覆）、FPC/hypergeometric、reservoir の組合せ論的根。
+
+注意: いずれも単純・既知パラメータの exact toy。Lemons は2品質・1回限り・離散効用、Roofline は理想屋根（通信/負荷不均衡/キャッシュ階層は別）、Birthday は一様 iid カテゴリ（非一様・依存は別）。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
