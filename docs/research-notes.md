@@ -5225,6 +5225,14 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: いずれも単純・既知パラメータの exact toy。Lemons は2品質・1回限り・離散効用、Roofline は理想屋根（通信/負荷不均衡/キャッシュ階層は別）、Birthday は一様 iid カテゴリ（非一様・依存は別）。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
 
+### 共分散の全分解 / Erlang B 損失系 / Monty Hall（3点バンドル）
+
+- **Law of total covariance** `julia --startup-file=no experiments/total_covariance_decomposition.jl`（15/15 pass）。`Cov(X,Y)=E[Cov(X,Y|Z)]+Cov(E[X|Z],E[Y|Z])`。rao_blackwell_total_variance の1変数 Var 分解に対し2変数の共分散版。Z∈{0,1} 各1/2・各群2点 (0,0)/(2,2) と (2,2)/(4,4) の Y=X 例で全体 Cov=Var X=2、群内 E[Cov|Z]=1、群間 Cov(条件平均)=1 に分解。制御変量・CRN/hedge の最適 beta=Cov/Var が依る共分散を「条件内共変動」と「条件平均の群間共動」に分け、条件付き MC/RB と共通ショック事後平均（paired_history_rb）の関係を整理。
+- **Erlang B（M/M/c/c 損失系）** `julia --startup-file=no experiments/erlang_b_loss.jl`（13/13 pass）。待ち行列なし・ブロック確率 `B(c,ρ)=(ρ^c/c!)/(Σ_{k=0}^c ρ^k/k!)`、漸化式 B(c)=ρB(c-1)/(c+ρB(c-1))。ρ=1 で B1=1/2, B2=1/5, B3=1/16; ρ=2,c=2 で 2/5。サーバ増で低下・負荷増で上昇。M/M/1（mm1_queue, 待ち遅延 L=ρ/(1-ρ)）と異なり待てずに失われる容量モデルで、GPU/並列サービス・パイロット同時実行枠の blocking 基準。
+- **Monty Hall 条件付き確率** `julia --startup-file=no experiments/monty_hall.jl`（13/13 pass）。3扉・司会者は車と競技者選択を避けて山羊扉を開く。pick=1 の全車位置列挙で固執勝ち 1/3・切替勝ち 2/3。司会者が開ける扉を「山羊を知って濾過」するため残る未開扉に確率が濃縮される。情報非対称・選択的開示（adverse_selection_lemons, winner's curse/FDR）と同じ条件付き情報・選択の古典確率例。
+
+注意: いずれも単純・既知パラメータの exact toy。共分散分解は離散2群・線形共分散、Erlang B は指数間隔・独立到着・呼損（再試行/待ち行列は別）、Monty Hall は司会者規則が明示された1回限りゲーム。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
