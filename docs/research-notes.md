@@ -4973,6 +4973,17 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - repo への接続: ゼロヒット深レベルの `P(0 hits)=e^{-λ}` 近似、1-hit 以上/複数 hit の確率設計、inverse-binomial の連続近似に使える。p が大きい/相関があると崩れるので、Le Cam bound（または実測 TV）で妥当性を確認する目安になる。
 - 注意: iid Bernoulli・既知 p の numeric toy（log-domain で計算、`binomial/factorial` overflow 回避）。非一様 p（Le Cam–Stein は `Σp_i^2`）、相関、実トレーサの hit 生成は未検証。Julia 1.13.5（`julia --startup-file=no experiments/poisson_lecam_rare_hits.jl`）の @testset 27/27 パスを実行確認済み。
 
+### Paley-Zygmund（第2モーメント法 / 反集中）で「稀だが無視できない」下限を与える exact core
+
+`julia --startup-file=no experiments/paley_zygmund_anticoncentration.jl`。金融の裾リスク・大損失の「無視できない確率」下限と同じ構造で、CG の firefly/outlier が「ほとんど 0 だが稀に巨大」なとき、平均以上の寄与が出る確率の下限を与える。`hoeffding_sample_complexity.jl` / `bernstein_variance_bound.jl` が上側集中（外れにくさ）を与えるのに対し、Paley-Zygmund は反集中（一定以上が出る確率はゼロでない）を与える。`tail_risk_floor.jl` の miss 確率とも補完的。
+
+非負 Z, `0<=θ<=1`: `P(Z > θ E[Z]) >= (1-θ)^2 * E[Z]^2 / E[Z^2] = (1-θ)^2 / (1+CV^2)`。
+
+- firefly toy（99% が 0、1% が 100; μ=1, E[Z^2]=100, CV^2=99）: `P(Z>0) >= 0.01`（実際ちょうど 0.01、2点分布でタイト）、`P(Z>0.5μ) >= 0.0025`（実際 0.01）。`θ=0..0.99` で不等式成立を確認。
+- より裾のある 3 点分布でも全 `θ` で成立。平坦分布（CV^2=0.2）は下限 0.8333 と大きく、CV が小さいほど「平均近辺が出る」下限が強い。
+- repo への接続: 「ゼロヒット/小サンプルで見えないだけでは？」という問いに、2次モーメント比から“少なくともこの確率で寄与がある”という下限を与える。逆に CV^2 が巨大（firefly）だと下限は小さくなり、観測困難性（tail floor の必要本数が大きい）と整合する。上側 bound（Hoeffding/Bernstein）と組むと、レアイベント確率の上下の挟み込みになる。
+- 注意: 非負・既知 1,2 次モーメントの exact toy。モーメント推定誤差・符号付き寄与（分散差分）・経路依存は未検証。下限は CV が大きいと緩い。Julia 1.13.5（`julia --startup-file=no experiments/paley_zygmund_anticoncentration.jl`）の @testset 69/69 パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
