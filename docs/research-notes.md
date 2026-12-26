@@ -5129,6 +5129,14 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - 確率加重 `w(p)=p^γ/(p^γ+(1-p)^γ)^(1/γ)`（γ=0.69, Float）: w(0)=0, w(1)=1, 小確率 p=0.05 を w≈0.111>0.05 に過重視、単調増加。firefly/稀な tail への心理的過重の記述的対応だが、ES/expectile/DRO/CP は規範的なリスク測定・保守化であり、バイアスと同一視しない（行動バイアスは矯正/較正の対象でもある）。
 - 注意: 線形価値・単純 2 択・既知確率の exact toy。α,β<1 の diminishing sensitivity、非線形加重の厳密検定、実パイロット/配分への適用は未検証。Julia 1.13.5（`julia --startup-file=no experiments/prospect_loss_aversion.jl`）の @testset 24/24 パスを実行確認済み。
 
+### FSD / IR-breadth / QMC discrepancy の3点バンドル（まとめて研究）
+
+- **1次確率的優位 FSD** `julia --startup-file=no experiments/stochastic_dominance_fsd.jl`（22/22 pass）。CDF 順序 `F_Q(t) ≤ F_P(t) ∀t` が「すべての増加的効用で Q≽P」と同値。{0,1,2} で P=(1/2,1/2,0), Q=(0,1/2,1/2): F_Q≤F_P、平均 1/2 vs 3/2、E[x²] 1/2 vs 5/2。交差例 R=(1/2,0,1/2), S=(0,1,0) は t=0 と t=1 で CDF が交わりどちらも支配しない。平均-分散（Markowitz）や convex order（2次/リスク回避・等平均）に対し、FSD は分散・共分散不要で平均非等しい増加的効用すべてに頑健。VaR/ES が特定尺度なのに対し分布全体の順序。
+- **Grinold-Kahn fundamental law IR=IC√BR** `julia --startup-file=no experiments/information_ratio_breadth.jl`（16/16 pass）。IR=アクティブリターン/リスク、IC=予測-実現相関（スキル）、BR=独立ベッツ数。IC=1/2 で BR=1,4,9,16 → IR=1/2,1,3/2,2（4倍の breadth で2倍の IR、IC に線形、IC=0 なら IR=0）。相関ベッツの有効 breadth `BR_eff=BR/[1+(BR-1)ρ]` は correlated_design_effect.jl の neff と同じ恒等式で、ρ=1/4,BR=8 で 32/11<BR、IR_eff は低下。MC の √n・ESS/Kish・FDR/Deflated Sharpe の試行数と同じ「独立な情報だけが √ で効く」構造。名目的な BR/試行を増やしても相関・多重選択なら独立 breadth は小さい（winner's curse と接続）。
+- **1D star discrepancy / Koksma-Hlawka** `julia --startup-file=no experiments/qmc_discrepancy_koksma.jl`（15/15 pass）。ソート点の `D*=max(max_i(i/N-x_i), max_i(x_i-(i-1)/N))` を厳密 Rational 計算。midpoint/stratified grid `x_i=(2i-1)/(2N)` は D*=1/(2N)（N=1,2,4,8 で 1/2,1/4,1/8,1/16）。クラスタ {1/10,2/10} は D*=4/5 と悪化。Koksma-Hlawka `|平均 f-積分 f| ≤ V(f)D*` を f(x)=x（V=1, 積分 1/2）で検証: midpoint 則は対称で誤差 0、クラスタは平均 3/20・誤差 7/20 ≤ 4/5。QMC/Sobol（sobol_bridge.jl, mlqmc_bridge_core.jl）の決定論的誤差 ~(log N)^d/N の 1D 模型で、MC の確率的 1/√N と対比される低 discrepancy 列の基礎。
+
+注意: いずれも離散・既知分布/点の exact toy。FSD は高次 SSD との厳密な分離・連続 CDF、IR 則は IC 推定誤差・最適化・非定常、discrepancy は高次元・実レンダラ積分への適用は未検証。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
