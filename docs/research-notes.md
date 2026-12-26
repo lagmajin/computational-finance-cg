@@ -5145,6 +5145,14 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: いずれも単純・既知パラメータの exact toy。parity はヨーロピアン・配当/取引費用なし、双曲割引は記述モデルで規範的最適化ではない、jackknife は固定標本の機構検算で真の μ² 一致性・複雑統計量への拡張は未検証。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
 
+### CAPM/SML・Gordon 成長 DDM・Cauchy-Schwarz 共分散不等式（3点バンドル）
+
+- **CAPM / 証券市場線・α** `julia --startup-file=no experiments/capm_sml_alpha.jl`（11/11 pass）。β=Cov/Var、SML `E[Ri]=Rf+β(E[Rm]-Rf)`、α=実現平均−SML。exact Rational: Rf=1/20, E[Rm]=3/20, premium=1/10, Var=4/Cov=2 で β=1/2、SML=1/10。β=1 で E[Rm]、β=0 で Rf、β=3/2 で 1/5。12% は α=+1/50（SML より高く割安）、8% は -1/50、公正 10% は 0。Markowitz タンジェンシー・hedge/control の β 代数に均衡期待リターンと α 価格評価を追加。
+- **Gordon 成長モデル / 配当割引** `julia --startup-file=no experiments/gordon_growth_ddm.jl`（12/12 pass）。`P=D1/(r-g)`（r>g）、インプライド `r=D1/P+g`、感度 `dP/dr=-D1/(r-g)^2`, `dP/dg=+D1/(r-g)^2`。D1=4, r=1/10, g=1/20 で P=80・implied r=1/10・感度 ±1600。r=15% で P=40、g=7.5% で P=160、g が r に近いほど高価・高感度（duration 的）。CAPM の r と PV 感度（bond duration）を株式評価へ接続。
+- **Cauchy-Schwarz / 相関の根本不等式** `julia --startup-file=no experiments/cauchy_schwarz_covariance.jl`（30/30 pass）。`Cov² ≤ VarX VarY`, `|ρ|≤1`、等号は完全線形。2x2 Bernoulli 同時分布で exact Rational 検算: 独立 (a=b=c=d=1/4) Cov=0/gap=1/16、comonotonic (a=d=1/2) Cov=1/4・ρ=+1・gap=0、counter (b=c=1/2) Cov=-1/4・ρ=-1、非完全 (a=b=c=1/8,d=5/8) Cov=1/16, VarX=VarY=3/16, ρ=1/3, gap=1/32>0。hedge/control/Markowitz/CAPM/ESS/convex order の Cov/Var・相関・重みの背後にある共通の根。ρ の Float sqrt 比較は isapprox（1/3 は Float 非厳密）。
+
+注意: いずれも単純・既知パラメータの exact toy。CAPM は単一因子・静的均衡、Gordon は定率成長・r>g、CS は 2 変数・離散。推定誤差・非定常・実データ適用は未検証。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
