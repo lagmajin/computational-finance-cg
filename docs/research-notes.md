@@ -5277,6 +5277,14 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 
 注意: いずれも単純・既知パラメータの exact toy。Solow は α=1/2・閉鎖経済・技術進歩なし、WACC は一定税・負債コスト・単一期、独占は線形需要・一定 MC・完全情報。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
 
+### Ricardo 比較優位 / Taylor ルール / Fisher 方程式（3点バンドル）
+
+- **Ricardo 比較優位・貿易利益** `julia --startup-file=no experiments/ricardian_trade.jl`（9/9 pass）。2国2財・単位労働 a_LC,a_LW。機会費用 a_LC/a_LW（布）, a_LW/a_LC（ワイン）。Home(100,120) vs Foreign(90,80): Foreign は両財で絶対優位だが、布の機会費用 Home 5/6 < Foreign 9/8 で Home は布、ワインは Foreign 8/9 < Home 6/5 で Foreign に比較優位。貿易条件（布1と交換するワイン）は自給機会費用の区間 (5/6,9/8) 内で両国が特化・交換する誘因。Cobb-Douglas ミクロ選択・EOQ/newsvendor OR と並ぶ古典経済学の輸入。
+- **Taylor ルール政策金利反応** `julia --startup-file=no experiments/taylor_rule.jl`（8/8 pass）。`i=r*+π+a(π-π*)+b y`。r*=2%, π=3%, π*=2%, a=b=1/2, y=1% で i=3/50=6%。目標 π*・ギャップ0 の中立 i=r*+π*=1/25。インフレ/ギャップ上昇で引き上げ（a,b>0, Taylor 原理）。Fisher/CIP/Gordon/WACC の金利・割引率と接続するマクロ金融則。
+- **Fisher 方程式（厳密 vs 近似）** `julia --startup-file=no experiments/fisher_equation.jl`（10/10 pass）。`(1+i)=(1+r)(1+π)`。r=3%,π=2% で厳密 i=253/5000=5.06%、近似 r+π=1/20=5%、差 rπ=3/5000=0.06%（複利の交差項）。名目 i・π から実質 r を逆算可能、π=0 で i=r。単一資産 carry/FX CIP/put-call・binomial 複製の金利/インフレ基礎。
+
+注意: いずれも単純・既知パラメータの exact toy。Ricardo は2国2財・労働のみ・静学（関税・輸送費・動学は別）、Taylor は線形・係数固定（推定・非線形・ ZLB は別）、Fisher は離散複利・期待インフレ一定。Julia 1.13.5 フルパス `--startup-file=no` で各 @testset パスを実行確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
