@@ -144,3 +144,43 @@
   非定常・非正規雑音での β* の挙動は別途検証が必要。
 - MLMC: 実装コストの最適化 (深いレベルのパイロット設計) に余地。
 - 対偶のゲート設計は 1D モデルでは網羅済みだが、実トレーサでの最良構成は未確定。
+
+---
+
+## 9. FE→CG 橋渡し exact core 索引と実測状況（自律バッチ 2026-12-27）
+
+詳細は research-notes.md の各 `###` エントリと `experiments/<file>.jl` ヘッダ。新規 11 本はすべて
+stdlib/Rational（一部 種固定 MC）の解析・toy 検証で、`origin/main` 同期済み。**実トレーサ/クラウド
+MIMC の実測・CI はいずれも未実施**で、接続先の実験と findings 節を下に対応づける。
+
+### 9.1 今回追加した橋渡し core（exact/MC toy → 実測はクラウド待ち）
+
+| exact core | FE/定理 → CG/MC 機構 | exact 検算 | 実測状況・接続先 |
+|---|---|---|---|
+| rr_control_variate_bridge.jl | RR 1/q 重みの既知継続 μ ノイズを CV β*=μ/q・Rao-Blackwell で除去; adjoint/価値駆動 RR | 決定論未来 0 分散, 3/8→1/8 (2/3), MC | rr_optimal/conditional_rr・caustic IS; 実測 §3/P0-1 待ち |
+| rr_antithetic_pair_bridge.jl | RR 抽選 U,1-U の antithetic/CRN; 平均は ρ=-1, 差は ρ=+1 | q=1/2 完全相補 0, q=1/4,3/4 で独立平均の 2/3 | camera_pair_roulette/quantile_pairing; 実トレーサ対偶は §4/§8 で ρ≈0 中立・Issue #1 |
+| optimal_transport_coupling_bridge.jl | Wasserstein/Fréchet extremal coupling; comonotonic=CRN 最小, counter=対偶 最大 | n! 全置換 n=3,4 で輸送コスト extrema | 理論統合のみ; 実対偶/CRN は §4 |
+| lsm_continuation_rr_bridge.jl | Longstaff-Schwartz 回帰継続価値/Snell; RR パイロット S_m・adjoint q・CV μ | 継続 9/10,27/10, V0=2; 定数基底で up 判断反転; MC | rr_optimal sqrt 配分/conditional_rr CMC/history 回帰; §5/P0-1 |
+| cointegration_ecm_bridge.jl | Engle-Granger 共和分/誤差訂正 ECM・ヘッジ β*=1; 履歴再投影/CRN/Kalman | AR(1) φ=1/2, ECM 経路恒等式, β*=1 | history_*/paired_history/temporal_antithetic; 実履歴 C≈0・遮蔽 §5 |
+| particle_filter_smc_bridge.jl | SMC/ブートストラップ PF・リサンプリング/ESS; 補償=RR 1/q; 経路分割 | HMM (1/4,3/4)→(1/6,5/6), 証拠 9/32, MC PF | caustic 経路分割/ESS/weight window・kish/is_ess; 稀事象 §3/P0-1 |
+| hawkes_contagion_cluster_bridge.jl | Hawkes 自己励起/伝播点過程; 分岐比 η・過分散 1/(1-η)²; firefly/ヒット連鎖 | η=1/2 率2・D=4, η=3/4 D=16, η→1 発散 | caustic/firefly ヒット・有効試行 n·p/T*=c/p §3; 実ヒット時刻は P0-1 待ち |
+| gale_shapley_matching_bridge.jl | Gale-Shapley DA 安定マッチング; 提案側最適/受入側最悲観; GPU/タスク割当 OR | 2x2 [2,1] 唯一安定, 3x3 全6 列挙 | 静的 OR toy; 実スケジューラ/スループットは §6-8・クラウド |
+| sobol_sensitivity_bridge.jl | Sobol 第1次/全効果指数; 条件付き分散; QMC 次元/Saltelli/パイロット配分 | 1/9,4/9,5/9,8/9, 相互作用 4/9; 加法で STi=Si | sobol_bridge/haar・bridge_dimension (有効次元2-3, LDS 1.75x §4); 実経路/MLMC はクラウド |
+| breeden_litzenberger_bridge.jl | BL 状態価格密度/バタフライ Arrow 第二差分=RN 確率; IS 提案/RN derivative/CE 混合 | C=(2,1,1/4,0,0)→1/4,1/2,1/4; df=4/5 ψ 和=df | zero_var/rn_derivative/esscher/ce_mixture/caustic IS; 実提案密度はパイロット/P0-1 |
+| lundberg_ruin_martingale_is_bridge.jl | Lundberg 調整係数/指数マルチンゲール稀事象 IS; Esscher Q・RN derivative・破産尤度有界 | r=1/2,p=6/7,q=1/7,drift4/7,Q=(3/7,4/7),重み1/4≤1/2; ±1 等式 | esscher/rn_derivative/zero_var/defensive/caustic/tail/wald; 稀事象 IS §3/P0-1 |
+
+### 9.2 接続する実測済み CG スレッドと注意（findings 要約）
+
+- **稀事象/IS/重い裾 (§3)**: 開口狙い IS 37×・caustic 混合 61.6× は特定セットアップの効率比。純 IS の台集合が脱出方向を覆わないとバイアスする罠、Hill/Pareto 尾の破綻（被覆 0.81-0.88）、周辺標本分散の暴走、有効試行 n·p と窓 T*=c/p（c≈30-300）、MoM/サブサンプリング CI の頑健さが既知。新 SMC/Hawkes/Lundberg-IS/RR-CV/LSM は理論バックボーンで、実 caustic での IS/adjoint/価値駆動 RR・ヒットクラスタ/ESS の CI 付き実測は P0-1。
+- **対偶/CRN (§4, §8 Issue #1)**: 箱型トイ開口では有効例。n=100k の実トレーサでは ρ≈0 中立（ρ=-0.29 は裾ノイズ）、ゲート付き効率 1/(1+ρ_g)、実トレーサ単一レベル 1.95× も MLMC 全体配分では中立〜微不利（比 1.04, 16/21 レベル ≤1）。一般遮蔽・実トレーサ性能は未検証。新 antithetic/OT は q=1/2・単純未来の exact 理論。
+- **履歴/adjoint/ECM (§5)**: 履歴混合 β* は理論と実測が定常で一致するが実トレーサ窓 T=100 では未到達（T≥1000 で到達）、独立履歴フレームでは C≈0、遮蔽切替は穏やかなゲート 0.5-0.7 倍が最良で強リセットは最悪、時間対偶は実トレーサで ρ>0 不発。新 LSM/CV/ECM は回帰・継続価値・ヘッジの理論 core で、実履歴/adjoint 再投影・価値駆動 RR の実測は待ち。
+- **QMC/Sobol/次元 (§4)**: Sobol+正規 Haar は代表積分と連続バリアで検証済み、Brownian bridge 有効次元 2-3、黄金比格子 LDS で ~1.75×（一様 MC 比 17-30×）。完全 Sobol は Joe-Kuo 方向数表待ち、一般曲線/可視性/実コストは未検証。新 Sobol 指数は exact 次元感度で、実経路 Saltelli/パイロット推定と QMC/層化/MLMC 配分への接続はクラウド。
+- **コスト/配分 (§6-8, Issue #3)**: Roofline は全カーネル数%（レイテンシ・分岐律速）、Amdahl 上限 ~1.9×、パイロットがコスト主因（境界拡大 3%→40%）、理想配分 2ε⁻²S² と実測の差、単純 MC が 50-17900× 安い場合も。MLMC/MIMC 深いレベルのパイロット最適化と容量-精度トレードオフは未解決（§8, research-notes 末尾）。
+
+### 9.3 次の実験キュー（P0, クラウド Linux/Julia ランナー）
+
+1. **稀事象 IS × RR-adjoint/CV/LSM/SMC-ESS/Hawkes クラスタ実測**（§3 の n·p/T*・スパースモデルで効く/棄却を CI 付き記録、findings §6 の「肯定結果は大サンプルで消える」教訓に従う）。
+2. **実トレーサ対偶/CRN と Sobol-Saltelli 次元感度**（Issue #1, §4/§8; 一般遮蔽・ρ とゲート、QMC/bridge 有効次元と層化/`sqrt(v/c)` 配分）。
+3. **MLMC/MIMC 深いレベル pilot の実コスト最適配分と容量-精度**（Issue #3, §7-8）。
+
+実行環境: クラウド Linux/Julia（`JULIA_DEPOT_PATH=/workspace/.setup/depot`, `julia --project=. ...`, Python 3.12/NumPy/SciPy）。この Windows 非対話 shell は stdlib/Rational の exact core（`julia --startup-file=no` フルパス）のみで、`--project=.` の GlassScene/BoxScene 実トレーサ・Python・重いパイロットはクラウド runner 指定。
