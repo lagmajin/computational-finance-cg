@@ -5558,6 +5558,13 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **種固定 MC（Xoshiro 11,22,33, N=100k, q=1/4, bounded 2 結果）**: naive 平均 1.5014/1.4999/1.4991・標本分散 ~0.751/0.750/0.749（exact 3/4）、clip 平均 1.2507/1.2500/1.2495・分散 ~0.188/0.188/0.187（exact 3/16=0.1875）、CV は全経路 1.500・分散 0。bounded スコア（naive 1/3, clip 1/2）では N=100k で平均が安定。
 - **解釈と限界**: この制御モデルは RR の `1/q` **重み機構**と clip/floor/高生存/CV の MSE・重み・コスト・bias トレードオフを exact に示す。clip は bind すると下側 bias を伴うが単純 2 結果では MSE を 3/4→1/4 に下げ、floor/高生存は q を上げて分散を下げるが早期打切りコストが増える。CV/RB 既知平均 hedge は bias もコスト増もなく aggressive q の RR 抽選ノイズを消す決定論的理想で、実トレーサでは adjoint/継続価値 μ を LSM/パイロット S_m で推定する残差・crossfit（pixel_pilot_crossfit, lsm_continuation_rr, rr_optimal）が実装上の論点。実 caustic/ガラスのランダム長生存鎖・ゼロヒット・稀接続はこの bounded 2 結果 backbone には含まれず、q=0.25 ロト/ESS の実トレーサ頑健化（defensive mixture/tail floor/CE 複数出口の実経路適用）とマルチ seed 大 N・クラウド/CI・Python 側は引き続き未解決。Julia 1.13.5 フルパス `--startup-file=no`, stdlib/Rational+Random のみ。
 
+### M/G/1 Pollaczek-Khinchine: 稀な長いジョブが第2モーメントで待ちを支配（1点）
+
+- **Pollaczek-Khinchine M/G/1 bridge** `julia --startup-file=no experiments/pollaczek_khinchine_mg1_bridge.jl`（**27/27 pass**, MC なし exact Rational）。一般 iid サービス S・Poisson 到着 λ・単一サーバ FIFO・ρ=λE[S]<1 の平均キュー待ち `W_q=λE[S²]/(2(1-ρ))`、システム時間 `W=W_q+E[S]`、Little `L_q=λW_q, L=λW`。平均サービス E[S]=1/2・λ=1・ρ=1/2・μ=2 でサービス分布だけを変えて第2モーメント効果を分離。
+- **exact 比較**: 決定論 M/D/1 `E[S²]=1/4 → Wq=1/4, W=3/4, Lq=1/4, L=3/4`。指数 M/M/1 `E[S²]=2/μ²=1/2 → Wq=1/2` で `ρ/(μ-λ)=(1/2)/(2-1)=1/2`・`W=1/(μ-λ)=1`（mm1_queue.jl と一致）。0-or-長い稀ジョブ `P(S=2)=1/4, P(S=0)=3/4` は平均 1/2 を保ったまま `E[S²]=1, Var=3/4 → Wq=1, W=3/2, Lq=1, L=3/2`。`E[S²]` と Wq が `1/4<1/2<1`、`Wq` 比で決定論:指数:稀長 = `1/4:1/2:1`（稀長は指数の 2 倍・決定論の 4 倍の待ち）。`E[S²]=Var+E[S]²`（compound_frequency_severity のモーメント分解）と Little/W=Wq+ES を全分布で検証。
+- **FE↔CG/性能工学対応**: 平均サービス・負荷 ρ を固定しても、稀な長い/高変動ジョブが E[S²] で平均待ち・混雑・wall-clock 観測を支配する。実 RR トレーサの aggressive 低 q（q=0.25）が殆どを早期終了（ゼロヒット mean0/cost~1.24）で処理し稀に長い高補償生存鎖（var19-38, ESS/効率崩れ）を生むコスト/スコア分布、caustic/firefly の疎有界スパイク（findings §3 有効試行 n·p/T*=c/p）、inspection_paradox_length_bias の長いジョブ過重・compound_frequency_severity の Var/E[S²]、gpu_pipeline/history_time_budget/pilot_cost/roofline/amdahl のスループット・タイム予算と同じ第2モーメント/裾の性能機構。状態/層別 q・高生存 albedo・防御 IS（rr_optimal, rr_efficiency_multiseed, rr_robust_policy_study, defensive_mixture/tail_floor）がこの稀長裾を避ける実トレーサ側の対応。区別: mm1_queue は指数サービス M/M/1、erlang_c は M/M/c 多サーバ遅延、本 core は一般サービス M/G/1 の PK 式でサービス分散/裾を扱う。
+- 注意: M/G/1 の Poisson 到着・iid サービス・定常 ρ<1・FIFO の exact/toy 定理で、Box/Glass トレーサの経路コスト/重み過程は Poisson 待ち行列ではなく有限 l=6・相関する RR 重みを持つため、PK は性能工学の類比/裾コストの定性的レンズであり実トレーサの待ち時間の校正モデルではない。実レンダファーム/パイロットの到着・サービス分布実測とマルチ seed/CI・クラウドログは別。Julia 1.13.5 フルパス `--startup-file=no`, stdlib/Rational のみ。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
