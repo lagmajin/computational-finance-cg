@@ -5643,6 +5643,12 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **位置づけ/FE↔CG**: 離散 RR 経路の `rr_path_mc_convergence_bridge` の連続・体積版。FE の RN/IS 尤度比 `T/p=1/σ`・自由飛行という Wald/optional-stopping 停止時刻・`exponential_race`/`memoryless_survival_hazard` のハザードを、CG 体積パストレーシングの free-flight/collision サンプリングと Beer-Lambert 透過率に橋渡し。解析 exact（Feynman-Kac/annuity 連続極限）→ 種固定 MC 収束・分散比 → 実トレーサ/クラウド実験の流れをなす。
 - 注意/次: 一様 σ・1次元・一様光源・単一 collision の縮小 MC で、不均一媒体・複数散乱・caustic・高次元 QMC/MLMC/MIMC・実レンダラはクラウド Linux/Julia ランナーと実測/ログ解析が要る。次は経路 IS/制御変数の exact/MC 対応、またはクラウド MIMC/トレーサ実験。Julia 1.13.5 フルパス `--startup-file=no` で @testset 9/9 パス確認済み。
 
+### 金融工学→3DCG 橋渡し (photon mapping / 密度推定編): カーネル gather のバイアス・分散と境界補正（1点）
+
+- **Photon kernel gather bias-variance / boundary correction bridge** `julia --startup-file=no experiments/photon_kernel_bias_variance_bridge.jl`（14/14 pass, Rational exact）。1D 一様光子密度 f=1 on [0,1], N=8, box/top-hat 半径 r, 窓内光子数 K~Bin。内点 x=1/2（カーネル長 2r, p=2r）: `E[fhat]=E[K]/(2rN)=1` 不偏、`Var=(1-2r)/(2rN)`; r=1/4→1/8, r=3/8→1/24, r=1/2→0 で半径↑＝窓内光子↑＝分散（ノイズ）↓を exact 検証。境界 x=0, r=1/4（ドメイン外へはみ出し交差長 r, K~Bin(N,r), E[K]=2）: 全カーネル長 2r で正規化する naive 推定 `K/(2rN)` の期待は 1/2 で真密度 1 に対し **bias -1/2**（過小）; 交差長 r で正規化する境界カーネル補正 `K/(rN)` で E=1・bias 0。
+- **FE↔CG/統計対応**: フォトンマッピング（光源光子を蓄積し半径 r で kernel gather, caustics/体積/複雑な光輸送）の半径は小＝光子不足で分散（ノイズ）大、大＝平滑化/ブラー・境界バイアス大のトレードオフ。FE/統計の kernel density estimation・Nadaraya-Watson 回帰・ローカル尤度・bandwidth 正則化・`MSE=bias²+variance`・境界 kernel 補正を CG の photon gather に輸入する対応。`caustic_rare_event` は稀れな光路径路の IS で光子密度推定ではなく、`jackknife_bias`/`bootstrap_se`/`pilot_misallocation_cost`/`bernoulli_fisher_pilot` のバイアス・MSE/配分、`kish_ess_weight_degeneracy`/`is_ess_identity` の窓内有効光子/重み、RR/path/free-flight MC 橋渡し群と接続。
+- 注意/次: 一様密度・1D・box kernel・小 N の exact モーメント。内点一様では平滑化バイアス 0 で主に分散側、バイアスは境界・非一様密度で顕在化する。2D/3D カーネル・progressive photon mapping・複雑な caustic/体積・実トレーサはクラウド/実測が要る。Julia 1.13.5 フルパス `--startup-file=no` で @testset 14/14 パス確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
