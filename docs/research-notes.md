@@ -5637,6 +5637,12 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **FE↔CG 対応**: `e^{-σx}` はハザード/連続割引による生存・割引因子（信用/死亡/連続金利）、体積積分 `∫h e^{-σx}dx=h/σ` は Feynman-Kac の割引期待ペイオフ resolvent・連続永久債/annuity、自由飛行という停止時刻は Wald/optional stopping。離散 albedo 幾何和 `hΣρ^t`（`light_path_rr_bridge`/`annuity_perpetuity`）の連続極限が体積の Beer-Lambert/Ray-march で、`exponential_race`/`memoryless_survival_hazard` の生存・競合指数とも接続。CG 側は体積レンダリング/放射輸送・自由飛行/collision サンプリングで、`path_tracer_mlmc`/`caustic_rare_event`/`camera_pair_roulette` と同じ光輸送積分。
 - 注意/次: 一様 σ・1次元・一様光源の解析 reference（Rational exact でなく exp を含む決定論的数値基準）。不均一媒体・複数散乱・caustic・高次元 QMC/MLMC/MIMC・実トレーサ実測はクラウド Linux/Julia ランナーとログ解析が要る。次は自由飛行/collision estimator の種固定 MC 収束・分散比、またはクラウド MIMC/トレーサ実験。Julia 1.13.5 フルパス `--startup-file=no` で @testset 11/11 パス確認済み。
 
+### 金融工学→3DCG 橋渡し (自由飛行 MC 編): collision estimator の IS 収束とゼロ分散極限（1点）
+
+- **Free-flight collision MC / zero-variance-IS bridge** `julia --startup-file=no experiments/freeflight_collision_mc_bridge.jl`（9/9 pass、Float64 解析 + 種固定 MC）。`volume_freeflight_feynman_kac_bridge` の体積積分 `I_D=∫_0^D h e^{-σx}dx` に対し、自由飛行距離 `X=-log(U)/σ ~ Exp(σ)`（pdf `p=σe^{-σx}=σT`）を IS サンプリング。collision estimator `score=(X<D)? hT/p=h/σ : 0`（尤度比 `T/p=1/σ` の相殺）。`p_hit=1-e^{-σD}`, `E=(h/σ)p_hit=h(1-e^{-σD})/σ=L(D)`, `Var=(h/σ)^2 p_hit(1-p_hit)=L(D)(h/σ-L(D))`。σ=2,h=1,D=1: p_hit=0.864665, L=0.432332, var=0.029255。固定 seed `MersenneTwister(20261226)`・30万経路で mean=0.43240, var=0.02923, SE=0.00031 と解析に収束。D→∞ で p_hit→1・score は常に h/σ・分散 0 = 透過率比例提案による完全/ゼロ分散 IS（`zero_variance_is`/`esscher_tilt_is` の理想）。
+- **位置づけ/FE↔CG**: 離散 RR 経路の `rr_path_mc_convergence_bridge` の連続・体積版。FE の RN/IS 尤度比 `T/p=1/σ`・自由飛行という Wald/optional-stopping 停止時刻・`exponential_race`/`memoryless_survival_hazard` のハザードを、CG 体積パストレーシングの free-flight/collision サンプリングと Beer-Lambert 透過率に橋渡し。解析 exact（Feynman-Kac/annuity 連続極限）→ 種固定 MC 収束・分散比 → 実トレーサ/クラウド実験の流れをなす。
+- 注意/次: 一様 σ・1次元・一様光源・単一 collision の縮小 MC で、不均一媒体・複数散乱・caustic・高次元 QMC/MLMC/MIMC・実レンダラはクラウド Linux/Julia ランナーと実測/ログ解析が要る。次は経路 IS/制御変数の exact/MC 対応、またはクラウド MIMC/トレーサ実験。Julia 1.13.5 フルパス `--startup-file=no` で @testset 9/9 パス確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
