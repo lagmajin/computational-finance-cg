@@ -5661,6 +5661,12 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **FE↔CG/統計対応**: CG の直接照明・Lambert/拡散面・半球/面光源・BSDF/next-event estimation・light×BSDF の multiple importance sampling の基礎。FE の尤度比/RN・ゼロ分散 IS（`zero_variance_is`/`esscher_tilt_is`/`rn_derivative_is`）・逆変換 RN・`freeflight_collision_mc` の `T/p=1/σ` 完全相殺と同型で、`defensive_mixture_is`/混合 IS・QMC/antithetic/stratified（並行波の `rr_antithetic_pair_bridge`/`pixel_*`/`qmc_*`/`mlqmc_bridge_core`）がさらに分散を減らす関係。
 - 注意/次: 一様輝度・cosine 項のみの解析 toy。可視性・面光源/テクスチャ・光沢/一般 BSDF・light/BSDF MIS・立体角/面積ジオメトリ・実シーンは実トレーサ/クラウド実測が要る。Julia 1.13.5 フルパス `--startup-file=no` で @testset 10/10 パス確認済み。
 
+### 金融工学→3DCG 橋渡し (カメラ/光学 MC 編): 薄レンズ被写界深度・アパーチャ円盤サンプリング（1点）
+
+- **Thin-lens DOF / aperture disk sampling bridge** `julia --startup-file=no experiments/thin_lens_dof_bridge.jl`（13/13 pass: exact 10 + 種固定 MC 3）。有限レンズ半径 R・焦点面 f の薄レンズ相似/CoC 近似で defocus 半径 `b(z,R,f)=R|z-f|/z`。`z=f` で 0、`R=0`（ピンホール）で 0、R と相対 defocus `|z-f|/z` に単調増。f=10 で z=2 は `b=4R`、z=20 は `b=R/2`。円盤一様面積サンプリング `r=R√U1, θ=2πU2`（pdf `1/(πR²)`, 極座標 Jacobian r）で `E[x]=E[y]=0, E[r²]=R²/2, E[x²]=R²/4`、正方形 [-R,R]² 棄却法の採択率 π/4。固定 seed `MersenneTwister(20261229)`・30万: mean=(-0.00043,-0.00179)≈0, `mean r²=0.50071`（exact 0.5）。
+- **FE↔CG/MC 対応**: レイトレーサ カメラの被写界深度・circle of confusion・ボケ/絞り・レンズ光線生成。面積測度・逆変換 RN・pdf/IS 相殺・幾何確率（π/4 棄却）・アパーチャ上の QMC/CRN/層化（並行波の `qmc_*`/`antithetic_*`/`pixel_*`/`rr_antithetic_pair_bridge`）で分散減少。`cosine_hemisphere_is_bridge`（角度/面積 pdf と完全 IS）・`freeflight_collision_mc_bridge`（逆変換 Exp）と同じ逆 CDF/確率密度の骨格。`camera_pair_roulette` は経路の RR 打ち切りでレンズ光学とは別。
+- 注意/次: 理想薄レンズ＋単純相似 defocus の toy で、完全レンズ方程式/センサ距離・収差/回折・スペクトル bokeh・concentric/QMC 円盤マッピング・実カメラ+パストレーサは実装/クラウド実測が要る。Julia 1.13.5 フルパス `--startup-file=no` で @testset 13/13 パス確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
