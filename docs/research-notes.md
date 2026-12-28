@@ -5649,6 +5649,12 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **FE↔CG/統計対応**: フォトンマッピング（光源光子を蓄積し半径 r で kernel gather, caustics/体積/複雑な光輸送）の半径は小＝光子不足で分散（ノイズ）大、大＝平滑化/ブラー・境界バイアス大のトレードオフ。FE/統計の kernel density estimation・Nadaraya-Watson 回帰・ローカル尤度・bandwidth 正則化・`MSE=bias²+variance`・境界 kernel 補正を CG の photon gather に輸入する対応。`caustic_rare_event` は稀れな光路径路の IS で光子密度推定ではなく、`jackknife_bias`/`bootstrap_se`/`pilot_misallocation_cost`/`bernoulli_fisher_pilot` のバイアス・MSE/配分、`kish_ess_weight_degeneracy`/`is_ess_identity` の窓内有効光子/重み、RR/path/free-flight MC 橋渡し群と接続。
 - 注意/次: 一様密度・1D・box kernel・小 N の exact モーメント。内点一様では平滑化バイアス 0 で主に分散側、バイアスは境界・非一様密度で顕在化する。2D/3D カーネル・progressive photon mapping・複雑な caustic/体積・実トレーサはクラウド/実測が要る。Julia 1.13.5 フルパス `--startup-file=no` で @testset 14/14 パス確認済み。
 
+### 金融工学→3DCG 橋渡し (体積自由飛行・null-collision 編): Woodcock/delta tracking と Poisson thinning（1点）
+
+- **Woodcock null-collision / delta-tracking bridge** `julia --startup-file=no experiments/woodcock_null_collision_bridge.jl`（13/13 pass: exact 9 + 種固定 MC 4）。均一 toy で実消滅 σ=1・majorant σ̄=2。候補距離 Exp(σ̄) を進め、実衝突 accept 確率 `σ/σ̄=1/2`、null/仮想衝突 `1/2`。Poisson thinning で実イベント率 `σ̄p=σ=1`、null 率 `σ̄(1-p)=σ̄-σ=1`。最初の実衝突までの候補数 K~Geometric(1/2)、`E[K]=1/p=2`、`E[null]=(1-p)/p=1`、実自由飛行距離は Exp(σ=1)・透過率 `e^{-σD}=e^{-1}`。固定 seed `MersenneTwister(20261227)`・30万経路: mean real dist=1.0019（exact 1）、mean nulls=1.0037（exact 1）、`P(X>D)=0.36876`（exact e⁻¹=0.36788）。
+- **FE↔CG/統計対応**: Woodcock/delta tracking/null(virtual)-collision は不均一な煙・雲・火の体積レンダリング標準技法で、解析的な `Exp(σ(x))` 自由飛行が得にくい不均一媒体を、全領域を上回る majorant σ̄ と棄却/仮想衝突で処理する。Poisson thinning/superposition（`poisson_thinning_superposition`）、棄却/メジャラント提案と補正 `σ(x)/σ̄`（defensive/mixture IS・RN/尤度比）、幾何的停止時刻（Wald/optional stopping）、`exponential_race`/`memoryless_survival_hazard` の競合/無記憶、均一 direct 自由飛行 `volume_freeflight_feynman_kac_bridge`/`freeflight_collision_mc_bridge` の**不均一・逐次距離・null 衝突**拡張。
+- 注意/次: 検証可能な均一 σ と膨らませた majorant の exact/MC toy。実運用は位置依存 σ(x)・区分/適応 majorant・波長依存・密媒体での null-collision 効率・実トレーサ/クラウド実測が要る。Julia 1.13.5 フルパス `--startup-file=no` で @testset 13/13 パス確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
