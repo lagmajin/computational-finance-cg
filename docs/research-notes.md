@@ -5618,6 +5618,12 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **FE↔CG/MC 配分対応**: パイロット/MLMC/MIMC の標本・レベル・状態別予算配分（Neyman/MLMC の sqrt(v/c), rr_optimal の Lagrange λ と `sqrt(λw²S/(m+1))`, risk_parity/Markowitz/cov_shrink/APT, EOQ/newsvendor, knapsack/max_flow, GPU タイム予算/Amdahl）を Lagrange 乗数・双対変数=資源/計算予算の限界価値（adjoint/シャドウ価格）で統合する OR 大定理。状態/層別 S が global S_m より良かった実トレーサ複数 seed 実測（rr_efficiency_multiseed, rr_optimal, conditional_rr, findings §5）は、共分散/第2モーメントと予算制約に依存する配分問題で双対/層別情報が効く実例。区別: `lp_holder_inequality.jl` の lp は Lp ノルム/Hölder で線形計画ではない; max_flow_min_cut はネットワーク行列の特殊双対/カットで、本 core は一般 LP の弱/強双対・CS・シャドウ価格。
 - 注意: 連続・1 制約・確定係数の exact/toy。整数/0-1 の knapsack は NP 困難で連続 LP 双対はそのまま適用されない; 実トレーサの v/c/S_m/adjoint は heavy-tail MC で推定誤差があり（findings §3/§6, rr_optimal 単発 seed の λ 較正・global vs 条件付き S）、双対/シャドウ価格は推定ノイズ・相関・非定常で変動する。マルチ seed/大 N・クラウド/CI・Python 側は rr_efficiency_multiseed/rr_optimal の注意どおり別。Julia 1.13.5 フルパス `--startup-file=no`, stdlib/Rational のみ。
 
+### 中位投票者定理・単峰性選好の Condorcet 勝者（1点）
+
+- **Median voter / spatial Condorcet bridge** `julia --startup-file=no experiments/median_voter_bridge.jl`（**21/21 pass**, MC なし exact Int 列挙）。順序付き政策 grid で投票者が理想点からの距離で単峰的に順位づける空間選好。strict 選好 `|p-v|<|q-v|`、多数決 `2*votes>n`、全政策対・全投票者を列挙して Condorcet 勝者（全 q に strict 多数で勝つ政策）を探索。n=3・理想 (1,3,5)・grid 0..6 で中位 3 が唯一の勝者（3 は全 q≠3 に勝ち、非中位 1 は v=1 のみ支持で 3 に敗れる: votes 1 vs 2）。n=3・理想 (0,2,4)・grid 0..5 でも中位 2 が唯一の Condorcet 勝者。中位理想点が政策 grid 上にあり odd n・単峰性・誠実投票で中位投票者定理が成立。
+- **FE↔CG/MC ロバスト集約対応**: パイロット/seed/レベル/履歴のノイジーな推定を中央値・アンサンブル・holdout でまとめる頑健集約は、heavy-tail 単発効率比（findings §3/§6, rr_efficiency_multiseed の q=0.25 ロト/ゼロヒット, 5x seed 変動）への実務的応答。median_of_means_robust（MoM）、condorcet_jury/selection_bias_fdr（多数決・選抜/FDR）、history_bias_holdout_selection/history_bias_guard、beta_binomial_credible/gamma_poisson_rate（信用/ヒット率）、evpi_evsi_pilot_value と接続。CRN/共有シーン/caustic/履歴重なり（camera_pair_roulette, history_overlap, total_covariance, findings §5 の独立フレーム C≈0 vs 共有ショック）のように推定が相関すると、独立・誠実投票の Condorcet/多数決モデルはそのまま適用できない。区別: condorcet_jury は独立二値の正解確率 p と多数決正解率、median_of_means は頑健平均推定、selection_fdr は多重検定/FDR で、本 core は空間的単峰性選好の Condorcet 勝者=中位理想点。
+- 注意: 1 次元・単峰性・odd n・誠実投票・完全情報の exact/toy。実パイロット/seed/履歴推定は連続・heavy-tail・相関・非定常で、中央値/Condorcet 的集約は頑健ヒューリスティックであり社会選択の勝者保証や CI ではない。戦略投票・多次元政策・議題操作（Gibbard-Satterthwaite/Arrow 型）はモデル外。マルチ seed/大 N・クラウド/実トレーサ実測は findings §3/§6/§8 と rr_efficiency_multiseed の注意どおり別。Julia 1.13.5 フルパス `--startup-file=no`, stdlib のみ（除算 Float 化を避け Int 投票数で比較）。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
