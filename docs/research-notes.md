@@ -5674,6 +5674,13 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **方針/FE↔CG 対応**: 140+ の Julia exact 研究コアの一括移植ではなく、実トレーサ/大量 MC で実際にホットな体積・経路サンプラの小さなスカラー kernel を stdlib 依存なしで D 化し、Julia の exact/seeded 基準値と分布検証する性能ホットスポット限定の移植先。対応する CG/FE 概念は Julia 版と同一: 自由飛行 `X=-log U/σ`・Beer-Lambert 透過率・`T/p=1/σ` の完全 IS 相殺（`zero_variance_is`/`esscher`/`rn_derivative_is`）・Wald/停止時刻・`exponential_race`/`memoryless_survival_hazard`。
 - 注意/次: 最初のスカラー MC kernel の正しさ/ビルド検証で、Julia vs LDC/DMD の速度ベンチや SIMD/LTO/dub 化・GPU（Diligent/C++ トラック）は未実施。D RNG は Julia と stream が異なり経路単位の再現は不要（分布検証）。ビルド成果物は TEMP のみで repo はソース + 研究ノートを追跡。次の D 移植候補は Woodcock/null-collision の while ループ・RR 経路スコア・円盤/半球サンプラ。Julia は exact 研究・検証の source of truth とクラウド Julia/Python ランナーのままで、D は実トレーサ/大量 MC の性能ホットループ移植先という役割分担。
 
+### D言語ホットループ移植 第2弾: Woodcock/null-collision 体積自由飛行（LDC）（1点）
+
+- **D port of Woodcock delta/null-collision tracking** `ports/d/woodcock_null_collision.d`。Julia `experiments/woodcock_null_collision_bridge.jl`（体積自由飛行・Poisson thinning）を D stdlib のみ（`std.random` Mt19937/uniform, `std.math` log/exp/abs, `std.stdio`; `struct WoodcockHit{dist,nulls}` を返す while ループ、到達不能端に `assert(0)`）へ移植。第1弾と同じく LDC 1.43.0（MSVC 自動リンク）で `%TEMP%` に成果物を出してコンパイル・実行: `ldc2 -of=%TEMP%\wc.exe -od=%TEMP% ports\d\woodcock_null_collision.d && %TEMP%\wc.exe`（DMD は `dmd2vars64.bat` + `dmd`）。
+- **機構/exact**: majorant σ̄=2・実 σ=1。候補距離 `Exp(σ̄)`、実衝突 accept `σ/σ̄=1/2`、null/仮想衝突 `1/2` で続行。Poisson thinning で実率 `σ̄p=σ=1`・null 率 `σ̄(1-p)=σ̄-σ=1`、最初の実衝突までの候補 K~Geometric(1/2)、`E[K]=1/p=2`・`E[null]=(1-p)/p=1`、実自由飛行は `Exp(σ=1)`・透過率 `e^{-σD}=e^{-1}`。
+- **検証（実 run, N=300_000, D seed Mt19937(20261227)）**: D MC mean real dist=**0.997184**（exact 1, Julia MC 1.0019）、mean nulls=**0.998343**（exact 1, Julia 1.0037）、`P(X>D)`=**0.367037**（exact e⁻¹=0.367879, Julia 0.36876）。thinning の exact 定数（p=0.5, rates 1/1, E[K]=2, E[null]=1, e⁻¹）と MC 緩い許容差の両方で **PASS / RUN_EXIT=0**。D RNG stream は Julia と別で経路単位一致は不要（分布収束）。
+- 方針/次: 第1弾 free-flight collision（単一 Exp+IS）に続き、体積/パストレーサの代表的 while ホットループ（null-collision 逐次距離）を D 化。均一 σ・膨らませた majorant の検証可能 toy で、位置依存 σ(x)・区分/適応 majorant・波長・密媒体 null 効率・実トレーサは本番/クラウド側。次の D 候補は RR 経路スコア・円盤/半球サンプラ、その後 Julia vs LDC/DMD の速度ベンチ・SIMD/LTO/dub 化。Julia は exact 検証の source of truth + クラウド Julia/Python、D は実 MC/トレーサの性能ホットスポット移植先という役割分担は不変。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
