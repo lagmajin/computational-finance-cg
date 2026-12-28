@@ -5667,6 +5667,13 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **FE↔CG/MC 対応**: レイトレーサ カメラの被写界深度・circle of confusion・ボケ/絞り・レンズ光線生成。面積測度・逆変換 RN・pdf/IS 相殺・幾何確率（π/4 棄却）・アパーチャ上の QMC/CRN/層化（並行波の `qmc_*`/`antithetic_*`/`pixel_*`/`rr_antithetic_pair_bridge`）で分散減少。`cosine_hemisphere_is_bridge`（角度/面積 pdf と完全 IS）・`freeflight_collision_mc_bridge`（逆変換 Exp）と同じ逆 CDF/確率密度の骨格。`camera_pair_roulette` は経路の RR 打ち切りでレンズ光学とは別。
 - 注意/次: 理想薄レンズ＋単純相似 defocus の toy で、完全レンズ方程式/センサ距離・収差/回折・スペクトル bokeh・concentric/QMC 円盤マッピング・実カメラ+パストレーサは実装/クラウド実測が要る。Julia 1.13.5 フルパス `--startup-file=no` で @testset 13/13 パス確認済み。
 
+### D言語ホットループ移植 第1弾: 自由飛行 collision estimator（LDC/DMD）（1点）
+
+- **D port of the volume free-flight collision MC hotspot** `ports/d/freeflight_collision.d`。Julia の `experiments/freeflight_collision_mc_bridge.jl`（Beer-Lambert 自由飛行 + 逆変換 Exp + IS 尤度比 `T/p=1/σ` 相殺）を D stdlib のみ（`std.random` Mt19937/uniform, `std.math` log/exp/abs, `std.stdio`）へ移植。ツールチェインは非対話 PATH に無かったが実在: `C:\D\dmd2`（DMD v2.114.0 + `dmd2vars64.bat`）、user-local `...\ldc2-1.43.0-windows-x64`（LDC 1.43.0 / DMD v2.113.0 / LLVM 22.1.8）、VS2022/18 Community + MSVC Build Tools/linker。LDC で中間/成果物を `%TEMP%` へ出力してコンパイル・自動リンク・実行（repo に .exe/.obj は残さない）: `ldc2 -of=%TEMP%\ff.exe -od=%TEMP% ports\d\freeflight_collision.d && %TEMP%\ff.exe`（DMD は `cmd /c "C:\D\dmd2\dmd2vars64.bat && dmd -of=... -od=... ports\d\freeflight_collision.d && ..."`）。
+- **検証（実 run, N=300_000, σ=2,h=1,D=1, D seed Mt19937(20261226)）**: D MC mean=**0.432088** / var=**0.0293439**、解析 mean=`h(1-e^{-σD})/σ`=**0.432332** / var=`(h/σ)² p_hit(1-p_hit)`=**0.0292549**（p_hit=1-e⁻²=0.864665, score {0,0.5}）。Julia 側 seed 20261226 の MC 基準 mean=0.43240 / var=0.02923 / SE=0.00031 とも整合し、許容差（mean 0.01, var 0.005, 解析定数 1e-9）で **PASS / RUN_EXIT=0**。D の RNG stream は Julia MersenneTwister と同一 seed でも経路ごとには一致しないため bitwise ではなく分布収束で突合（Julia 版と同じ補正 sample var `/ (N-1)`）。
+- **方針/FE↔CG 対応**: 140+ の Julia exact 研究コアの一括移植ではなく、実トレーサ/大量 MC で実際にホットな体積・経路サンプラの小さなスカラー kernel を stdlib 依存なしで D 化し、Julia の exact/seeded 基準値と分布検証する性能ホットスポット限定の移植先。対応する CG/FE 概念は Julia 版と同一: 自由飛行 `X=-log U/σ`・Beer-Lambert 透過率・`T/p=1/σ` の完全 IS 相殺（`zero_variance_is`/`esscher`/`rn_derivative_is`）・Wald/停止時刻・`exponential_race`/`memoryless_survival_hazard`。
+- 注意/次: 最初のスカラー MC kernel の正しさ/ビルド検証で、Julia vs LDC/DMD の速度ベンチや SIMD/LTO/dub 化・GPU（Diligent/C++ トラック）は未実施。D RNG は Julia と stream が異なり経路単位の再現は不要（分布検証）。ビルド成果物は TEMP のみで repo はソース + 研究ノートを追跡。次の D 移植候補は Woodcock/null-collision の while ループ・RR 経路スコア・円盤/半球サンプラ。Julia は exact 研究・検証の source of truth とクラウド Julia/Python ランナーのままで、D は実トレーサ/大量 MC の性能ホットループ移植先という役割分担。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
