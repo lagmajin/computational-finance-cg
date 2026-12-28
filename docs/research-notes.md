@@ -5655,6 +5655,12 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **FE↔CG/統計対応**: Woodcock/delta tracking/null(virtual)-collision は不均一な煙・雲・火の体積レンダリング標準技法で、解析的な `Exp(σ(x))` 自由飛行が得にくい不均一媒体を、全領域を上回る majorant σ̄ と棄却/仮想衝突で処理する。Poisson thinning/superposition（`poisson_thinning_superposition`）、棄却/メジャラント提案と補正 `σ(x)/σ̄`（defensive/mixture IS・RN/尤度比）、幾何的停止時刻（Wald/optional stopping）、`exponential_race`/`memoryless_survival_hazard` の競合/無記憶、均一 direct 自由飛行 `volume_freeflight_feynman_kac_bridge`/`freeflight_collision_mc_bridge` の**不均一・逐次距離・null 衝突**拡張。
 - 注意/次: 検証可能な均一 σ と膨らませた majorant の exact/MC toy。実運用は位置依存 σ(x)・区分/適応 majorant・波長依存・密媒体での null-collision 効率・実トレーサ/クラウド実測が要る。Julia 1.13.5 フルパス `--startup-file=no` で @testset 13/13 パス確認済み。
 
+### 金融工学→3DCG 橋渡し (直接照明/BSDF importance sampling 編): cosine-weighted 半球と完全ゼロ分散（1点）
+
+- **Cosine-weighted hemisphere direct-light IS bridge** `julia --startup-file=no experiments/cosine_hemisphere_is_bridge.jl`（10/10 pass、Float64 解析 + 種固定 MC）。拡散直接照明 `I=∫_H L cosθ dω`、一様 L=1 で π。`(φ,μ=cosθ)`, `dω=dφ dμ`, μ∈[0,1]。一様半球サンプリング pdf `1/(2π)` の推定量 `2πμ`（μ~U[0,1]）は `E=π`, `Var=π²/3`（`E[μ]=1/2, E[μ²]=1/3`）。cosine-weighted/BSDF サンプリング pdf `p_c=μ/π` では `f/p_c=μ/(μ/π)=π` の定数・分散 0（密度を積分関数に比例させる完全 IS、逆 CDF `μ_cos=√U`, 密度 2μ）。固定 seed `MersenneTwister(20261228)`・30万経路: mean=3.13792（exact π=3.14159）, var=3.2895（exact π²/3=3.2899）, SE=0.00331。
+- **FE↔CG/統計対応**: CG の直接照明・Lambert/拡散面・半球/面光源・BSDF/next-event estimation・light×BSDF の multiple importance sampling の基礎。FE の尤度比/RN・ゼロ分散 IS（`zero_variance_is`/`esscher_tilt_is`/`rn_derivative_is`）・逆変換 RN・`freeflight_collision_mc` の `T/p=1/σ` 完全相殺と同型で、`defensive_mixture_is`/混合 IS・QMC/antithetic/stratified（並行波の `rr_antithetic_pair_bridge`/`pixel_*`/`qmc_*`/`mlqmc_bridge_core`）がさらに分散を減らす関係。
+- 注意/次: 一様輝度・cosine 項のみの解析 toy。可視性・面光源/テクスチャ・光沢/一般 BSDF・light/BSDF MIS・立体角/面積ジオメトリ・実シーンは実トレーサ/クラウド実測が要る。Julia 1.13.5 フルパス `--startup-file=no` で @testset 10/10 パス確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
