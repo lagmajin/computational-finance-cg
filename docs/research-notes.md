@@ -5688,6 +5688,12 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **検証（実 run, N=300_000, q=1/2, D seed Mt19937(20261230)）**: D MC mean=**1.49913**（exact 1.5）、var=**0.25**（exact 0.25）、q=3/4 解析 var=**0.0833333**、**PASS / RUN_EXIT=0**。Julia 側 MC 基準 mean≈1.5・var≈0.25（決定論 F=1/2。ランダム F={1/4,3/4} の CV/Rao-Blackwell study は naive 3/8→CV 1/8・対独立比 2/3、antithetic q=1/2 対で zero-var は別モデル）。D RNG stream は Julia と同一 seed でも経路一致せず分布収束で突合。
 - 方針/次: RR 終了＋`1/q` 補償はパストレーサ中核の MC ホットループ。これで D 移植は自由飛行 collision・Woodcock/null-collision・RR 経路の3サンプラ。次は円盤/半球サンプラ、Julia vs LDC/DMD の速度ベンチ（同一 N・統計 tol・`std.datetime.stopwatch`）、SIMD/LTO/dub 化。Julia は exact 検証の source of truth + クラウド Julia/Python、D は実 MC/トレーサの性能ホットスポット移植先という役割分担は不変。
 
+### D言語ホットループ移植 第4弾: 薄レンズ被写界深度・アパーチャ円盤サンプラ（LDC）（1点）
+
+- **D port of thin-lens DOF / aperture disk sampling** `ports/d/thin_lens_dof.d`（Julia `experiments/thin_lens_dof_bridge.jl`）。カメラ/光学 MC: 円盤一様面積 `r=R√U1, θ=2πU2`（pdf `1/(πR²)`, 極座標 Jacobian r）で `E[x]=E[y]=0, E[r²]=R²/2, E[x²]=R²/4`, 正方形 [-R,R]² 棄却率 π/4。薄レンズ相似/CoC 近似 defocus 半径 `b=R|z-f|/z`（`z=f` と `R=0` で 0、f=10 で z=2 は 4R、z=20 は R/2、R と相対 defocus に単調）。D stdlib のみ（`Mt19937`/`uniform`/`sqrt`/`cos`/`sin`/`abs`, `struct LensSample`）。第1〜3弾と同じく LDC 1.43.0（MSVC 自動リンク）で `%TEMP%` 成果物をコンパイル・実行（DMD は `dmd2vars64.bat` + `dmd`）。
+- **検証（実 run, N=300_000, R=1, f=10, D seed Mt19937(20261231)）**: disk MC mean=**(-2.90e-05,-0.001547)**≈(0,0), `mean r²=0.499861`（exact 0.5; Julia MC -0.00043/-0.00179/0.50071, Julia seed 20261229）、defocus は `b(f)=0, b(pinhole)=0, b(z=2,R=1)=4, b(z=20)=0.5, b(z=2,R=2)=8` を exact Float で確認、順序 `b(near)>b(far)>0`・`b(R=2)>b(R=1)` も成立し **PASS / RUN_EXIT=0**。D RNG stream は Julia と別で経路単位一致でなく分布収束で突合。
+- 方針/次: 体積/free-flight（Exp/log）・Woodcock null-collision（while 分岐）・RR 経路（1/q 補償）に続き、カメラ/DOF の幾何・逆 CDF・trig/2D サンプリング・ホットループを D 化。これで D 移植は4 MC/サンプラ kernel。次は Julia vs LDC/DMD の速度ベンチ（同一 N・統計 tol・`std.datetime.stopwatch`）・SIMD/LTO/dub・半球/BSDF サンプラ。Julia は exact 検証の source of truth + クラウド Julia/Python、D は実 MC/トレーサ/カメラの性能ホットスポット移植先という役割分担は不変。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
