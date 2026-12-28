@@ -5631,6 +5631,12 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **FE↔CG/MC 対応**: 責任度 r は混合 IS 提案の事後成分割当/尤度比。ce_mixture_update/ce_multiexit_mixture（エリート交差エントロピー混合提案）、defensive_mixture_is/zero_variance_is（防御混合・最適提案）、hmm_switching_filter（時間的潜在状態フィルタ; iid 混合ではない）、gamma_poisson_rate/beta_binomial_credible（共役潜在率; 反復 EM でなく閉じた事後）、rr_optimal/conditional_rr の状態/層別 S（混合/ stratification）と接続。神経サロゲートが教師ありで継続値を補間するのに対し、EM は pilot/IS 標本から混合・潜在構造を尤度で学ぶ側。区別: CE 混合は交差エントロピー最適化で EM の尤度責任度/M-step ではない; HMM は時系列フィルタ/遷移で iid 混合 M-step とは別; 共役事後は閉じた1回更新で反復 EM でない。
 - 注意: 極小1更新・対称初期値の exact/toy。EM は局所最適・初期値依存で、実パイロット/caustic の重い裾・相関・非定常標本では混合推定も heavy-tail/ESS 不足（findings §3/§6, rr_efficiency_multiseed の q=0.25 ロト/ゼロヒット）。マルチ seed/大 N・クラウド/実トレーサ・Python 側は別。Julia 1.13.5 フルパス `--startup-file=no`, stdlib/Rational のみ。
 
+### 金融工学→3DCG 橋渡し (連続/体積編): Beer-Lambert 自由飛行・体積積分と Feynman-Kac（1点）
+
+- **Volume free-flight / Beer-Lambert / Feynman-Kac bridge** `julia --startup-file=no experiments/volume_freeflight_feynman_kac_bridge.jl`（11/11 pass、超越関数は Float64 の決定論的 `isapprox` 基準で MC 乱数なし）。一様消滅係数 σ_t の媒体で透過率 `T(x)=e^{-σ_t x}`、光源/内方散乱 Q=h の無限距離放射輝度 `L_inf=∫_0^∞ h e^{-σx} dx=h/σ=0.5`、有限レイ長 `L(D)=h(1-e^{-σD})/σ`（σ=2,h=1,D=1 で 0.432332）、光学的に薄い視線では `L≈hD`、D→∞ で 0.5 に収束。自由飛行距離 `X~Exp(σ)`、`P(X>x)=e^{-σx}`, `E[X]=1/σ`, 無記憶 `P(X>s+t|X>s)=P(X>t)` を検証。薄い層 Δ=0.005・τ=e^{-σΔ} の幾何和 `hΔ(1-τ^N)/(1-τ)` が Ray-march/層別体積レンダラとして連続体積積分に rtol 1% で収束（`τ^N=e^{-σD}`）。
+- **FE↔CG 対応**: `e^{-σx}` はハザード/連続割引による生存・割引因子（信用/死亡/連続金利）、体積積分 `∫h e^{-σx}dx=h/σ` は Feynman-Kac の割引期待ペイオフ resolvent・連続永久債/annuity、自由飛行という停止時刻は Wald/optional stopping。離散 albedo 幾何和 `hΣρ^t`（`light_path_rr_bridge`/`annuity_perpetuity`）の連続極限が体積の Beer-Lambert/Ray-march で、`exponential_race`/`memoryless_survival_hazard` の生存・競合指数とも接続。CG 側は体積レンダリング/放射輸送・自由飛行/collision サンプリングで、`path_tracer_mlmc`/`caustic_rare_event`/`camera_pair_roulette` と同じ光輸送積分。
+- 注意/次: 一様 σ・1次元・一様光源の解析 reference（Rational exact でなく exp を含む決定論的数値基準）。不均一媒体・複数散乱・caustic・高次元 QMC/MLMC/MIMC・実トレーサ実測はクラウド Linux/Julia ランナーとログ解析が要る。次は自由飛行/collision estimator の種固定 MC 収束・分散比、またはクラウド MIMC/トレーサ実験。Julia 1.13.5 フルパス `--startup-file=no` で @testset 11/11 パス確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
