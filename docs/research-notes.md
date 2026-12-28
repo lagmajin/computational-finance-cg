@@ -5681,6 +5681,13 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **検証（実 run, N=300_000, D seed Mt19937(20261227)）**: D MC mean real dist=**0.997184**（exact 1, Julia MC 1.0019）、mean nulls=**0.998343**（exact 1, Julia 1.0037）、`P(X>D)`=**0.367037**（exact e⁻¹=0.367879, Julia 0.36876）。thinning の exact 定数（p=0.5, rates 1/1, E[K]=2, E[null]=1, e⁻¹）と MC 緩い許容差の両方で **PASS / RUN_EXIT=0**。D RNG stream は Julia と別で経路単位一致は不要（分布収束）。
 - 方針/次: 第1弾 free-flight collision（単一 Exp+IS）に続き、体積/パストレーサの代表的 while ホットループ（null-collision 逐次距離）を D 化。均一 σ・膨らませた majorant の検証可能 toy で、位置依存 σ(x)・区分/適応 majorant・波長・密媒体 null 効率・実トレーサは本番/クラウド側。次の D 候補は RR 経路スコア・円盤/半球サンプラ、その後 Julia vs LDC/DMD の速度ベンチ・SIMD/LTO/dub 化。Julia は exact 検証の source of truth + クラウド Julia/Python、D は実 MC/トレーサの性能ホットスポット移植先という役割分担は不変。
 
+### D言語ホットループ移植 第3弾: ロシアンルーレット経路スコア（LDC）（1点）
+
+- **D port of the RR path-score MC hot loop** `ports/d/rr_path_score.d`（Julia `rr_path_variance_ess_bridge.jl`/`rr_antithetic_pair_bridge.jl`/`light_path_rr_bridge.jl`/`rr_control_variate_bridge.jl` の N=2 制御モデル）。単一散乱・頂点測定 h=1・albedo ρ=1/2・決定論未来 μ=hρ=1/2。RR 生存 q: 終了（確率 1-q）は score=h、生存（確率 q）は `1/q` スループット補償付きで `h+μ/q`。D stdlib のみ（`Mt19937`/`uniform`/`abs`; log/exp 不要の算術分岐 MC ループ）。第1/2弾と同じく LDC 1.43.0（MSVC 自動リンク）で `%TEMP%` 成果物をコンパイル・実行（DMD は `dmd2vars64.bat` + `dmd`）。
+- **exact モーメント**: `E[C]=h+μ=3/2`（q 非依存）、`Var=μ²(1-q)/q`。q=1/2 では終了 C=1・生存 C=2 が各確率 1/2、var=1/4; q=3/4 で var=1/12。
+- **検証（実 run, N=300_000, q=1/2, D seed Mt19937(20261230)）**: D MC mean=**1.49913**（exact 1.5）、var=**0.25**（exact 0.25）、q=3/4 解析 var=**0.0833333**、**PASS / RUN_EXIT=0**。Julia 側 MC 基準 mean≈1.5・var≈0.25（決定論 F=1/2。ランダム F={1/4,3/4} の CV/Rao-Blackwell study は naive 3/8→CV 1/8・対独立比 2/3、antithetic q=1/2 対で zero-var は別モデル）。D RNG stream は Julia と同一 seed でも経路一致せず分布収束で突合。
+- 方針/次: RR 終了＋`1/q` 補償はパストレーサ中核の MC ホットループ。これで D 移植は自由飛行 collision・Woodcock/null-collision・RR 経路の3サンプラ。次は円盤/半球サンプラ、Julia vs LDC/DMD の速度ベンチ（同一 N・統計 tol・`std.datetime.stopwatch`）、SIMD/LTO/dub 化。Julia は exact 検証の source of truth + クラウド Julia/Python、D は実 MC/トレーサの性能ホットスポット移植先という役割分担は不変。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
