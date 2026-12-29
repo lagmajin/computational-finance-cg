@@ -5712,6 +5712,12 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - Julia 1.13.5 は warmup 100k + `time_ns` 計時で min **7.2 ms**（7.2–8.0 ms, checksum 2161232.5, RUN_EXIT=0）。この RNG/log 律速の単純スカラー MC ループでは、LDC AOT release（13ms）が warmup 後 Julia JIT（7.2ms）にこの共有マシンでは及ばない、という**実測の負の結果**。速度主張・D 優位の捏造はしない。未検証の候補理由: D Mt19937 と Julia MersenneTwister の RNG 実装/コスト差、`-ffast-math`/LTO/SIMD/boundscheck off 未適用、LLVM/インライン化の差、共有マシンノイズ、Julia は JIT が RNG/log を強く最適化。大規模パス/ボリュームトレーサ・GPU/Diligent C++・AOT デプロイ・ベクトル化の本番ホットスポットとは別問題で、この小さな toy で AOT が不利でも実トレーサ性能を否定するものではない。
 - 再現コマンド: `& "<ldc2.exe>" -O3 -release "-of=$env:TEMP\ffbench_opt.exe" "-od=$env:TEMP" ports\d\bench_freeflight.d; & "$env:TEMP\ffbench_opt.exe"`（DMD は `dmd2vars64.bat` + `dmd -O -release`）。次の性能波: fast-math/LTO/SIMD・boundscheck・RNG/アロケーション/warmup 条件を揃えた厳密 AOT/JIT 比較、dub 化、実トレーサ/クラウド MIMC。Julia は exact 検証の source of truth + クラウド Julia/Python、D は性能ホットスポット移植先という役割分担は不変。
 
+### 拡散大域照明 radiosity / 形態係数行列 exact（フォトン KDE・経路 MC とは別の surface 輸送）（1点）
+
+- `experiments/radiosity_form_factor_bridge.jl`（**40/40 pass**, Rational exact, exit 0）。3 個の等面積拡散パッチが理想対称囲いをなし全相互可視・自己可視なし: 形態係数行列 F は対角 0・非対角 1/2・行和 1・対称（等面積の相反性 `A_i F_ij=A_j F_ji`）。共通 albedo ρ・放出 `E=(1,0,0)` で radiosity 方程式 `B=E+ρFB`。2↔3 対称から `B2=B3=b, B1=a` と置くと `a=1+ρb`, `b=(ρ/2)a+(ρ/2)b` → `a=(2-ρ)/((2+ρ)(1-ρ))`, `b=ρ/((2+ρ)(1-ρ))`。ρ=1/2 で `B=(6/5,2/5,2/5)`、ρ=1/3 で `(15/14,3/14,3/14)`。非発光パッチ 2,3 が相互反射で正の radiosity を持つ **color bleeding**（`E2=E3=0, B2=B3>0`）、閉じた損失あり囲いの定常エネルギー保存 `(1-ρ)ΣB=ΣE=1`、Jacobi/shooting 反復 `B_{m+1}=E+ρF B_m` の第2ステップ `B2=(1,1/4,1/4)` が Neumann/resolvent `Σ(ρF)^k E` の下からの単調部分和であることを exact 検証。収束は `0≤ρ<1`（F は行確率的・スペクトル半径 1、ρF の半径 ρ）。ρ=1 は閉囲いで吸収が無くエネルギーが蓄積し有限定常なし。
+- **FE↔CG/応用数学対応**: フォトンマッピング/KDE・RR 経路 MC・体積 free-flight・カメラ/BSDF サンプリングとは別の、面の拡散相互反射による古典 GI（radiosity）と形態係数行列輸送。実トレーサでは F_ij は幾何・可視性から MC ray-cast される。線形 input-output/Leontief 的な行列 resolvent、マルコフ遷移・PageRank 的定常、Neumann/Feynman-Kac/割引 resolvent（`volume_freeflight_feynman_kac_bridge`/`freeflight_collision_mc_bridge`/`woodcock_null_collision_bridge`/`light_path_rr_bridge`、年金/永久債の幾何 PV）、Gauss-Seidel/Jacobi shooting・べき乗反復に橋渡し。
+- 注意: 理想対称・等面積・全相互可視の与えられた F による exact toy。非対称/非等面積パッチ、幾何 form factor の MC 推定、スペクトル RGB、非 Lambert/光沢 BSDF、大規模線形 solve/progressive refinement、実シーン/クラウド実測は別。Julia 1.13.5 フルパス `--startup-file=no` で @testset 40/40 パス確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
