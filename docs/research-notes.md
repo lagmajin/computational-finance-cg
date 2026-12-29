@@ -5706,6 +5706,12 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **実測（LDC 1.43.0 Windows x64, MSVC 自動リンク, 成果物 TEMP）**: D LDC min **24 ms**（rep 24/25/24/26/24, sum≈432k/rep, checksum 2.1621e6, RUN_EXIT=0）。Julia 1.13.5 は warmup 後 min **7.2 ms**（rep 7.8/7.7/7.2/8.0/7.2, sum≈432k, checksum 2161232.5, RUN_EXIT=0）。この D ビルドは最適化/リリースフラグ（`-O3 -release -ffast-math`/boundscheck/LTO）未指定のツールチェイン既定（≈非最適化）で、Julia は JIT が warmup 後に最適化 LLVM を出す。したがって「D が遅い/本番で不利」という結論ではなく、**チューニング前の参考基準**。正式比較は LDC `-O3 -release`（+ fast-math/LTO/SIMD）と DMD `-O -release`、ウォームアップ・反復・RNG/アロケーション条件を揃えた計測が次で、速度主張は未検証のまま行わない（捏造しない）。
 - 位置づけ: D 移植の目的は実トレーサ/大量 MC のホットスポットを stdlib のみで AOT 移植し、Julia exact/seeded 基準と正しさを分布突合すること。free-flight collision・Woodcock null-collision・RR path・thin-lens disk・hemisphere/BSDF の5 kernel は各 PASS で正しさ/移植性を検証済み。本ベンチはその性能側の最初の実測データポイント。SIMD/LTO/dub・チューニング済み AOT 比較・実トレーサ/クラウド MIMC は別フェーズ。
 
+### D/Julia 性能ベンチ追試: LDC release 最適化 24→13ms、それでも Julia warm JIT 7.2ms（参考実測・負の結果も正直に）（1点）
+
+- `ports/d/bench_freeflight.d` を LDC 1.43.0（LLVM22, MSVC 自動リンク）で `-O3 -release` 付き再コンパイル（ソース変更なし、成果物は `%TEMP%`）。RUN_EXIT=0, N=1e6×5, Mt19937 seed 20261226: rep **16/13/13/15/13 ms**, min **13 ms**（非最適化ビルドの min 24 ms から約1.85倍の改善）。各 rep の sum/checksum（432203/432912/432402/432226/432358, total 2.1621e6）は非最適化ビルドと同一で、計算結果は変わらず計時のみ短縮。
+- Julia 1.13.5 は warmup 100k + `time_ns` 計時で min **7.2 ms**（7.2–8.0 ms, checksum 2161232.5, RUN_EXIT=0）。この RNG/log 律速の単純スカラー MC ループでは、LDC AOT release（13ms）が warmup 後 Julia JIT（7.2ms）にこの共有マシンでは及ばない、という**実測の負の結果**。速度主張・D 優位の捏造はしない。未検証の候補理由: D Mt19937 と Julia MersenneTwister の RNG 実装/コスト差、`-ffast-math`/LTO/SIMD/boundscheck off 未適用、LLVM/インライン化の差、共有マシンノイズ、Julia は JIT が RNG/log を強く最適化。大規模パス/ボリュームトレーサ・GPU/Diligent C++・AOT デプロイ・ベクトル化の本番ホットスポットとは別問題で、この小さな toy で AOT が不利でも実トレーサ性能を否定するものではない。
+- 再現コマンド: `& "<ldc2.exe>" -O3 -release "-of=$env:TEMP\ffbench_opt.exe" "-od=$env:TEMP" ports\d\bench_freeflight.d; & "$env:TEMP\ffbench_opt.exe"`（DMD は `dmd2vars64.bat` + `dmd -O -release`）。次の性能波: fast-math/LTO/SIMD・boundscheck・RNG/アロケーション/warmup 条件を揃えた厳密 AOT/JIT 比較、dub 化、実トレーサ/クラウド MIMC。Julia は exact 検証の source of truth + クラウド Julia/Python、D は性能ホットスポット移植先という役割分担は不変。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
