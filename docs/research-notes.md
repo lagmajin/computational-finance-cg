@@ -5694,6 +5694,12 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **検証（実 run, N=300_000, R=1, f=10, D seed Mt19937(20261231)）**: disk MC mean=**(-2.90e-05,-0.001547)**≈(0,0), `mean r²=0.499861`（exact 0.5; Julia MC -0.00043/-0.00179/0.50071, Julia seed 20261229）、defocus は `b(f)=0, b(pinhole)=0, b(z=2,R=1)=4, b(z=20)=0.5, b(z=2,R=2)=8` を exact Float で確認、順序 `b(near)>b(far)>0`・`b(R=2)>b(R=1)` も成立し **PASS / RUN_EXIT=0**。D RNG stream は Julia と別で経路単位一致でなく分布収束で突合。
 - 方針/次: 体積/free-flight（Exp/log）・Woodcock null-collision（while 分岐）・RR 経路（1/q 補償）に続き、カメラ/DOF の幾何・逆 CDF・trig/2D サンプリング・ホットループを D 化。これで D 移植は4 MC/サンプラ kernel。次は Julia vs LDC/DMD の速度ベンチ（同一 N・統計 tol・`std.datetime.stopwatch`）・SIMD/LTO/dub・半球/BSDF サンプラ。Julia は exact 検証の source of truth + クラウド Julia/Python、D は実 MC/トレーサ/カメラの性能ホットスポット移植先という役割分担は不変。
 
+### D言語ホットループ移植 第5弾: cosine 半球/BSDF direct-light IS（LDC）（1点）
+
+- **D port of cosine-weighted hemisphere / BSDF importance sampling** `ports/d/hemisphere_bsdf_sampling.d`（Julia `experiments/cosine_hemisphere_is_bridge.jl`）。拡散直接照明 `I=∫_H L cosθ dω=π`（一様 L=1）。`(φ,μ=cosθ)`, `dω=dφ dμ`, μ∈[0,1]。一様半球面積 pdf `1/(2π)` の推定量 `2πμ`（μ~U[0,1]）は `E=π`, `Var=π²/3`（`E[μ]=1/2, E[μ²]=1/3`）。cosine-weighted/Lambert BSDF pdf `p_c=μ/π` では尤度比 `f/p_c=μ/(μ/π)=π` の定数・ゼロ分散（密度を積分関数に比例させる完全 IS、逆 CDF `μ_cos=√U`, 密度 2μ）。D stdlib のみ（`Mt19937`/`uniform`/`sqrt`/`abs`/`PI_D`）。第1〜4弾と同じく LDC 1.43.0（MSVC 自動リンク）で `%TEMP%` 成果物をコンパイル・実行（DMD は `dmd2vars64.bat` + `dmd`）。
+- **検証（実 run, N=300_000, L=1, D seed Mt19937(20261232)）**: 一様半球 MC mean=**3.13551**（exact π=3.14159, Julia MC 3.13792）、var=**3.28042**（exact π²/3=3.28987, Julia 3.2895）、cosine 完全 IS スコア=**π 定数**（μ_cos=√U, p_c=μ/π）、**PASS / RUN_EXIT=0**。D RNG stream は Julia MersenneTwister と同一 seed でも経路一致せず分布収束（固定 seed・緩い MC 許容差・解析定数）で突合。
+- 方針/次: 直接照明・Lambert/BSDF・next-event estimation の角度/面積サンプリング・ホットループを D 化。これで D 移植は free-flight collision・Woodcock null-collision・RR path・thin-lens disk・hemisphere/BSDF の5 MC/サンプラ kernel。MIS/light×BSDF・Julia vs LDC/DMD 速度ベンチ（`std.datetime.stopwatch`）・SIMD/LTO/dub・実トレーサ/クラウド MIMC は別フェーズ。Julia は exact 検証の source of truth + クラウド Julia/Python、D は実 MC/トレーサの性能ホットスポット移植先という役割分担は不変。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
