@@ -5700,6 +5700,12 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **検証（実 run, N=300_000, L=1, D seed Mt19937(20261232)）**: 一様半球 MC mean=**3.13551**（exact π=3.14159, Julia MC 3.13792）、var=**3.28042**（exact π²/3=3.28987, Julia 3.2895）、cosine 完全 IS スコア=**π 定数**（μ_cos=√U, p_c=μ/π）、**PASS / RUN_EXIT=0**。D RNG stream は Julia MersenneTwister と同一 seed でも経路一致せず分布収束（固定 seed・緩い MC 許容差・解析定数）で突合。
 - 方針/次: 直接照明・Lambert/BSDF・next-event estimation の角度/面積サンプリング・ホットループを D 化。これで D 移植は free-flight collision・Woodcock null-collision・RR path・thin-lens disk・hemisphere/BSDF の5 MC/サンプラ kernel。MIS/light×BSDF・Julia vs LDC/DMD 速度ベンチ（`std.datetime.stopwatch`）・SIMD/LTO/dub・実トレーサ/クラウド MIMC は別フェーズ。Julia は exact 検証の source of truth + クラウド Julia/Python、D は実 MC/トレーサの性能ホットスポット移植先という役割分担は不変。
 
+### D/Julia 性能ベンチ第1弾: free-flight collision MC ホットループ（参考実測・チューニング前）（1点）
+
+- `ports/d/bench_freeflight.d`（LDC `std.datetime.stopwatch`, N=1e6, 5 reps, Mt19937 seed 20261226）と `ports/bench_freeflight.jl`（同一 kernel, warmup 100k + `time_ns`, MersenneTwister）を新規。同一 N・同一アルゴリズムだが D/Julia の RNG stream は別で、計時は compute-only・この共有マシン上の参考値、厳密な AOT-vs-JIT ベンチではない。
+- **実測（LDC 1.43.0 Windows x64, MSVC 自動リンク, 成果物 TEMP）**: D LDC min **24 ms**（rep 24/25/24/26/24, sum≈432k/rep, checksum 2.1621e6, RUN_EXIT=0）。Julia 1.13.5 は warmup 後 min **7.2 ms**（rep 7.8/7.7/7.2/8.0/7.2, sum≈432k, checksum 2161232.5, RUN_EXIT=0）。この D ビルドは最適化/リリースフラグ（`-O3 -release -ffast-math`/boundscheck/LTO）未指定のツールチェイン既定（≈非最適化）で、Julia は JIT が warmup 後に最適化 LLVM を出す。したがって「D が遅い/本番で不利」という結論ではなく、**チューニング前の参考基準**。正式比較は LDC `-O3 -release`（+ fast-math/LTO/SIMD）と DMD `-O -release`、ウォームアップ・反復・RNG/アロケーション条件を揃えた計測が次で、速度主張は未検証のまま行わない（捏造しない）。
+- 位置づけ: D 移植の目的は実トレーサ/大量 MC のホットスポットを stdlib のみで AOT 移植し、Julia exact/seeded 基準と正しさを分布突合すること。free-flight collision・Woodcock null-collision・RR path・thin-lens disk・hemisphere/BSDF の5 kernel は各 PASS で正しさ/移植性を検証済み。本ベンチはその性能側の最初の実測データポイント。SIMD/LTO/dub・チューニング済み AOT 比較・実トレーサ/クラウド MIMC は別フェーズ。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
