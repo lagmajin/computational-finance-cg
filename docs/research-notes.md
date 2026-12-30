@@ -5754,6 +5754,13 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **FE↔CG/MC 対応**: 環境マップ・遠方/球面光源・等方体積 phase・isotropic 散乱の基礎方向サンプラ。逆 CDF/RN・立体角測度 pdf と IS。`cosine_hemisphere_is_bridge`（Lambert/BSDF, μ=√U の cosine 重み）・`henyey_greenstein_phase_bridge`（異方性体積 phase; g=0 等方 μ=1-2u だが全方向は φ=2πV を別に付ける）・`thin_lens_dof_bridge`（カメラ円盤）・`area_light_triangle_sampling_bridge`（面積）とは別の**全立体角・一様方向**サンプリング。QMC/stratified/antithetic（並行 wave の `qmc_*`/`pixel_*`/`rr_antithetic_pair_bridge`）で方向サンプルを相関化すると分散が下がる。
 - 注意: 一様等方の toy。環境マップ importance sampling・球面光源の solid angle・GGX/マイクロファセット・MIS/BDPT・実トレーサ/クラウド実測は別。Julia 1.13.5 フルパス `--startup-file=no` で @testset 12/12 パス確認済み。
 
+### D言語ホットループ移植 第7弾: 受理・棄却サンプリング（LDC）（1点）
+
+- `ports/d/acceptance_rejection.d`（Julia `experiments/acceptance_rejection_sampling_bridge.jl` の D stdlib 移植）。離散目標 `p=(1/2,1/4,1/4)`・一様提案 `q=1/3`・包絡 `M=max p/q=3/2`。比率 `p/q=(3/2,3/4,3/4)`、受理閾値 `a=(p/q)/M=(1,1/2,1/2)`、包絡 `Mq=1/2≥p`（x=1 でタイト等号）。受理同時質量 `qa=p/M=(1/3,1/6,1/6)`、全体受理率 `Σqa=1/M=2/3`、受理条件付き分布 `(qa)/(1/M)=p`、初回受理までの試行は Geometric(1/M) で平均 `M=3/2`・棄却 `M-1=1/2`。Julia は Rational exact・RNG なし、D は決定 double 算術（`std.math.abs` のみ、Mt19937/log 不要）。第1〜6弾と同じく LDC 1.43.0（MSVC 自動リンク）で `%TEMP%` に成果物を出してコンパイル・実行（DMD は `dmd2vars64.bat` + `dmd`）。
+- **検証（実 run, D seed なし決定論）**: ratios=(1.5,0.75,0.75), thresholds=(1,0.5,0.5), joint=(0.3333,0.1667,0.1667), accept rate=0.666667=1/M, mean attempts=1.5, mean rejections=0.5 を表示し、包絡・受理率・同時質量 `p/M`・条件付き受理分布=p・幾何モーメントの全許容差で **PASS / RUN_EXIT=0**。
+- **境界**: Woodcock/null-collision（`ports/d/woodcock_null_collision.d`, `woodcock_null_collision_bridge.jl`）は不均一 体積の**連続・特殊**棄却（メジャラント σ̄・受理 σ(x)/σ̄・null は同じ媒体から続行）で、一般の受理・棄却は棄却した提案を捨てて再試行し受理標本が正確に p。IS（`zero_variance_is`/`defensive_mixture_is`/`esscher_tilt_is`/`rn_derivative_is`）は棄却せず全提案を尤度比 `p/(Mq)` で重み付ける代替戦略。棄却までの幾何的停止は Wald/optional stopping・`inverse_binomial_stopping`、競合提案は `exponential_race`/`poisson_thinning_superposition` と接続。
+- 次: 他サンプラ D 化・Julia vs LDC/DMD の計時/SIMD/LTO/dub・実トレーサ/クラウド MIMC は別フェーズ。Julia は exact 検証の source of truth + クラウド Julia/Python、D は実 MC/トレーサの性能ホットスポット移植先という役割分担は不変。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
