@@ -5718,6 +5718,12 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **FE↔CG/応用数学対応**: フォトンマッピング/KDE・RR 経路 MC・体積 free-flight・カメラ/BSDF サンプリングとは別の、面の拡散相互反射による古典 GI（radiosity）と形態係数行列輸送。実トレーサでは F_ij は幾何・可視性から MC ray-cast される。線形 input-output/Leontief 的な行列 resolvent、マルコフ遷移・PageRank 的定常、Neumann/Feynman-Kac/割引 resolvent（`volume_freeflight_feynman_kac_bridge`/`freeflight_collision_mc_bridge`/`woodcock_null_collision_bridge`/`light_path_rr_bridge`、年金/永久債の幾何 PV）、Gauss-Seidel/Jacobi shooting・べき乗反復に橋渡し。
 - 注意: 理想対称・等面積・全相互可視の与えられた F による exact toy。非対称/非等面積パッチ、幾何 form factor の MC 推定、スペクトル RGB、非 Lambert/光沢 BSDF、大規模線形 solve/progressive refinement、実シーン/クラウド実測は別。Julia 1.13.5 フルパス `--startup-file=no` で @testset 40/40 パス確認済み。
 
+### 受理・棄却サンプリング exact（envelope M・受理分布=目標 p・幾何試行）（1点）
+
+- `experiments/acceptance_rejection_sampling_bridge.jl`（**18/18 pass**, Rational exact, exit 0）。3 離散 outcome・目標 `p=(1/2,1/4,1/4)`・一様提案 `q=(1/3,1/3,1/3)`・包絡 `M=max p/q=3/2`。受理閾値 `a=(p/q)/M=(1,1/2,1/2)`、包絡条件 `Mq=1/2≥p`（x=1 でタイト等号）。全体受理率 `Σ q a = 1/M = 2/3`、受理同時質量 `q a = p/M = (1/3,1/6,1/6)`、受理条件付き分布 `(q a)/(1/M)=p`、初回受理までの試行回数は Geometric(1/M) で平均 `M=3/2`・受理前棄却 `M-1=1/2` を exact 検証。
+- **FE↔CG/MC 対応と境界**: 逆 CDF が無い BRDF/光源/位相関数・自由飛行提案に使う基礎 MC。Woodcock/null-collision（`woodcock_null_collision_bridge`/`freeflight_collision_mc_bridge`）は不均一 体積の**連続・特殊**棄却（メジャラント σ̄・受理 σ(x)/σ̄・null は同じ媒体から続行）で、一般の受理・棄却は棄却した提案を捨てて再試行し受理標本が正確に p。IS（`zero_variance_is`/`defensive_mixture_is`/`esscher_tilt_is`/`rn_derivative_is`）は棄却せず全提案を尤度比 `p/(Mq)` で重み付ける代替戦略で、同じ包絡/提案から出る。棄却までの幾何的停止は Wald/optional stopping・`inverse_binomial_stopping`、競合提案は `exponential_race`/`poisson_thinning_superposition` と接続。
+- 注意: 小さな離散 exact toy。実レンダラは連続・高次元で、緩い M は受理率低下、密媒体の null-collision 効率、混合/適応提案、実トレーサ/クラウド実測は別。Julia 1.13.5 フルパス `--startup-file=no` で @testset 18/18 パス確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
