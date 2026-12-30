@@ -5742,6 +5742,12 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **FE↔CG/MC 対応**: 自由飛行/Beer-Lambert/Woodcock の空間・距離・消滅に対する**角度散乱**サンプラ。逆 CDF/RN・phase pdf の正規化と IS 尤度比（`freeflight_collision_mc_bridge` の `T/p=1/σ`、`cosine_hemisphere_is_bridge` の `f/p=π` 完全相殺と同じ密度/重みの骨格）、異方性パラメータ g=平均 cosine。`exponential_race`/`memoryless_survival_hazard` の競合・無記憶と体積パストレーシング、QMC/stratified/antithetic（並行 wave）で u を相関化すると分散が下がる。
 - 注意: 単一 HG ローブ・スカラー Float 検証。複数ローブ/スペクトル・Smith/GGX 表面 BSDF・実クラウド/煙トレーサ・MIS/MLT は別。Julia 1.13.5 フルパス `--startup-file=no` で @testset 6/6 パス確認済み。
 
+### D言語ホットループ移植 第6弾: Box-Muller ガウス変換（LDC）（1点）
+
+- `ports/d/box_muller_gaussian.d`（Julia `experiments/box_muller_gaussian_bridge.jl` の D stdlib 移植）。`R2=-2 ln U1, θ=2π U2, Z0=√R2 cosθ, Z1=√R2 sinθ`、`E=0, Var=1, Cov=0`。D stdlib のみ（`Mt19937`/`uniform`, `sqrt`/`log`/`cos`/`sin`/`abs`; 外部依存なし）。第1〜5弾と同じく LDC 1.43.0（MSVC 自動リンク）で `%TEMP%` に成果物を出してコンパイル・実行（DMD は `dmd2vars64.bat` + `dmd`）。
+- **検証（実 run, N=300_000, D seed Mt19937(20261233)）**: 決定変換 `u=(0.5,0.25)` で `z0=7.21e-17≈0`, `z1=1.17741=√(2 ln2)`; MC mean=**(0.00187,0.00103)**≈0, var=**(1.00324,0.99645)**≈1, cov=**0.00418**≈0、許容差で **PASS / RUN_EXIT=0**。Julia 側 seed 20261233 の MC 基準 mean=(-0.0004,0.0000), var=(0.9965,1.0049), cov=-0.00036 とは RNG stream が別で経路単位一致は不要、分布収束（固定 seed・緩い MC 許容差・解析定数）で突合。
+- 位置づけ: 自由飛行 collision・Woodcock null-collision・RR path・thin-lens disk・hemisphere/BSDF に続く基礎 MC 変換サンプラの D AOT ホットループ化。逆 CDF/RN・ガウス提案（MLT/経路 mutation・IS/混合・MLMC 増分・GBM/ブラウン経路）に対応。次の性能波は Julia vs LDC/DMD の計時・`-O3 -release`/fast-math/LTO/SIMD/dub・他サンプラ D 化、または実トレーサ/クラウド MIMC。Julia は exact 検証の source of truth + クラウド Julia/Python、D は実 MC/トレーサの性能ホットスポット移植先という役割分担は不変。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
