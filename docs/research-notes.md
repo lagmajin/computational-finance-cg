@@ -5730,6 +5730,12 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **FE↔CG/MC 対応**: 逆 CDF/RN の決定的変換サンプラ（受理・棄却や Woodcock/null-collision と違い棄却なし）。`-2 ln U1` は Exp(rate 1/2) の逆変換で `freeflight_collision_mc_bridge`/`volume_freeflight_feynman_kac_bridge` の `-ln U/σ` と同じ逆 CDF 原始関数、一様角 `2πU2` と合わせて独立 2D ガウスを作る。レンダリング/MC では MLT/経路空間 mutation・IS/混合提案・MLMC のガウス増分・ブラウン/GBM 経路、`gaussian_copula_spearman`（正規周辺/相関）・`rr_neural_surrogate_study`（ELM 隠れ W,b を randn）・Merton/credit/ruin/option のガウス経路シミュレーションが正規乱数を消費する。
 - 注意: スカラー Float MC + 解析モーメントの toy。高次元 QMC/Sobol/CRN ガウス・相関の Cholesky・実経路/MLT の提案分布調整・実トレーサ/クラウド実測は別。Julia 1.13.5 フルパス `--startup-file=no` で @testset 6/6 パス確認済み。
 
+### 面光源/メッシュ emitter 一様面積サンプリング exact/MC（barycentric 逆変換）（1点）
+
+- `experiments/area_light_triangle_sampling_bridge.jl`（**11/11 pass**, Float64 解析 + 種固定 MC, exit 0）。三角形 A=(0,0), B=(1,0), C=(0,1)、面積 `|(B-A)x(C-A)|/2=1/2`、一様面積 pdf `1/A=2`。PBRT の面積保存 barycentric 写像 `su=√U1, w_A=1-su, w_B=U2 su, w_C=(1-U2)su`（和=1）。決定検算 `U1=1/4 (√=1/2), U2=1/2` で `(wA,wB,wC)=(1/2,1/4,1/4)`, `P=(1/4,1/4)`。固定 seed `MersenneTwister(20261234)`・30万: point=**(0.3331,0.3329)**≈centroid (1/3,1/3)、`E[w]=(0.3340,0.3331,0.3329)`≈1/3。
+- **FE↔CG/MC 対応**: レイトレーサ直接照明の面光源/メッシュ emitter 上の点を一様にサンプルする基礎。逆 CDF/RN 変換・面積測度 pdf と IS 尤度比 `f/pdf`。`glass_nee_cost`/`nee_convergence` は NEE のコスト/収束側で、本コアはその幾何サンプラ側。`cosine_hemisphere_is_bridge`（BSDF/方向）・`freeflight_collision_mc_bridge`（体積距離）・`thin_lens_dof_bridge`（カメラ円盤）と同じ逆変換・確率密度の骨格で、QMC/stratified/antithetic（並行 wave の `qmc_*`/`pixel_*`/`rr_antithetic_pair_bridge`）が面・光源サンプルを相関化すると分散が下がる。
+- 注意: 単一三角形・拡散一様面の toy。実メッシュ光源は面積比例の多角形/三角形選択・solid angle・可視性・NEE×BSDF の MIS・テクスチャ/一般 BRDF が要り、実トレーサ/クラウド実測は別。Julia 1.13.5 フルパス `--startup-file=no` で @testset 11/11 パス確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
