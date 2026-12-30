@@ -5736,6 +5736,12 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **FE↔CG/MC 対応**: レイトレーサ直接照明の面光源/メッシュ emitter 上の点を一様にサンプルする基礎。逆 CDF/RN 変換・面積測度 pdf と IS 尤度比 `f/pdf`。`glass_nee_cost`/`nee_convergence` は NEE のコスト/収束側で、本コアはその幾何サンプラ側。`cosine_hemisphere_is_bridge`（BSDF/方向）・`freeflight_collision_mc_bridge`（体積距離）・`thin_lens_dof_bridge`（カメラ円盤）と同じ逆変換・確率密度の骨格で、QMC/stratified/antithetic（並行 wave の `qmc_*`/`pixel_*`/`rr_antithetic_pair_bridge`）が面・光源サンプルを相関化すると分散が下がる。
 - 注意: 単一三角形・拡散一様面の toy。実メッシュ光源は面積比例の多角形/三角形選択・solid angle・可視性・NEE×BSDF の MIS・テクスチャ/一般 BRDF が要り、実トレーサ/クラウド実測は別。Julia 1.13.5 フルパス `--startup-file=no` で @testset 11/11 パス確認済み。
 
+### 体積角度散乱 Henyey-Greenstein phase 逆 CDF exact/MC（自由飛行の対）（1点）
+
+- `experiments/henyey_greenstein_phase_bridge.jl`（**6/6 pass**, Float64 解析 + 種固定 MC, exit 0）。HG 位相関数 `p(μ)=(1-g²)/(2(1+g²-2g μ)^{3/2})`, μ=cosθ∈[-1,1], 平均 cosθ=g。逆 CDF（PBRT sampleHG）: `g≈0` は等方 `μ=1-2u`、それ以外は `s=(1-g²)/(1-g+2g u)`, `μ=(1+g²-s²)/(2g)`。決定検算 g=0.5, u=0.5 で `1-g+2gu=1.0, s=0.75, s²=0.5625, μ=(1.25-0.5625)/1.0=0.6875`、u=0→-1・u=1→+1、g=0 は `μ=1-2u`（u=.25→.5, .75→-.5）。固定 seed `MersenneTwister(20261235)`・30万: mean cos=**0.5004**（exact g=0.5）。
+- **FE↔CG/MC 対応**: 自由飛行/Beer-Lambert/Woodcock の空間・距離・消滅に対する**角度散乱**サンプラ。逆 CDF/RN・phase pdf の正規化と IS 尤度比（`freeflight_collision_mc_bridge` の `T/p=1/σ`、`cosine_hemisphere_is_bridge` の `f/p=π` 完全相殺と同じ密度/重みの骨格）、異方性パラメータ g=平均 cosine。`exponential_race`/`memoryless_survival_hazard` の競合・無記憶と体積パストレーシング、QMC/stratified/antithetic（並行 wave）で u を相関化すると分散が下がる。
+- 注意: 単一 HG ローブ・スカラー Float 検証。複数ローブ/スペクトル・Smith/GGX 表面 BSDF・実クラウド/煙トレーサ・MIS/MLT は別。Julia 1.13.5 フルパス `--startup-file=no` で @testset 6/6 パス確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
