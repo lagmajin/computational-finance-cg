@@ -5748,6 +5748,12 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **検証（実 run, N=300_000, D seed Mt19937(20261233)）**: 決定変換 `u=(0.5,0.25)` で `z0=7.21e-17≈0`, `z1=1.17741=√(2 ln2)`; MC mean=**(0.00187,0.00103)**≈0, var=**(1.00324,0.99645)**≈1, cov=**0.00418**≈0、許容差で **PASS / RUN_EXIT=0**。Julia 側 seed 20261233 の MC 基準 mean=(-0.0004,0.0000), var=(0.9965,1.0049), cov=-0.00036 とは RNG stream が別で経路単位一致は不要、分布収束（固定 seed・緩い MC 許容差・解析定数）で突合。
 - 位置づけ: 自由飛行 collision・Woodcock null-collision・RR path・thin-lens disk・hemisphere/BSDF に続く基礎 MC 変換サンプラの D AOT ホットループ化。逆 CDF/RN・ガウス提案（MLT/経路 mutation・IS/混合・MLMC 増分・GBM/ブラウン経路）に対応。次の性能波は Julia vs LDC/DMD の計時・`-O3 -release`/fast-math/LTO/SIMD/dub・他サンプラ D 化、または実トレーサ/クラウド MIMC。Julia は exact 検証の source of truth + クラウド Julia/Python、D は実 MC/トレーサの性能ホットスポット移植先という役割分担は不変。
 
+### 一様球面 S² 方向サンプリング exact/MC（環境/等方/球面光源）（1点）
+
+- `experiments/uniform_sphere_direction_bridge.jl`（**12/12 pass**, Float64 解析 + 種固定 MC, exit 0）。一様立体角 pdf `1/(4π)`。逆 CDF `z=cosθ=1-2u1`（[-1,1] 一様）, `φ=2πu2`, `sinθ=√(1-z²)`, `(x,y,z)=(sinθ cosφ, sinθ sinφ, cosθ)`。決定検算: `u1=0/1/0.5` で z=+1/-1/0、赤道 `u1=u2=0.5`（θ=π/2, φ=π）で `(-1,~0,0)`・`x²+y²+z²=1`、`4π·(1/4π)=1`。固定 seed `MersenneTwister(20261236)`・30万: mean=**(0.0016,-0.0013,0.0005)**≈0、`E[z²]=0.3335`（exact 1/3）、`E[r²]=1.0000`。
+- **FE↔CG/MC 対応**: 環境マップ・遠方/球面光源・等方体積 phase・isotropic 散乱の基礎方向サンプラ。逆 CDF/RN・立体角測度 pdf と IS。`cosine_hemisphere_is_bridge`（Lambert/BSDF, μ=√U の cosine 重み）・`henyey_greenstein_phase_bridge`（異方性体積 phase; g=0 等方 μ=1-2u だが全方向は φ=2πV を別に付ける）・`thin_lens_dof_bridge`（カメラ円盤）・`area_light_triangle_sampling_bridge`（面積）とは別の**全立体角・一様方向**サンプリング。QMC/stratified/antithetic（並行 wave の `qmc_*`/`pixel_*`/`rr_antithetic_pair_bridge`）で方向サンプルを相関化すると分散が下がる。
+- 注意: 一様等方の toy。環境マップ importance sampling・球面光源の solid angle・GGX/マイクロファセット・MIS/BDPT・実トレーサ/クラウド実測は別。Julia 1.13.5 フルパス `--startup-file=no` で @testset 12/12 パス確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
