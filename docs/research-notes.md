@@ -5724,6 +5724,12 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **FE↔CG/MC 対応と境界**: 逆 CDF が無い BRDF/光源/位相関数・自由飛行提案に使う基礎 MC。Woodcock/null-collision（`woodcock_null_collision_bridge`/`freeflight_collision_mc_bridge`）は不均一 体積の**連続・特殊**棄却（メジャラント σ̄・受理 σ(x)/σ̄・null は同じ媒体から続行）で、一般の受理・棄却は棄却した提案を捨てて再試行し受理標本が正確に p。IS（`zero_variance_is`/`defensive_mixture_is`/`esscher_tilt_is`/`rn_derivative_is`）は棄却せず全提案を尤度比 `p/(Mq)` で重み付ける代替戦略で、同じ包絡/提案から出る。棄却までの幾何的停止は Wald/optional stopping・`inverse_binomial_stopping`、競合提案は `exponential_race`/`poisson_thinning_superposition` と接続。
 - 注意: 小さな離散 exact toy。実レンダラは連続・高次元で、緩い M は受理率低下、密媒体の null-collision 効率、混合/適応提案、実トレーサ/クラウド実測は別。Julia 1.13.5 フルパス `--startup-file=no` で @testset 18/18 パス確認済み。
 
+### Box-Muller 正規サンプリング exact/MC（逆変換・ガウス提案の基礎）（1点）
+
+- `experiments/box_muller_gaussian_bridge.jl`（**6/6 pass**, Float64 解析 identity + 種固定 MC, exit 0）。独立 `U1,U2~U(0,1)` から `R2=-2 ln U1, θ=2π U2, Z0=√R2 cosθ, Z1=√R2 sinθ` で独立標準正規2個。回転対称から `E[Z]=0, Var=E[Z²]=1, Cov(Z0,Z1)=0, Z0⊥Z1`。決定検算 `U1=1/2,U2=1/4`（θ=π/2, R2=2 ln2）で `Z0≈0, Z1=√(2 ln2), Z0²+Z1²=-2 ln U1`。固定 seed `MersenneTwister(20261233)`・30万対: mean=(-0.0004,0.0000), var=(0.9965,1.0049), cov=-0.00036（緩いが大 N で安全な閾値）。
+- **FE↔CG/MC 対応**: 逆 CDF/RN の決定的変換サンプラ（受理・棄却や Woodcock/null-collision と違い棄却なし）。`-2 ln U1` は Exp(rate 1/2) の逆変換で `freeflight_collision_mc_bridge`/`volume_freeflight_feynman_kac_bridge` の `-ln U/σ` と同じ逆 CDF 原始関数、一様角 `2πU2` と合わせて独立 2D ガウスを作る。レンダリング/MC では MLT/経路空間 mutation・IS/混合提案・MLMC のガウス増分・ブラウン/GBM 経路、`gaussian_copula_spearman`（正規周辺/相関）・`rr_neural_surrogate_study`（ELM 隠れ W,b を randn）・Merton/credit/ruin/option のガウス経路シミュレーションが正規乱数を消費する。
+- 注意: スカラー Float MC + 解析モーメントの toy。高次元 QMC/Sobol/CRN ガウス・相関の Cholesky・実経路/MLT の提案分布調整・実トレーサ/クラウド実測は別。Julia 1.13.5 フルパス `--startup-file=no` で @testset 6/6 パス確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
