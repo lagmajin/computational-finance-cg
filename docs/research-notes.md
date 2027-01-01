@@ -5781,6 +5781,13 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **FE↔CG 対応**: AO/スカイ可視率・ソフトシャドウ・shadow ray・NEE・form factor（`radiosity_form_factor_bridge`）の基礎。`zero_variance_is`/`defensive_mixture_is`/`mis_balance_heuristic`/`cosine_hemisphere_is` と接続。FE の確率積分・条件付き分布・分散最小化と同型。
 - 限界: 方位角対称な単一キャップという解析玩具。実ジオメトリの可視性は複雑で、AO は近似/ベイク、本番は NEE+MIS・path tracing・progressive photon 等が必要。MC は N=300k・1 seed の分布確認で、厳密な性能比較ではない。Julia 1.13.5 フルパス `--startup-file=no` で 20/20 確認。
 
+### 光沢ローブ（cosine-power / Phong 風）の正規化・逆 CDF・集中 exact（1点）
+
+- `experiments/phong_lobe_sampling_bridge.jl`（**32/32 pass**, Rational exact + 固定 seed MC, exit 0）。法線まわりの軸対称ローブ `p_n(θ)=(n+1)/(2π) cos^n θ`。正規化は `∫_H cos^n θ dω = 2π/(n+1)`、`u=cosθ` の周辺密度 `(n+1)u^n`・CDF `u^{n+1}`・逆 CDF サンプル `u=U^{1/(n+1)}`（φ=2πU2）。モーメント `E[u^k]=(n+1)/(n+k+1)`、`Var(u)=(n+1)/((n+3)(n+2)^2)`。
+- 検算: n=1 は cosine 重み付き拡散と一致し `E[u]=2/3, E[u²]=1/2, Var=1/18`（写像 `cosθ=√U` も同じ、`cosine_hemisphere_is_bridge`）。n=4 で `E[u]=5/6, E[u²]=5/7, Var=5/252`。n=8 で `E=0.9, Var=9/1100≈0.00818`（MC 0.90005/0.008172）。n 増で Var は約 1/n² で減少し θ=0（鏡面）へ集中。逆 CDF の往復 `u^(n+1)=U` と端点も確認。
+- **FE↔CG 対応**: 光沢/鏡面 BRDF ローブの重要度サンプリングと PDF 正規化・逆 CDF・鏡面極限の集中を exact 化。`cosine_hemisphere_is`（拡散 n=1）・`henyey_greenstein_phase`（体積位相ローブ）・`mis_balance_heuristic`（NEE との結合）・AO コア（最適密度は可視性で変調）と接続。FE の指数型/べき分布サンプリング・確率積分と同型。
+- 限界: ローブを方向サンプリング分布として法線軸まわりで正規化した玩具。完全な Phong/Blinn-Phong・マイクロファセット GGX のエネルギー保存は cosθ_i 因子・視点依存の反射軸・半球クリップ・シャドウ/マスキングを含み別の大規模コア。MC は N=300k・各 n 1 seed。Julia 1.13.5 フルパス `--startup-file=no` で 32/32 確認。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
