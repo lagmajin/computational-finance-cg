@@ -5811,6 +5811,13 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **FE↔CG/統計対応**: 非パラメトリック KDE の帯域幅選択（バイアス-分散トレードオフ・最適レート）が、photon mapping の半径・progressive 縮小パラメータ α の最適化と同じ数学であることを exact に示した。`photon_kernel_bias_variance`・`weight_clipping_bias_variance`・カーネル密度推定・FE の平滑化/正則化と接続。
 - 限界: 漸近 MSE の定数 a,b を一般化した玩具で、境界・異方性カーネル・光子の相関・実 PPM のバッチ処理（一般形 `(N+αM)/(N+M)`）は扱わない。α=2/3 は理想化された1光子/段階モデルでの最適値で、実装のスケジュールはこの限りでない。Julia 1.13.5 フルパス `--startup-file=no` で 29/29 確認。
 
+### Halton/radical-inverse の exact 桁反転と基数冪置換・グリッド積分（1点）
+
+- `experiments/halton_radical_inverse_bridge.jl`（**22/22 pass**, Rational exact, RNG/MC なし, exit 0）。`φ_b(n)=Σ d_i b^{-(i+1)}` を Rational で実装し、基数2（van der Corput）の先頭 `[1/2,1/4,3/4,1/8,5/8,3/8,7/8,1/16]`、基数3 `[1/3,2/3,1/9,4/9,7/9,2/9,5/9,8/9]`、2D Halton(2,3) の先頭点を検算。
+- **核心的な exact 構造**: `N=b^m` のとき `n=0..N-1` の φ_b(n) は m 桁の桁反転が全 b^m 個の数の置換なので、集合として `{k/N: k=0..N-1}` と一致する（基数2: N=2,4,8,16、基数3: N=3,9 で sort 比較）。したがって N=2^m の平均は左リーマン・グリッド平均と一致し、f(x)=x² の平均は `(N-1)(2N-1)/(6N²)`（N=2:1/8, 4:7/32, 8:35/128, 16:155/512）。これは真値 1/3 へ O(1/N) で単調接近する（左端点のため過小）。
+- **FE↔CG 対応**: ピクセル/光源/カメラ次元の QMC サンプラとしての Halton 列の層化・低差異性を、浮動小数点や統計でなく整数桁の置換として exact に示した。`qmc_discrepancy_koksma`/`sobol_bridge`/`sobol_haar.py`/`mlqmc_bridge_core` と同じ QMC ファミリで、Sobol と並ぶ古典列。FE の準モンテカルロ・基数展開・discrepancy 理論と同型。
+- 限界: 1-2 次元・基数冪の exact 構造のみ。高次元 Halton は小さい基数間の相関（次元の呪い）で性能が落ち scramble/ジッタが要り、実レンダラでは Sobol+Owen scrambling が主流。汎用 N での discrepancy 定数や積分誤差の MC 比較は行わない（exact 置換とグリッド一致が主結果）。Julia 1.13.5 フルパス `--startup-file=no` で 22/22 確認。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
