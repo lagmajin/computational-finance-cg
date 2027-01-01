@@ -5796,6 +5796,14 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **FE↔CG 対応**: ガラス/水/誘電体 BSDF が反射と屈折を Fresnel 重みで分岐しスループットを割る処理の物理基盤。`phong_lobe`/マイクロファセット GGX（粗い誘電体）・`rr_path`（分岐と露西亜ン輪盤）・`area_light`/NEE（solid-angle 測度）と接続。FE の界面境界条件・確率的分岐・エネルギー保存と同型。
 - 限界: スカラー角度・非偏光平均と s 偏波エネルギーのみ。Mueller 偏光・粗さ/GGX マスキング・界面での η² 放射輝度スケーリング・分光分散（屈折率の波長依存）は別の大規模コア。Julia 1.13.5 フルパス `--startup-file=no` で 47/47 確認。
 
+### 光輸送の測度: 逆二乗・立体角 Jacobian・円盤光源の exact 照度（1点）
+
+- `experiments/light_measure_irradiance_bridge.jl`（**17/17 pass**, 解析 exact + 固定 seed MC, exit 0）。面積⇔立体角の核心 Jacobian `dω=cosθ_y dA/r²` と pdf 変換 `p_ω=p_A r²/cosθ_y`（一様面積光源 p_A=1/A、中心 cos=1 で p_ω=h²/A=4/π）を数値锚点で確認。点光源の照度 `E=I cosθ_x/r²`（距離2倍で1/4、60°で半分）、等方点光源の全光束 `Φ=4πI` と球面上のエネルギー保存 `E·4πr²=4πI` を検算。
+- 平行・同軸の一様 Lambertian 円盤光源（半径 R・距離 h・輝度 L）: 立体角 `Ω=2π(1-h/√(h²+R²))`（h=2,R=1 で 0.6633 sr）、軸上照度 **`E=π L R²/(h²+R²)`**（h=2,R=1,L=1 で π/5=0.62832、MC 0.62848）。極限: R≪h で `E≈LA/h²`（点光源近似 I=LA）・`Ω≈A/h²`、R→∞ で `E→πL`（半球を埋める Lambertian の π、`cosine_hemisphere_is` と一致）・`Ω→2π`。
+- **有限光源の落とし穴**: 点光源近似 `LA/h²=0.7854` は exact `0.6283` を過大評価。外縁ほど距離が増し cos も効くためで、過大分は `π L R⁴/[h²(h²+R²)]`。NEE で面積サンプルを立体角へ変換する際の Jacobian と、大きな面光源を点光源で置き換える誤差を exact 化。
+- **FE↔CG 対応**: レンダリング方程式・NEE・form factor が面積測度と立体角測度を行き来する基礎。`area_light_triangle_sampling`（面積 pdf 1/A）・`nee_convergence`/`glass_nee_cost`・`radiosity_form_factor_bridge`・`cosine_hemisphere_is`（π 正規化）と接続。FE の放射測定・測度変換・確率密度の押し付け（push-forward）と同型。
+- 限界: 軸上・平行円盤と点光源の解析玩具。任意位置・傾きの多角形光源は輪郭積分/多角形 form factor か MC が必要で、可視性（影）・RGB/分光・双方向の輝度測度（η² 則）は含まない。MC は N=300k・1 seed。Julia 1.13.5 フルパス `--startup-file=no` で 17/17 確認。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
