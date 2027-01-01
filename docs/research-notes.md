@@ -5788,6 +5788,14 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **FE↔CG 対応**: 光沢/鏡面 BRDF ローブの重要度サンプリングと PDF 正規化・逆 CDF・鏡面極限の集中を exact 化。`cosine_hemisphere_is`（拡散 n=1）・`henyey_greenstein_phase`（体積位相ローブ）・`mis_balance_heuristic`（NEE との結合）・AO コア（最適密度は可視性で変調）と接続。FE の指数型/べき分布サンプリング・確率積分と同型。
 - 限界: ローブを方向サンプリング分布として法線軸まわりで正規化した玩具。完全な Phong/Blinn-Phong・マイクロファセット GGX のエネルギー保存は cosθ_i 因子・視点依存の反射軸・半球クリップ・シャドウ/マスキングを含み別の大規模コア。MC は N=300k・各 n 1 seed。Julia 1.13.5 フルパス `--startup-file=no` で 32/32 確認。
 
+### 誘電体界面: Snell/Fresnel/Schlick/全反射/エネルギー保存 exact 锚点（1点）
+
+- `experiments/dielectric_fresnel_snell_bridge.jl`（**47/47 pass**, 決定論的 RNG なし, exit 0）。Snell `η_i sinθ_i=η_t sinθ_t`、Fresnel `R_s=[(η_i c_i-η_t c_t)/(η_i c_i+η_t c_t)]²`, `R_p=[(η_t c_i-η_i c_t)/(η_t c_i+η_i c_t)]²`, `R=(Rs+Rp)/2` を実装。锚点: 空気→ガラス η=1.5 の垂直入射 `R0=((1-1.5)/(2.5))²=0.04`（Rs=Rp=R）、Snell 30° で `sin_t=1/3`、Brewster 角 `atan1.5=56.31°` で **Rp=0**、臨界角（ガラス→空気）`asin(2/3)=41.81°` 以上で **TIR・R=1**、ほぼ grazing（cos=1e-4）で R>0.99、`R(60°)=0.0892`。
+- エネルギー保存は s 偏波のフラックス換算付き透過率 `T_s=(η_t c_t)/(η_i c_i) t_s²`, `t_s=2η_i c_i/(η_i c_i+η_t c_t)` で `Rs+Ts=1` を空気→ガラス（0/30/45°）とガラス→空気（臨界未満30°）で確認。偏波平均 R と s 専用 Ts を混ぜないこと、戻り値の順序 `(Rs,Rp,R,c_t,s_t,tir)` の destructuring に注意（実装時に c_t と s_t、R と Rs を取り違えて 1 回失敗し修正）。
+- **Schlick 近似の正直な誤差**: `R≈R0+(1-R0)(1-cosθ)^5` は端点（0°で R0、grazing で1）に一致するが、η=1.5 の 0–81° グリッドで最大絶対誤差 **0.0262**（81° 付近で Schlick がやや過大）。「~1% 精度」という通俗的言明は角度域・量（偏波平均 vs 偏波別）に依存し、正確な Fresnel が要る場面では exact 式を使うべき、という負の知見を記録。
+- **FE↔CG 対応**: ガラス/水/誘電体 BSDF が反射と屈折を Fresnel 重みで分岐しスループットを割る処理の物理基盤。`phong_lobe`/マイクロファセット GGX（粗い誘電体）・`rr_path`（分岐と露西亜ン輪盤）・`area_light`/NEE（solid-angle 測度）と接続。FE の界面境界条件・確率的分岐・エネルギー保存と同型。
+- 限界: スカラー角度・非偏光平均と s 偏波エネルギーのみ。Mueller 偏光・粗さ/GGX マスキング・界面での η² 放射輝度スケーリング・分光分散（屈折率の波長依存）は別の大規模コア。Julia 1.13.5 フルパス `--startup-file=no` で 47/47 確認。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
