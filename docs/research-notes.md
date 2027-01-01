@@ -5818,6 +5818,13 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **FE↔CG 対応**: ピクセル/光源/カメラ次元の QMC サンプラとしての Halton 列の層化・低差異性を、浮動小数点や統計でなく整数桁の置換として exact に示した。`qmc_discrepancy_koksma`/`sobol_bridge`/`sobol_haar.py`/`mlqmc_bridge_core` と同じ QMC ファミリで、Sobol と並ぶ古典列。FE の準モンテカルロ・基数展開・discrepancy 理論と同型。
 - 限界: 1-2 次元・基数冪の exact 構造のみ。高次元 Halton は小さい基数間の相関（次元の呪い）で性能が落ち scramble/ジッタが要り、実レンダラでは Sobol+Owen scrambling が主流。汎用 N での discrepancy 定数や積分誤差の MC 比較は行わない（exact 置換とグリッド一致が主結果）。Julia 1.13.5 フルパス `--startup-file=no` で 22/22 確認。
 
+### 透視正しい属性補間（1/z 線形）とナイーブ画面線形の誤差 exact（1点）
+
+- `experiments/perspective_correct_interpolation_bridge.jl`（**17/17 pass**, Rational exact, RNG なし, exit 0）。画面三角形 A(0,0),B(4,0),C(0,4) と P(1,1) の重心座標を外積/面積比から実計算し λ=(1/2,1/4,1/4) を得る。奥行き z=(2,4,8)・属性 a=(0,4,8) に対し、`1/z=Σλ/z=11/32` → 透視奥行き `z_pc=32/11`、ビュー重心 `β=(λ/z)/Σ= (8/11,2/11,1/11)`（和1）、`z=Σβz=32/11` を確認。属性は `a_pc=(Σλ a/z)/(Σλ/z)=16/11` で β 補間と一致。
+- **ナイーブな画面線形 `Σλ a=3` は誤り**で、透視正しい値 16/11 との差は **17/11（ナイーブが過大）**。頂点上 P=B では λ=(0,1,0) で頂点値 z=4,a=4 を正確に返し、全頂点で z が等しければ補正が消えて `a_pc=Σλa=3` に一致する（透視変化が無い場合の整合性）。
+- **FE↔CG/ラスタライザ対応**: 透視投影は有理（射影）写像で、画面重心で属性を線形補間すると奥行き変化により歪む。`1/z` と `a/z` を補間して割り戻す標準的 perspective-correct interpolation を exact 化。深度バッファ・テクスチャ UV・頂点属性補間の基礎で、`area_light_triangle_sampling` の重心写像・`light_measure` の面積⇔立体角 Jacobian と接続。FE の射影幾何・有理補間・測度変換と同型。
+- 限界: 2D 画面の単一三角形・Rational 玩具で、クリッピング・遠近投影行列・深度バッファの比較・テクスチャ/ミップマップ・補間された UV の誤差可視化は含まない。Julia 1.13.5 フルパス `--startup-file=no` で 17/17 確認。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
