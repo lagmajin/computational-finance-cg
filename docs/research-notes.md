@@ -5869,6 +5869,12 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **FE↔CG/パストレーシング対応**: シーン/光源/経路グラフの最小コスト経路、GPU/レンダファーム・ノード間ルーティング、ライトパス/経路サンプリングの「コストの安い接続・経路」のグラフ的基礎。minimum_spanning_tree（全頂点の最小接続）・max_flow_min_cut（容量）・birnbaum（冗長重要度）・erlang/availability（容量/稼働）・gpu_pipeline/roofline/amdahl（性能）と接続。区別: MST は閉路なし全接続の最小木、Dijkstra は 2 点間/始点からの最小経路で、実際の光輸送経路は決定論的最短ではなく確率サンプルされ寄与が重み・heavy-tail（rr_efficiency_multiseed, findings §3）を持つ点に注意。
 - 注意: 小グラフ・非負決定論的 Int 重みの exact/toy（負重みは Bellman-Ford が必要）。実ネットワーク/光経路のコストは確率的・相関・heavy-tail で、最短経路は OR ルーティング類比でありトレーサのサンプリング分布や CI モデルではない。マルチ seed/大 N・クラウド実測は findings §3/§6/§8 と rr_efficiency_multiseed の注意どおり別。Julia 1.13.5 フルパス `--startup-file=no`, stdlib のみ。
 
+### Balls-in-bins 最大負荷とランダム負荷分散（1点）
+
+- **Randomized load balancing / occupancy bridge** `julia --startup-file=no experiments/balls_in_bins_load_bridge.jl`（**18/18 pass**, MC なし exact Rational 全割り当て列挙）。m ボールを n ビンへ独立一様割り当てし、全 n^m 割り当ての最大負荷分布と期待最大を列挙。n=2,m=2（4 通り）: 最大1が2・最大2が2 → `E[max]=6/4=3/2`、全ボール同一ビン確率 1/2、完全均衡 max=ceil(m/n)=1。n=3,m=3（27 通り）: 最大1=6（全ビン1個=3! 順列, 2/9）、最大2=18（2/3）、最大3=3（全同一, 1/9）→ `E[max]=(6+36+9)/27=51/27=17/9`。ランダム単一選択の期待最大は完全均衡 ceil(m/n) 以上 m 以下。
+- **FE↔CG/性能工学対応**: GPU/レンダファーム・ノードへのパス/ジョブ/パイロット・MLMC サンプル割り当ての負荷分散原則。ランダム単一選択は平均 m/n でも最大負荷が偏り、各ジョブが2候補から低負荷側を選ぶ power-of-two choices / least-loaded は最大負荷を劇的に下げる（単一選択 ~log n/log log n、2選択 ~log log n/log 2 の漸近はコメントのみで exact 検証しない）。M/G/1 Pollaczek-Khinchine（稀に長いジョブが E[S²] で待ちを支配, pollaczek_khinchine_mg1_bridge）・Erlang/PK/Amdahl/Roofline・availability と接続。誕生日/重複（birthday_collision）・クーポン被覆（coupon_collector）・非復元サンプル（hypergeometric）と違い、本 core は「どのビンが何個持つか」の最大値・負荷の偏りが主題。
+- 注意: 一様独立ビン選択・同一ジョブ長の exact/toy。実レンダジョブ/パスは heavy-tail な所要時間・相関・ノード状態を持ち（findings §3 の疎有界スパイク, PK の E[S²]）、power-of-two の漸近則・状態通信コスト・局所性はモデル外。マルチ seed/大 N・クラウド実測は findings §3/§6/§8 と rr_efficiency_multiseed の注意どおり別。Julia 1.13.5 フルパス `--startup-file=no`, stdlib/Rational のみ。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
