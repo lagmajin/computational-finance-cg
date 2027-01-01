@@ -5804,6 +5804,13 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **FE↔CG 対応**: レンダリング方程式・NEE・form factor が面積測度と立体角測度を行き来する基礎。`area_light_triangle_sampling`（面積 pdf 1/A）・`nee_convergence`/`glass_nee_cost`・`radiosity_form_factor_bridge`・`cosine_hemisphere_is`（π 正規化）と接続。FE の放射測定・測度変換・確率密度の押し付け（push-forward）と同型。
 - 限界: 軸上・平行円盤と点光源の解析玩具。任意位置・傾きの多角形光源は輪郭積分/多角形 form factor か MC が必要で、可視性（影）・RGB/分光・双方向の輝度測度（η² 則）は含まない。MC は N=300k・1 seed。Julia 1.13.5 フルパス `--startup-file=no` で 17/17 確認。
 
+### 最適カーネル帯域幅と progressive photon 半径スケジュール（バイアス-分散）（1点）
+
+- `experiments/photon_bandwidth_progressive_bridge.jl`（**29/29 pass**, 解析/漸近 + 決定論的数値, RNG なし, exit 0）。`photon_kernel_bias_variance_bridge`（固定 r,N）を最適化・漸近へ拡張。d 次元 2 次カーネル/KDE の `MSE(h)=a h⁴ + b/(N h^d)`（二乗バイアス＋分散）について、最適条件 `4a h^(d+4)=db/N` → `h*=(db/(4aN))^(1/(d+4))`、最適点で `bias²/variance=d/4`、`h*~N^-1/(d+4)`・`MSE*~N^-4/(d+4)` を検算。d=1 で h*=0.75786（a=b=N=1）、N=32 で h 比 1/2・MSE 比 1/16、グリッド探索でも h* が最小。
+- **Progressive photon mapping との接続**: 理想化半径漸化式 `r_{k+1}²=r_k²(k+α)/(k+1)`（r1=1）の積は `r_k²=Γ(k+α)/(Γ(1+α)Γ(k+1))~C k^(α-1)`。α=2/3 の小 k を Rational exact で検算（q2=5/6, q3=20/27, q4=55/81, q5=154/243）。`bias²~r⁴~k^-2(1-α)`、`variance~1/(k r^d)~k^[-1+d(1-α)/2]` の指数を平衡させると `1-α*=2/(d+4)`、**`α*=(d+2)/(d+4)`**。表面光子 d=2 で **α*=2/3**（PPM の有名値）、このとき `r_k~k^-1/6`（=静的 KDE 最適帯域 k^-1/(d+4)）・`MSE~k^-2/3`。大 k 漸近を Float 漸化式で確認: k=10k→160k（16倍）の q 比 **0.3969 = 16^-1/3**、log slope -1/3、r 比 16^-1/6。
+- **FE↔CG/統計対応**: 非パラメトリック KDE の帯域幅選択（バイアス-分散トレードオフ・最適レート）が、photon mapping の半径・progressive 縮小パラメータ α の最適化と同じ数学であることを exact に示した。`photon_kernel_bias_variance`・`weight_clipping_bias_variance`・カーネル密度推定・FE の平滑化/正則化と接続。
+- 限界: 漸近 MSE の定数 a,b を一般化した玩具で、境界・異方性カーネル・光子の相関・実 PPM のバッチ処理（一般形 `(N+αM)/(N+M)`）は扱わない。α=2/3 は理想化された1光子/段階モデルでの最適値で、実装のスケジュールはこの限りでない。Julia 1.13.5 フルパス `--startup-file=no` で 29/29 確認。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
