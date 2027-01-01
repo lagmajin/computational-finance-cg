@@ -5761,6 +5761,12 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **境界**: Woodcock/null-collision（`ports/d/woodcock_null_collision.d`, `woodcock_null_collision_bridge.jl`）は不均一 体積の**連続・特殊**棄却（メジャラント σ̄・受理 σ(x)/σ̄・null は同じ媒体から続行）で、一般の受理・棄却は棄却した提案を捨てて再試行し受理標本が正確に p。IS（`zero_variance_is`/`defensive_mixture_is`/`esscher_tilt_is`/`rn_derivative_is`）は棄却せず全提案を尤度比 `p/(Mq)` で重み付ける代替戦略。棄却までの幾何的停止は Wald/optional stopping・`inverse_binomial_stopping`、競合提案は `exponential_race`/`poisson_thinning_superposition` と接続。
 - 次: 他サンプラ D 化・Julia vs LDC/DMD の計時/SIMD/LTO/dub・実トレーサ/クラウド MIMC は別フェーズ。Julia は exact 検証の source of truth + クラウド Julia/Python、D は実 MC/トレーサの性能ホットスポット移植先という役割分担は不変。
 
+### 数値積分 Newton-Cotes 精度・誤差 exact（台形/中点/Simpson）（1点）
+
+- `experiments/quadrature_exactness_bridge.jl`（**20/20 pass**, Rational exact, exit 0）。[0,1] の合成台形則 `T_n=h[(f0+fn)/2+Σ f(i/n)]`・中点則・単一 Simpson 則 `(f0+4f(1/2)+f1)/6` を多項式で検算。台形則は次数≤1 で exact、凸関数 x² を過大評価し誤差は `T-I=1/(6n²)`（n=1: T=1/2, err=1/6; n=2: T=3/8, err=1/24; n=1..4 の閉形式 `1/3+1/(6n²)` と一致）。中点則はアフィン exact・x² で `M=1/4, M-I=-1/12`（過小）。Simpson 則は次数≤3（1,x,x²,x³）で exact（x³=1/4）、x⁴ で `S=5/24, S-I=1/120`（過大）。
+- **FE↔CG/数値積分対応**: レンダリング方程式/ピクセル輝度・面光源・半球の積分は可視性・不連続のため MC が主役だが、滑らかな低次元因子（解析光源・球面調和・1D/2D radiance・form factor）には決定論的 Newton-Cotes/Gauss 積分が有効。台形 O(h²)・Simpson O(h⁴) の決定論的誤差は、MC の O(N^-1/2)・QMC の O(log^d N/N)（`qmc_discrepancy_koksma`/`sobol_bridge`/`mlqmc_bridge_core`）と対比される FE 数値積分・誤差評価・Richardson 補外の基礎。`radiosity_form_factor_bridge` の行列/積分とも接続。**注意**: `simpsons_paradox.jl` は統計のシンプソンのパラドックス（交絡）で、ここの Simpson 積分則とは別物。
+- 限界: [0,1] 多項式の exact toy。実レンダリング被積分関数は可視性で滑らかさを失い、高次 quadrature より MC/ray sampling が有利で、多次元はテンソル積の次元の呪いがある。Julia 1.13.5 フルパス `--startup-file=no` で @testset 20/20 パス確認済み。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
