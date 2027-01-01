@@ -5863,6 +5863,12 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **FE↔CG/性能工学対応**: GPU/レンダノード・ファーム網の最小コスト接続/トポロジ設計、シーン/光源/経路グラフの最小接続、ネットワーク冗長と Birnbaum 重要度・Erlang 容量・maxflow bottleneck との接続。ライトパス/経路サンプリングの最小コスト経路・接続のグラフ的基礎でもある。区別: max_flow_min_cut は容量付き有向ネットワークのフロー/カット、birnbaum_importance はコヒーレント系の部品重要度、erlang_b/c・availability は容量/稼働で、MST は無向・決定論的重みの最小接続（カット/サイクル性質・貪欲）。
 - 注意: 小グラフ・決定論的正の重みの exact/toy。実 GPU/レンダファーム網や光経路の重みは確率的・相関・heavy-tail で、MST は OR 設計レンズであり実トレーサのスループット/CI モデルではない。マルチ seed/大 N・クラウド実測は findings §3/§6/§8 と rr_efficiency_multiseed の注意どおり別。Julia 1.13.5 フルパス `--startup-file=no`, stdlib のみ。
 
+### Dijkstra 最短経路と緩和条件（1点）
+
+- **Shortest-path / routing bridge** `julia --startup-file=no experiments/dijkstra_shortest_path_bridge.jl`（**29/29 pass**, MC なし exact Int）。非負重み無向グラフの O(n²) Dijkstra で始点 1 からの距離・先行頂点を求める。5 頂点 7 辺（重み 1-2:2, 1-3:5, 2-3:1, 2-4:6, 3-4:2, 3-5:7, 4-5:3）で距離 `[0,2,3,5,8]`、最短経路 1-2-3-4-5（コスト 2+1+2+3=8）を先行ポインタ復元。全辺で三角不等式 `d[v]≤d[u]+w`（緩和の最適性）を検証し、代替経路 1-3-5=12・1-2-4-5=11 が 8 より高いこと、各先行辺の重みが `d[v]-d[prev]` と一致することを確認。
+- **FE↔CG/パストレーシング対応**: シーン/光源/経路グラフの最小コスト経路、GPU/レンダファーム・ノード間ルーティング、ライトパス/経路サンプリングの「コストの安い接続・経路」のグラフ的基礎。minimum_spanning_tree（全頂点の最小接続）・max_flow_min_cut（容量）・birnbaum（冗長重要度）・erlang/availability（容量/稼働）・gpu_pipeline/roofline/amdahl（性能）と接続。区別: MST は閉路なし全接続の最小木、Dijkstra は 2 点間/始点からの最小経路で、実際の光輸送経路は決定論的最短ではなく確率サンプルされ寄与が重み・heavy-tail（rr_efficiency_multiseed, findings §3）を持つ点に注意。
+- 注意: 小グラフ・非負決定論的 Int 重みの exact/toy（負重みは Bellman-Ford が必要）。実ネットワーク/光経路のコストは確率的・相関・heavy-tail で、最短経路は OR ルーティング類比でありトレーサのサンプリング分布や CI モデルではない。マルチ seed/大 N・クラウド実測は findings §3/§6/§8 と rr_efficiency_multiseed の注意どおり別。Julia 1.13.5 フルパス `--startup-file=no`, stdlib のみ。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
