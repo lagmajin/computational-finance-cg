@@ -5767,6 +5767,12 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **FE↔CG/数値積分対応**: レンダリング方程式/ピクセル輝度・面光源・半球の積分は可視性・不連続のため MC が主役だが、滑らかな低次元因子（解析光源・球面調和・1D/2D radiance・form factor）には決定論的 Newton-Cotes/Gauss 積分が有効。台形 O(h²)・Simpson O(h⁴) の決定論的誤差は、MC の O(N^-1/2)・QMC の O(log^d N/N)（`qmc_discrepancy_koksma`/`sobol_bridge`/`mlqmc_bridge_core`）と対比される FE 数値積分・誤差評価・Richardson 補外の基礎。`radiosity_form_factor_bridge` の行列/積分とも接続。**注意**: `simpsons_paradox.jl` は統計のシンプソンのパラドックス（交絡）で、ここの Simpson 積分則とは別物。
 - 限界: [0,1] 多項式の exact toy。実レンダリング被積分関数は可視性で滑らかさを失い、高次 quadrature より MC/ray sampling が有利で、多次元はテンソル積の次元の呪いがある。Julia 1.13.5 フルパス `--startup-file=no` で @testset 20/20 パス確認済み。
 
+### 有限差分微分の打ち切り誤差 exact（前進 O(h)/中央 O(h²)）（1点）
+
+- `experiments/finite_difference_error_bridge.jl`（**14/14 pass**, Rational exact, exit 0）。x=1 の多項式で検算。f=x²（f′=2）: 前進差分 `[f(x+h)-f(x)]/h = 2+h` で誤差はちょうど h（h 半減で誤差半減＝O(h)）、中央差分 `[f(x+h)-f(x-h)]/(2h)=2` で 2 次以下は厳密。f=x³（f′=3）: 前進誤差 `3h+h²`（h=1/4 で 13/16）、中央誤差 `h²`（h=1/4 で 1/16 → h=1/8 で 1/64、h 半減で誤差 1/4＝O(h²)）。
+- **FE↔CG/数値解析対応**: レイトレーサの法線・ray differential・テクスチャフィルタ・勾配ベース path guiding/最適化、FE の PDE/随伴/勾配検証で使う数値微分の打ち切り誤差次数を exact 化。`quadrature_exactness_bridge`（積分側 Newton-Cotes）と対になる微分側の基礎。**注意**: `delta_method_ratio.jl` は統計の delta 法（分散伝播）で別物。実浮動小数点では h を小さくし過ぎると桁落ち（丸め誤差）が支配し、complex-step 微分はその cancellation を避けられる（本コアは無限精度 Rational で truncation のみ）。
+- 限界: 多項式・1 点・Rational の誤差次数デモ。実関数では高次導関数に依存する定数と丸め誤差のトレードオフ、多次元/複素ステップ/自動微分は別トピック。Julia 1.13.5 フルパス `--startup-file=no` で @testset 14/14 確認。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
