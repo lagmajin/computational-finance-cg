@@ -5845,6 +5845,12 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - `ports/d/halton_radical_inverse.d`（**LDC 1.43.0 `-O3 -release` で compile/run とも PASS, exit 0**、RNG なし・stdlib のみ）。Julia 版 `halton_radical_inverse_bridge.jl`（`97bbc88`）の double 移植で、基数2/3 の先頭8値、N=8=2³ のソート後 `φ₂(n)=k/8` 置換、N=16 の `x²` 平均 **155/512=0.302734**、2D 先頭点 (1/2,1/3) を許容差 1e-12 で検証。D 側は Rational でなく double だが、桁反転とグリッド値は2の冪・3の冪で二進/浮動小数点表現に乗るため高精度で一致。
 - これまでの D 移植は MC/体積/カメラ/BSDF/変換（freeflight・woodcock・rr_path・thin_lens・hemisphere・box_muller・acceptance_rejection）だったが、**QMC/低差異サンプラは初**。ホットパス性能というより、決定論的整数桁ループの AOT 移植として位置づけ。ビルド成果物は `%TEMP%` のみでリポジトリはクリーン。
 
+### レイ–球交差（二次方程式・判別式・最近正根・法線・反射）（1点）
+
+- `experiments/ray_sphere_intersection_bridge.jl`（**23/23 pass**, 設計済み整数座標の Float 検算, RNG なし, exit 0）。レイ `O+tD` と球 `|X-C|=R` から `a=D·D, b=2D·(O-C), c=|O-C|²-R²`、判別式 `Δ=b²-4ac`。5 シナリオ: 正面（O=(0,0,-6),R=2,D=+z）で Δ=16・根 **t=4(近),8(遠)**・ヒット点 (0,0,-2)・外向法線 (0,0,-1)・反射 `r=D-2(D·n)n=(0,0,-1)`；ミス（横へ5ずれ）で **Δ=-84**；接線（x=2）で **Δ=0,t=6**・点 (2,0,0)・法線 +x；球内部（O=中心）で根 -2,2・前方出口 **t=2**・法線 +z；球から離れる向き（D=-z）で Δ=16 でも根が両方負なので前方ヒットなし。ヒット点が球面 `|P-C|=R` を満たすことも確認。
+- **FE↔CG/シミュレーション対応**: レイトレーサの最も基本的な形状プリミティブ。二次方程式の根の選択（最小の正根）・判別式によるヒット/ミス/接線の分類・反射ベクトルを exact 锚点で検証。確率的次事象距離を扱う `exponential_race`/`freeflight_collision`/`woodcock_null_collision`（次の衝突を乱数で決める）に対し、レイ交差は**決定論的な最近表面距離**を求める対応物で、パストレーサの shadow/反射レイや体積 free-flight の境界交差と接続。
+- 限界: 単一の球・単位/非単位方向を許す一般二次式の玩具。三角形/Möller–Trumbore・AABB・複数オブジェクトの最近ヒット・屈折ベクトル・数値的 root bias（self-intersection/epsilon）は別コア。Float だが設計座標は根が整数になり sqrt 誤差も出ない。Julia 1.13.5 フルパス `--startup-file=no` で 23/23 確認。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
