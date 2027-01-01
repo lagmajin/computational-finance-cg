@@ -5875,6 +5875,12 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **FE↔CG/性能工学対応**: GPU/レンダファーム・ノードへのパス/ジョブ/パイロット・MLMC サンプル割り当ての負荷分散原則。ランダム単一選択は平均 m/n でも最大負荷が偏り、各ジョブが2候補から低負荷側を選ぶ power-of-two choices / least-loaded は最大負荷を劇的に下げる（単一選択 ~log n/log log n、2選択 ~log log n/log 2 の漸近はコメントのみで exact 検証しない）。M/G/1 Pollaczek-Khinchine（稀に長いジョブが E[S²] で待ちを支配, pollaczek_khinchine_mg1_bridge）・Erlang/PK/Amdahl/Roofline・availability と接続。誕生日/重複（birthday_collision）・クーポン被覆（coupon_collector）・非復元サンプル（hypergeometric）と違い、本 core は「どのビンが何個持つか」の最大値・負荷の偏りが主題。
 - 注意: 一様独立ビン選択・同一ジョブ長の exact/toy。実レンダジョブ/パスは heavy-tail な所要時間・相関・ノード状態を持ち（findings §3 の疎有界スパイク, PK の E[S²]）、power-of-two の漸近則・状態通信コスト・局所性はモデル外。マルチ seed/大 N・クラウド実測は findings §3/§6/§8 と rr_efficiency_multiseed の注意どおり別。Julia 1.13.5 フルパス `--startup-file=no`, stdlib/Rational のみ。
 
+### 最急降下の収束と条件数・学習率（1点）
+
+- **Gradient descent conditioning bridge** `julia --startup-file=no experiments/gradient_descent_conditioning_bridge.jl`（**18/18 pass**, MC なし exact Rational）。ニューラル網/読み出しの反復学習の基本である勾配降下を、対角二次形式 `f=1/2 Σ κ_i x_i²`（最小0, 勾配 κ_i x_i）で検証。固定 α の更新 `x_i←(1-ακ_i)x_i` を `ntuple` で Tuple 返却（Vector と Tuple の `==` 不一致による4失敗を修正）。κ=(1,4), α=1/4, x0=(4,4) で 1 step `(3,0)`・2 step `(9/4,0)`、目的 f は 40→9/2→81/32 と単調減少、閉形式 `x_t=x0(1-ακ)^t` を確認。学習率過大 α=1（安定条件 `0<α<2/κmax=1/2` 違反）では coord2 の係数 1-4=-3 で `(0,-12)` に振動・拡大し f=288>40。条件数 κ=M/m の最適 α での誤差縮小率 `q=(κ-1)/(κ+1)` は κ=1→0, 4→3/5, 16→15/17 と悪条件ほど 1 に近く遅い。
+- **FE↔CG/ML 対応**: rr_neural_surrogate_study の閉じた最小二乗/ELM 読み出しに対し、本 core は深層網・読み出しを反復更新する GD の収束率・学習率・前処理/正規化（条件数改善）の決定論バックボーン。パイロット共分散/Hessian の悪条件（cov_shrink_blue, greeks）、数値性能（Amdahl/Roofline）、MLMC/最適化配分（rr_optimal λ, LP 双対）とも接続。
+- 注意: 凸二次・対角・full-batch の exact/toy。実ニューラル損失は非凸・確率的ミニバッチ・heavy-tail 勾配で、GD 率は局所/漸近、Adam 等の適応法や正則化は別。Rational は対角二次＋Rational 学習率だから成立し、一般の損失・exp/log は Float。マルチ seed/大規模学習・クラウド/GPU 実測は別。Julia 1.13.5 フルパス `--startup-file=no`, stdlib/Rational のみ。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
