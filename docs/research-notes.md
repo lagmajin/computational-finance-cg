@@ -5881,6 +5881,12 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **FE↔CG/ML 対応**: rr_neural_surrogate_study の閉じた最小二乗/ELM 読み出しに対し、本 core は深層網・読み出しを反復更新する GD の収束率・学習率・前処理/正規化（条件数改善）の決定論バックボーン。パイロット共分散/Hessian の悪条件（cov_shrink_blue, greeks）、数値性能（Amdahl/Roofline）、MLMC/最適化配分（rr_optimal λ, LP 双対）とも接続。
 - 注意: 凸二次・対角・full-batch の exact/toy。実ニューラル損失は非凸・確率的ミニバッチ・heavy-tail 勾配で、GD 率は局所/漸近、Adam 等の適応法や正則化は別。Rational は対角二次＋Rational 学習率だから成立し、一般の損失・exp/log は Float。マルチ seed/大規模学習・クラウド/GPU 実測は別。Julia 1.13.5 フルパス `--startup-file=no`, stdlib/Rational のみ。
 
+### 共役勾配法 (CG) の SPD exact 有限収束（1点）
+
+- **Conjugate gradient / Krylov bridge** `julia --startup-file=no experiments/conjugate_gradient_spd_bridge.jl`（**15/15 pass**, MC なし exact Rational）。SPD 線形系 `A x=b` を A-共役方向で解く CG を exact に検証。2x2（固有値2,4, κ=2）で 2 ステップ厳密解 `[1/11,7/11]`、残差二乗 5→5/16→0、A-共役性 `p0^T A p1=0` と残差直交 `r1·r0=0`。3x3 対角優位でも 3 ステップ以内で `x=[2/9,1/9,13/9]`・残差0（当初の手計算期待値 `[ -3/17,29/17,11/17]` は誤りだったので `A3*x3==b3` で保証される正しい値に修正）。初期値が既に解なら 0 ステップ。
+- **FE↔CG/ML 対応**: gradient_descent_conditioning_bridge が対角二次の勾配降下で縮小率 `q=(κ-1)/(κ+1)` に苦しむのに対し、CG は Krylov 最適化で n ステップ有限収束（丸めなし）する。ニューラル読み出し/GP の正規方程式、Poisson/radiosity 線形系、逆問題の二次近似・前処理付き反復法の決定論バックボーン。
+- 注意: 小規模 SPD・Rational exact/toy。実運用は Float・前処理付き CG/GMRES・丸め誤差・悪条件/非SPD で別挙動。GPU/クラウド大規模線形代数実測は環境境界。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
