@@ -5840,6 +5840,11 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **FE↔CG 対応**: ピクセル/ディザ/光源サンプルパターンに使われる等方ブルーノイズ点集合。規則格子の低周波エイリアスと iid のクランプ/分散を避ける。`Halton`/`Sobol`（低差異列）・stratified/jittered（層化）・`thin_lens`/`area_light`（サンプル生成）と接続。FE/確率点過程の **hard-core point process**（最小距離制約付き点過程）と同型で、棄却サンプリング（`acceptance_rejection`）の空間版。
 - 限界: 単純な dart throwing は O(試行×n) で大規模に不向き（実用は Bridson の背景格子 O(n)）。境界・トーラス周期・異方性距離・ブルーノイズのスペクトル（パワースペクトル）評価は含まない。固定 seed の特性検証で、分布の平均的品質保証ではない。Julia 1.13.5 フルパス `--startup-file=no` で 8/8 確認。
 
+### D ポート: Halton radical-inverse（`ports/d` 第8・初の QMC 移植）（1点）
+
+- `ports/d/halton_radical_inverse.d`（**LDC 1.43.0 `-O3 -release` で compile/run とも PASS, exit 0**、RNG なし・stdlib のみ）。Julia 版 `halton_radical_inverse_bridge.jl`（`97bbc88`）の double 移植で、基数2/3 の先頭8値、N=8=2³ のソート後 `φ₂(n)=k/8` 置換、N=16 の `x²` 平均 **155/512=0.302734**、2D 先頭点 (1/2,1/3) を許容差 1e-12 で検証。D 側は Rational でなく double だが、桁反転とグリッド値は2の冪・3の冪で二進/浮動小数点表現に乗るため高精度で一致。
+- これまでの D 移植は MC/体積/カメラ/BSDF/変換（freeflight・woodcock・rr_path・thin_lens・hemisphere・box_muller・acceptance_rejection）だったが、**QMC/低差異サンプラは初**。ホットパス性能というより、決定論的整数桁ループの AOT 移植として位置づけ。ビルド成果物は `%TEMP%` のみでリポジトリはクリーン。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
