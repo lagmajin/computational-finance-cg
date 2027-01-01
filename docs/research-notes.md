@@ -5773,6 +5773,14 @@ Le Cam（iid）: `d_TV(Bin(n,p), Poisson(np)) <= n*p^2 = λ*p`（古典形 `2*n*
 - **FE↔CG/数値解析対応**: レイトレーサの法線・ray differential・テクスチャフィルタ・勾配ベース path guiding/最適化、FE の PDE/随伴/勾配検証で使う数値微分の打ち切り誤差次数を exact 化。`quadrature_exactness_bridge`（積分側 Newton-Cotes）と対になる微分側の基礎。**注意**: `delta_method_ratio.jl` は統計の delta 法（分散伝播）で別物。実浮動小数点では h を小さくし過ぎると桁落ち（丸め誤差）が支配し、complex-step 微分はその cancellation を避けられる（本コアは無限精度 Rational で truncation のみ）。
 - 限界: 多項式・1 点・Rational の誤差次数デモ。実関数では高次導関数に依存する定数と丸め誤差のトレードオフ、多次元/複素ステップ/自動微分は別トピック。Julia 1.13.5 フルパス `--startup-file=no` で @testset 14/14 確認。
 
+### アンビエントオクルージョン（キャップ遮蔽）の exact 可視率と IS 分散逆転（1点）
+
+- `experiments/ambient_occlusion_cap_bridge.jl`（**20/20 pass**, 解析 exact + 固定 seed MC, exit 0）。法線 +z・遮蔽物が極角 θ≤α の方向キャップ（法線直上を覆う）。`z=cosθ` へ変数変換すると `AO=(1/π)∫_H V cosθ dω = 2∫_0^1 V(z) z dz = 2∫_0^c z dz = c²`（`c=cosα`）。α=60°（c=1/2）で **A=1/4**、境界 α=0 で A=1・α=90° で A=0。
+- 3 推定量の分散（平均は全て A）: **cosine 重み付き** `z~2z`・推定量 X=V（Bernoulli）で `Var=A(1-A)=c²(1-c²)=3/16=0.1875`（MC 0.18746）。**一様半球** `z~U[0,1]`・Y=2Vz で `E[Y²]=4c³/3`, `Var=4c³/3-c⁴=5/48≈0.10417`（MC 0.10382）。**最適 IS** は cosine を可視アニュラス `z∈[0,c]` に制限した `f*(z)=2z/c²`（サンプル `z=c√U`）で推定量が定数 c²・**分散 0**。
+- **重要な逆転（実測確認）**: 遮蔽が高 cos（法線付近）領域を覆うと、被積分関数 `V cosθ` は grazing 側アニュラスに支持される。遮蔽なし V=1 では cosine 密度が最適（`cosine_hemisphere_is_bridge`）だが、この遮蔽下では標準 cosine サンプルは遮蔽域に集中して無駄が多く、**一様半球の方が分散が小さい**（0.104 < 0.1875、MC でも頑健）。真の最適密度は「可視性で変調された」cosine（可視アニュラスへの制限）で zero-variance。これは IS 密度が被積分関数（可視性マスク込み）に整合すべきこと、および遮蔽形状が変われば最適サンプリングも変わることを示す。
+- **FE↔CG 対応**: AO/スカイ可視率・ソフトシャドウ・shadow ray・NEE・form factor（`radiosity_form_factor_bridge`）の基礎。`zero_variance_is`/`defensive_mixture_is`/`mis_balance_heuristic`/`cosine_hemisphere_is` と接続。FE の確率積分・条件付き分布・分散最小化と同型。
+- 限界: 方位角対称な単一キャップという解析玩具。実ジオメトリの可視性は複雑で、AO は近似/ベイク、本番は NEE+MIS・path tracing・progressive photon 等が必要。MC は N=300k・1 seed の分布確認で、厳密な性能比較ではない。Julia 1.13.5 フルパス `--startup-file=no` で 20/20 確認。
+
 ## 未解決の問い
 
 解決済みの項目 (MIMC の疎集合選択、コスト比の実測、差分サンプリングと RR の共存、
